@@ -221,3 +221,10 @@ describe('migrate v13 -> v14', () => {
     expect(c.senses.map((s) => [s.name, s.range])).toEqual([['Darkvision', 60], ['Low-light vision', 0], ['Blindsense', 30]]);
   });
 });
+
+describe('migrate v14 -> v15', () => {
+  it('keeps hero points on for characters saved with them, and off for new ones', () => {
+    expect(normalize({ schemaVersion: 14, heroPoints: 2 }).heroPointsRule).toBe(true);
+    expect(newCharacter().heroPointsRule).toBe(false);
+  });
+});

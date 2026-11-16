@@ -98,6 +98,10 @@
       <input type="checkbox" bind:checked={c.maxHpFirstLevel} />
       Max hit points at first level
     </label>
+    <label class="flex items-center gap-2 text-sm" title="Hero points (Pathfinder Unchained-style luck pool) show under Readiness. Their count is kept while the rule is off.">
+      <input type="checkbox" bind:checked={c.heroPointsRule} />
+      Hero points
+    </label>
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.gestalt} />
       Gestalt (each level advances two classes)

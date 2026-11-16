@@ -186,6 +186,20 @@ await page.keyboard.press('Enter');
 const armorCount = await page.locator('[data-section=defense] tbody tr').filter({ has: page.locator('input[aria-label="Name"]') }).count();
 check('armor rows after pick', armorCount === 3, String(armorCount));
 
+console.log('— hero points rule');
+await openSettings();
+const heroRule = page.getByRole('checkbox', { name: 'Hero points', exact: true });
+const heroBox = page.locator('[data-section=readiness]').getByLabel('Hero points');
+// The fixture predates the rule, so migration leaves it on.
+check('older characters keep hero points', (await heroRule.isChecked()) && (await heroBox.count()) === 1);
+await heroRule.uncheck();
+await goTab('Core');
+check('hero points hidden when the rule is off', (await heroBox.count()) === 0);
+await openSettings();
+await heroRule.check();
+await goTab('Core');
+check('hero points shown again when the rule is on', (await heroBox.count()) === 1);
+
 console.log('— extra speed');
 await toggleEdit('readiness');
 await page.getByRole('button', { name: '+ Speed' }).click();

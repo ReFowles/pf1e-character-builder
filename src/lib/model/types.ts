@@ -575,6 +575,8 @@ export interface Character {
   speeds: Speeds;
   /** Special senses, one box each beside the speeds. */
   senses: Sense[];
+  /** Hero Points are in play (an optional rule); the count is kept while it's off. */
+  heroPointsRule: boolean;
   heroPoints: number;
   skills: SkillEntry[];
   /** Favorite skill ids in display order. */

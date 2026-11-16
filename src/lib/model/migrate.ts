@@ -223,6 +223,12 @@ STEPS[13] = (d) => ({
   }),
 });
 
+STEPS[14] = (d) => ({
+  ...d,
+  // Hero Points are optional now; characters saved with them keep them on.
+  heroPointsRule: true,
+});
+
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
   let out = data;

@@ -100,10 +100,12 @@
       <div class="field-label">Speed{d.speed.encumbered ? '*' : ''}</div>
     </div>
     <EditMode>{#snippet children(editing)}{@render speeds(editing)}{/snippet}</EditMode>
-    <div class="stat ml-auto">
-      <NumInput class="stat-value w-14 text-lg" bind:value={c.heroPoints} aria-label="Hero points" />
-      <div class="field-label">Hero pts</div>
-    </div>
+    {#if c.heroPointsRule}
+      <div class="stat ml-auto">
+        <NumInput class="stat-value w-14 text-lg" bind:value={c.heroPoints} aria-label="Hero points" />
+        <div class="field-label">Hero pts</div>
+      </div>
+    {/if}
   </div>
   <EditMode>{#snippet children(editing)}{@render editFields(editing)}{/snippet}</EditMode>
   <div class="print:hidden"><BonusList keys={['init', 'speed']} label="Initiative / speed bonuses" placeholder="Source (e.g. Fleet)" /></div>
