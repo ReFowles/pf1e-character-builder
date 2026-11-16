@@ -1,0 +1,128 @@
+# Plans
+
+Work that is designed but not built yet. Each plan says what exists today, what to build, where the data comes from, and what to check before starting. Build order is at the end.
+
+Ground rules that apply throughout (from CLAUDE.md): the character stores inputs only, `derive()` computes every number, picked database entries are copied into the character, and the stacking engine handles every bonus. When automation isn't reliable, prefer a clear manual path over guessing.
+
+---
+
+## 1. Special Abilities: fill it in automatically
+
+**Today.** Special Abilities is a hand-entered list. Each entry has a name, a source, use counters (max can be a formula, per round/day/…) and notes. Two things now feed it: the race dialog adds racial traits with uses per day (aasimar daylight 1/day), and the class progression dialog adds features to Class Abilities only.
+
+**Goal.** Players rarely type a limited-use ability or forget a consumable. The section becomes the one place to see "what can I still use today".
+
+### 1a. Class features and feats with uses
+
+- **Data.** Foundry class features and feats carry `system.uses` (`maxFormula`, `per`). Extend the importer to copy them onto `DbClassFeature` / `DbFeat` as `uses?: { max: string; per: UsePeriod }`. Translate Foundry formula variables into ours: `@abilities.cha.mod` → `@cha.mod`, `@classes.<tag>.level` → `@class.<id>.level`. Drop (and count as a fallback) any formula that doesn't translate.
+- **UI.** The progression dialog's feature panel gets "+ Special Abilities" beside "Add to Class Abilities" when the feature has uses. The level-up checklist suggests new ones ("Rage: now 4 + Con mod + 2/level rounds"). The feat picker adds them too (Stunning Fist).
+- **Model.** `SpecialAbility` gains `origin?: { kind: 'class' | 'feat' | 'race' | 'item'; ref: string }` so a re-add is recognised ("On the sheet ✓") and a removed class can offer to remove its abilities.
+- **Check first.** How many base-class features actually have `uses` in the packs, and how many formulas translate cleanly. Sample rage, channel energy, bombs, ki pool, lay on hands and wild shape.
+
+### 1b. Consumables (wands, scrolls, potions, flasks)
+
+- **Approach: a linked view, not a copy.** Consumables stay in Equipment, where quantity, value and weight live. Special Abilities gets a "Consumables" group that *derives* its rows from carried items. Using one there spends a charge (wand) or lowers the quantity (potion, scroll, alchemist's fire), so there is only ever one count to keep right.
+- **Model.** `Item.consumable: '' | 'charges' | 'quantity'`, set when picked. Wands built from a spell are 'charges'; potions, scrolls and anything in the data's consumable/alchemical categories are 'quantity'. A checkbox in Equipment's edit mode lets players mark anything else.
+- **UI.** Each row shows the name, what's left (charges or count), a "Use" button, and the spell summary for potions, scrolls and wands. At zero quantity, a row offers "Remove from gear". At zero charges, a wand stays listed (empty wands are sellable) but is dimmed.
+- **Later.** "Use" on a potion of a buff spell can switch on its macro (see 4).
+
+### 1c. Abilities granted by items (bag of tricks, key of the second vault)
+
+- An item can carry linked special abilities: `SpecialAbility.origin = { kind: 'item', ref: itemId }`. The ability shows only while the item is carried (equipped, for slotted items). Selling or removing the item removes the ability after a confirmation.
+- **Data.** Foundry items with `system.uses` (charges/day) or actions give a first pass. Anything else gets a manual "+ Special ability from this item" button in Equipment's edit mode.
+- **Check first.** Whether the Foundry items pack has `uses` for the common cases (bag of tricks, wand-like rods, stones). If coverage is poor, ship the manual button alone.
+
+### 1d. Situational bonuses (not macros)
+
+Bonuses like "+2 vs fear", "+4 dodge vs giants" or "+2 Stealth in dim light" are never simply on, so they don't belong in totals or macros.
+
+- Add `SituationalNote { key; text }`, shown under the stat it belongs to (saves, AC, CMD, a skill) and in its roll tooltip, but never added to the total.
+- Races fill these from Foundry's `contextNotes`, which the importer already sees (27 races have them). Items and feats can add their own.
+- Bless's "+1 morale vs fear" text in the macro library moves here too.
+
+---
+
+## 2. Items: deeper equipment support
+
+### 2a. Magical items and auras
+
+- **Model.** `Item.magic: boolean`. When it's off, the magic-only fields are hidden. When it's on, the item gains `aura: { school: string; cl: number }`.
+  - Aura *strength* is derived from the caster level: faint 5th or lower, moderate 6th–11th, strong 12th–20th, overwhelming 21st+. It isn't stored.
+- **Data.** Foundry items carry aura school and caster level. Import them so a picked item arrives filled in.
+- **Magic Items section.** Lists each item's aura ("moderate transmutation, CL 8"). An "Auras" summary at the bottom groups them by school for detect magic.
+- Slot, effects and charges move under the Magical checkbox in Equipment's edit mode, which also shortens the row for mundane gear.
+
+### 2b. Selling and stashing
+
+- **Sell.** A row action (edit mode, plus an overflow menu outside it) sells an item at half its value, or full value for trade goods. The gp is added to carried coins and the item is removed (or its quantity reduced, after asking how many). A toast offers Undo for a few seconds.
+  - Containers ask whether to sell the contents too.
+  - An item-linked macro or special ability is removed with it.
+- **Stash.** "Away" (`notCarried`) already exists for gear. Weapons and armor get the same flag. Stashed armor can't be equipped, so stashing unequips it.
+
+### 2c. Weapons and armor in Equipment
+
+- Equipment shows weapons and armor as read-only rows. They are derived from `c.weapons` and `c.armor` and link to Offense / Defense for editing. Their actions are Sell, Stash and Hide, so the gear list and totals show everything owned in one place.
+- Weight and value totals already include them. This plan only adds the rows and actions.
+
+### 2d. Effects that become macros
+
+- Item effects (shipped) are always-on while equipped. Activated items (boots of speed, a potion of bull's strength) need on/off.
+- Give an item effect an `activated` flag. Activated effects create a linked macro (`Macro.origin = { kind: 'item', ref }`) in the Macros section, where it's toggled as usual. It switches off when the item is unequipped or used up, and is removed with the item.
+- The macro compendium (4) supplies the effects for potion and wand spells.
+
+### 2e. Ammunition cost and weight
+
+- `AmmoEntry` gains `price` and `weight` per piece. The weapon ammo picker offers ammunition from the items data ("Arrows (20)" → per-piece price and weight).
+- Ammo adds to weight and value totals, and spending ammo with − lowers both, so wealth stays honest without manual edits.
+- Masterwork and magic ammunition (+1 arrows) cost per piece. Reuse `rules/gear.ts` with ammo rates (masterwork +6 gp per piece; enhancement per the magic weapon table divided by 50).
+- **Check first.** The ammunition entries and their unit counts in `items.json`.
+
+### 2f. Hardness and hit points
+
+- Weapons, armor and gear get `hardness`, `hp` (max) and `damage`. Defaults come from the core rulebook's table by material and item type (light blade, one-handed blade, two-handed blade, armor by AC bonus, shields by type). Enhancement adds +2 hardness and +10 hp per point.
+- **Broken.** Below half hp an item is broken, and `derive()` applies it:
+  - Weapons: −2 attack and damage, and they only threaten on a natural 20, with a ×2 multiplier.
+  - Armor and shields: half the AC bonus and twice the armor check penalty.
+- A small hp tracker shows in edit mode, or whenever an item is damaged.
+- **Depends on** special materials (2g) for the hardness and hp of mithral, adamantine and the like.
+
+### 2g. Special materials
+
+- `material: string` on weapons and armor, from a curated table in `rules/materials.ts`:
+  - Mithral, adamantine, darkwood, cold iron, alchemical silver and dragonhide.
+  - Each lists its effects: weight multiplier; armor check penalty, Max Dex and spell failure changes; armor category step; hardness and hp; and tags that overcome damage reduction.
+  - Each lists its costs by item type: flat, per category, or per pound.
+- `derive()` computes the effective values (weight, Max Dex, check penalty, spell failure, the armor category used for speed) and adds the material cost to `gearValue()`.
+- "Custom" leaves everything manual, with notes as the escape hatch.
+- **Check first.** Every cost and effect against the SRD before writing the table, and add a unit test per material.
+
+---
+
+## 3. Spells: a macro compendium
+
+**Today.** Macros come from a hand-written quick library of about 34 common effects (rage, bless, haste, enlarge person…) or are built by hand.
+
+**Goal.** Any buff, including lesser-used and niche ones, can be added as a macro in a couple of clicks, from the Macros section, a spell in the Spells tab, or a potion, scroll or wand.
+
+- **Data.** The Foundry PF1 system ships a buffs compendium whose entries carry `changes`, the same structure the race importer already maps to app bonus keys. Import it as `public/data/buffs.json`, loaded lazily like the other data files. Each entry has a name, the spell it comes from (when it's a spell), mapped effects, extra damage dice where present, duration text and a summary.
+  - Map formulas through the same variable translation as 1a (`@cl`, ability mods).
+  - Unmapped targets are counted at import time and kept as note text.
+- **UI.**
+  - Macros gets a "Find buff" database picker beside the quick library. A picked buff is copied in as a macro (category spell or item), so it's editable and never linked to the data.
+  - Spells tab: a spell whose name matches a buff gets a "Make macro" button.
+  - Consumables (1b): a potion or wand of a buff spell gets "Use and switch on", which spends one and activates the macro.
+- **Optional.** A rounds/minutes duration counter on a macro, cleared by "Reset rounds". It doesn't switch the macro off by itself.
+- **Check first.** The buffs pack's size, how many entries have `changes`, and how formula-heavy they are (caster level scaling). If the pack is thin, keep the quick library as the main source and import only what maps cleanly.
+
+---
+
+## Build order
+
+1. **Situational notes (1d).** Small, and races already have the data.
+2. **Consumables view (1b).** The most player-visible win, and it needs no new data.
+3. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
+4. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
+5. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
+6. **Ammunition (2e).**
+7. **Special materials (2g), then hardness and hit points (2f).**
+8. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
