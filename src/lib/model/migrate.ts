@@ -3,6 +3,7 @@ import { splitCrit } from './crit';
 import { isClassSkill } from '../rules/skills';
 import { RETIRED_MACRO_FEATS, bonusRowsFor, featKey } from '../rules/featBonuses';
 import { round2 } from '../rules/math';
+import { enchantCost } from '../rules/gear';
 import { coinsToGp } from '../rules/tables';
 
 type Plain = Record<string, any>;
@@ -185,6 +186,18 @@ STEPS[9] = (d) => ({
       : { ...r, used: Math.max(0, (Number(r.max) || 0) - left) };
   }),
 });
+
+STEPS[10] = (d) => {
+  // Weapon and armor prices now hold the plain item and the enhancement cost is added on top.
+  // A price that already covers that cost (typed in full) has it taken back off, so values stay put.
+  const plain = (kind: 'weapon' | 'armor') => (g: Plain): Plain => {
+    const enhancement = Number(g.enhancement) || 0;
+    const price = Number(g.price) || 0;
+    const cost = enchantCost({ masterwork: false, enhancement }, kind);
+    return enhancement > 0 && price >= cost ? { ...g, price: round2(price - cost) } : g;
+  };
+  return { ...d, weapons: arr(d.weapons).map(plain('weapon')), armor: arr(d.armor).map(plain('armor')) };
+};
 
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;

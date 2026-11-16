@@ -41,7 +41,7 @@ import type {
   EidolonEvolution,
 } from './types';
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 const ability = (): AbilityScore => ({
   base: 10,

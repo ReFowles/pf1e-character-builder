@@ -123,7 +123,8 @@ await expectText('Load', totals.locator('td').nth(1), /124\.06 lb \(medium\)/i);
 const gpEach = page.getByLabel('Value each in gp').last();
 await gpEach.fill('100');
 await gpEach.blur();
-await expectText('Wealth', totals.locator('td').nth(2), /^765\.2 gp$/);
+// 765.2 gp of gear and coins, plus the +1 longsword's masterwork and enhancement cost (300 + 2,000).
+await expectText('Wealth', totals.locator('td').nth(2), /^3,065\.2 gp$/);
 
 console.log('— persistence after reload');
 await page.waitForTimeout(500);

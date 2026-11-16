@@ -198,3 +198,19 @@ describe('migrate v9 -> v10', () => {
     expect(c.ui.textSizes).toEqual({});
   });
 });
+
+describe('migrate v10 -> v11', () => {
+  it('takes the enhancement cost back out of prices typed in full', () => {
+    const c = normalize({
+      schemaVersion: 10,
+      weapons: [
+        { id: 'w1', name: '+1 longsword', enhancement: 1, price: 2315 },
+        { id: 'w2', name: '+1 dagger', enhancement: 1, price: 2 },
+        { id: 'w3', name: 'Dagger', enhancement: 0, price: 2 },
+      ],
+      armor: [{ id: 'a1', name: '+1 chain shirt', kind: 'armor', enhancement: 1, price: 1250 }],
+    });
+    expect(c.weapons.map((w) => w.price)).toEqual([15, 2, 2]);
+    expect(c.armor[0].price).toBe(100);
+  });
+});
