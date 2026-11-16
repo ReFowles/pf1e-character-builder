@@ -17,6 +17,7 @@ import { BonusSet, bonus, stack, type Total } from './bonuses';
 import { findCondition } from './conditions';
 import { tryEvaluate, type Vars } from './expr';
 import { abilityMod, round2 } from './math';
+import { effectiveAcp, gearValue, isMasterwork } from './gear';
 import { SKILL_BY_KEY, isClassSkill, subtypeKey, type SkillDef } from './skills';
 import { SPELL_TABLE_BY_ID } from './spellTables';
 import { scaleDice } from './dice';
@@ -81,6 +82,15 @@ export interface WeaponDerived {
   extraDamage: { notation: string; type: string; macro?: string }[];
   /** Macro dice rolled along with each attack roll. */
   attackDice: RollExtra[];
+  /** Full value in gp: plain price plus masterwork and enhancement. */
+  value: number;
+}
+
+export interface ArmorDerived {
+  /** Armor check penalty after the masterwork reduction (0 or negative). */
+  checkPenalty: number;
+  /** Full value in gp: plain price plus masterwork and enhancement. */
+  value: number;
 }
 
 /** Per-category sums for carried weight (lb) or owned value (gp). */
@@ -159,6 +169,7 @@ export interface Derived {
   skillRanks: { spent: number; available: number };
   classSkills: Set<string>;
   weapons: Record<string, WeaponDerived>;
+  armor: Record<string, ArmorDerived>;
   weight: GearTotals;
   wealth: GearTotals;
   fcb: FcbSummary;
@@ -267,8 +278,8 @@ export function derive(c: Character): Derived {
     );
   }
   for (const a of equipped) {
-    if (a.nonProficient && a.checkPenalty) {
-      set.add({ key: 'attack', value: -Math.abs(a.checkPenalty), type: 'untyped', source: `${a.name || 'Armor'} (not proficient)` });
+    if (a.nonProficient && effectiveAcp(a)) {
+      set.add({ key: 'attack', value: effectiveAcp(a), type: 'untyped', source: `${a.name || 'Armor'} (not proficient)` });
     }
   }
   set.add({ key: 'ac.natural', value: c.naturalArmor, type: 'natural', source: 'Natural armor' });
@@ -419,8 +430,8 @@ export function derive(c: Character): Derived {
     weight.weapons + weight.armor + weight.items + weight.coins,
   );
   const wealth: GearTotals = {
-    weapons: c.weapons.reduce((s, w) => s + w.price, 0),
-    armor: c.armor.reduce((s, a) => s + a.price, 0),
+    weapons: c.weapons.reduce((s, w) => s + gearValue(w, 'weapon'), 0),
+    armor: c.armor.reduce((s, a) => s + gearValue(a, 'armor'), 0),
     items: c.items.reduce((s, i) => s + i.price * i.quantity, 0),
     coins: coinsToGp(c.currency.carried) + c.currency.locations.reduce((s, l) => s + coinsToGp(l.coins), 0),
     total: 0,
@@ -437,7 +448,7 @@ export function derive(c: Character): Derived {
     .filter((d): d is number => d !== null && Number.isFinite(d));
   if (loadPen.maxDex !== null) armorMaxDex.push(loadPen.maxDex);
   const maxDex = armorMaxDex.length ? Math.min(...armorMaxDex) : null;
-  const armorAcp = equipped.reduce((s, a) => s - Math.abs(a.checkPenalty), 0);
+  const armorAcp = equipped.reduce((s, a) => s + effectiveAcp(a), 0);
   const acp = Math.min(armorAcp, loadPen.acp);
   const spellFailure = equipped.reduce((s, a) => s + a.spellFailure, 0);
 
@@ -536,7 +547,8 @@ export function derive(c: Character): Derived {
     const attackBreakdown = stack([
       babPart,
       bonus('attack', mods[w.attackAbility], w.attackAbility.toUpperCase()),
-      { key: 'attack', value: w.enhancement, type: 'enhancement', source: 'Enhancement' },
+      // Masterwork is a +1 enhancement bonus to attack only, so it never stacks with a real enhancement.
+      { key: 'attack', value: w.enhancement || (isMasterwork(w) ? 1 : 0), type: 'enhancement', source: w.enhancement ? 'Enhancement' : 'Masterwork' },
       bonus('attack', w.attackMisc, 'Misc'),
       bonus('attack', w.nonProficient ? -4 : 0, 'Not proficient'),
       ...set.list(keys),
@@ -566,8 +578,11 @@ export function derive(c: Character): Derived {
           .map(({ notation, type, label }) => ({ notation, type, macro: label })),
       ],
       attackDice: diceFor(['attack', `attack.${w.kind}`]),
+      value: gearValue(w, 'weapon'),
     };
   }
+  const armor: Record<string, ArmorDerived> = {};
+  for (const a of c.armor) armor[a.id] = { checkPenalty: effectiveAcp(a), value: gearValue(a, 'armor') };
 
   // --- HP -----------------------------------------------------------------
   // Gestalt levels use the larger hit die and skill ranks of their two classes.
@@ -709,6 +724,7 @@ export function derive(c: Character): Derived {
     skillRanks: { spent, available },
     classSkills,
     weapons,
+    armor,
     weight,
     wealth,
     fcb,

@@ -4,6 +4,7 @@
   import { make } from '../../lib/model/defaults';
   import { SAVES, SAVE_NAMES } from '../../lib/model/types';
   import { parseGp } from '../../lib/model/migrate';
+  import { isMasterwork, plainPrice, storedAcp } from '../../lib/rules/gear';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import EditHint from '../../lib/ui/EditHint.svelte';
@@ -75,7 +76,7 @@
   <EditMode>{#snippet children(editing)}
   <DynamicTable
     bind:items={c.armor}
-    cols={editing ? 12 : 10}
+    cols={editing ? 13 : 10}
     onadd={() => c.armor.push(make.armor(c.armor.some((a) => a.kind === 'armor') ? 'shield' : 'armor'))}
     addLabel="Armor / shield"
     empty="No armor or shield."
@@ -85,7 +86,7 @@
   >
     {#snippet head()}
       <th title="Equipped">Eq</th>
-      {#if editing}<th class="text-center" title="Enhancement bonus">Enh</th>{/if}
+      {#if editing}<th class="text-center" title="Enhancement bonus">Enh</th><th class="text-center" title="Masterwork: armor check penalty 1 lower (enhanced armor always is)">Mwk</th>{/if}
       <th>Armor / shield</th>
       <th>Kind</th>
       <th class="text-center">AC</th>
@@ -99,10 +100,22 @@
     {/snippet}
     {#snippet row(a)}
       <td data-label="Eq" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} aria-label="Equipped" /></td>
-      {#if editing}<td data-label="Enh" class="cell-fit w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>{/if}
+      {#if editing}
+        <td data-label="Enh" class="cell-fit w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>
+        <td data-label="Mwk" class="cell-fit text-center align-middle">
+          <input
+            type="checkbox"
+            class="mx-auto block"
+            disabled={a.enhancement > 0}
+            bind:checked={() => isMasterwork(a), (v) => (a.masterwork = v)}
+            aria-label="Masterwork"
+            title={a.enhancement > 0 ? 'Enhanced armor is always masterwork' : 'Masterwork: armor check penalty 1 lower, +150 gp'}
+          />
+        </td>
+      {/if}
       <td data-label="Armor / shield" class="min-w-32">
         <div class="flex items-center gap-1">
-          {#if !editing && a.enhancement}<span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(a.enhancement)}</span>{/if}
+          {#if !editing && a.enhancement}<span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(a.enhancement)}</span>{:else if !editing && a.masterwork}<span class="text-xs font-semibold" title="Masterwork: armor check penalty 1 lower">Mwk</span>{/if}
           <input class="w-full" bind:value={a.name} aria-label="Name" />
         </div>
       </td>
@@ -122,12 +135,12 @@
           }}
         />
       </td>
-      <td data-label="ACP" class="cell-fit w-11"><NumInput bind:value={a.checkPenalty} aria-label="Armor check penalty" /></td>
+      <td data-label="ACP" class="cell-fit w-11"><NumInput bind:value={() => d.armor[a.id]?.checkPenalty ?? a.checkPenalty, (v) => (a.checkPenalty = storedAcp(v, a))} aria-label="Armor check penalty" title={isMasterwork(a) ? 'Masterwork: 1 lower than the armor’s listed penalty' : ''} /></td>
       <td data-label="ASF%" class="cell-fit w-11"><NumInput bind:value={a.spellFailure} aria-label="Arcane spell failure" /></td>
       <td data-label="Category" class="w-24"><input class="w-full" list="armor-categories" bind:value={a.category} aria-label="Category" /></td>
       <td data-label="NP" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.nonProficient} aria-label="Not proficient" title="Not proficient: armor check penalty also applies to attack rolls" /></td>
       <td data-label="Wt" class="cell-fit w-12"><NumInput bind:value={a.weight} aria-label="Weight" /></td>
-      {#if editing}<td data-label="gp" class="cell-fit w-14"><NumInput bind:value={a.price} aria-label="Value in gp" /></td>{/if}
+      {#if editing}<td data-label="gp" class="cell-fit w-14"><NumInput bind:value={() => d.armor[a.id]?.value ?? a.price, (v) => (a.price = plainPrice(v, a, 'armor'))} aria-label="Value in gp" title="Includes masterwork (+150) and enhancement (bonus² × 1,000)" /></td>{/if}
     {/snippet}
     {#snippet detail(a)}
       <textarea use:keepSize={`${a.id}:notes`} rows="1" class="w-full text-xs" bind:value={a.notes} placeholder="Notes (special materials, abilities…)" aria-label="{a.name || 'Armor'} notes"></textarea>

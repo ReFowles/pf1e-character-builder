@@ -25,6 +25,7 @@
   import type { Weapon } from '../../lib/model/types';
   import type { WeaponDerived } from '../../lib/rules/derive';
   import { splitCrit } from '../../lib/model/crit';
+  import { isMasterwork, plainPrice } from '../../lib/rules/gear';
 
   function addWeapon(it: DbItem) {
     const w = it.weapon!;
@@ -101,10 +102,12 @@
   </div>
 
   <EditMode>{#snippet children(editing)}
-  <div class={['weapon-list flex flex-col gap-2', { editing }]}>
-  <!-- Column labels once above the cards (wide screens and paper); phones and edit mode label each field. -->
-  <div class={['weapon-grid hidden border-x border-transparent px-1.5 print:grid', { 'sm:grid': !editing && c.weapons.length }]} aria-hidden="true">
-    {#each COLUMNS as l (l)}<span class="field-label">{l}</span>{/each}
+  <div class="weapon-list flex flex-col gap-2">
+  <!-- Column labels once above the cards (wide screens and paper); phones label each field. Edit mode adds Enh. -->
+  <div class={['weapon-grid hidden border-x border-transparent px-1.5 print:grid', { 'sm:grid': c.weapons.length }]} aria-hidden="true">
+    {#each COLUMNS as l, i (l)}
+      <span class="field-label flex gap-1">{#if i === 0 && editing}<span class="w-11 shrink-0 text-center">Enh</span>{/if}<span>{l}</span></span>
+    {/each}
   </div>
   <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet.">
     {#snippet item(w)}
@@ -124,6 +127,8 @@
             <div class="flex items-center gap-1">
               {#if w.enhancement}
                 <span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(w.enhancement)}</span>
+              {:else if w.masterwork}
+                <span class="text-xs font-semibold" title="Masterwork: +1 to attack rolls">Mwk</span>
               {/if}
               <input class="w-full min-w-0 font-semibold" bind:value={w.name} aria-label="Weapon name" />
             </div>
@@ -224,14 +229,24 @@
         </div>
       {/if}
       {#if editing}
-        <div class="mt-1 grid grid-cols-3 items-end gap-2 border-t border-ink/10 pt-1 sm:grid-cols-9 print:hidden">
+        <div class="mt-1 grid grid-cols-3 items-end gap-2 border-t border-ink/10 pt-1 sm:grid-cols-10 print:hidden">
           <Field label="Kind">
             <Select bind:value={w.kind} options={opts(['melee', 'ranged'] as const)} />
           </Field>
           <Field label="Atk abil">
             <Select bind:value={w.attackAbility} options={ABILITY_OPTIONS} />
           </Field>
-          <Field label="Not prof."><input type="checkbox" class="mb-1" bind:checked={w.nonProficient} aria-label="Not proficient" title="Not proficient: −4 to attack rolls" /></Field>
+          <Field label="NP" class="items-center"><input type="checkbox" class="mb-1" bind:checked={w.nonProficient} aria-label="Not proficient" title="Not proficient: −4 to attack rolls" /></Field>
+          <Field label="Mwk" class="items-center">
+            <input
+              type="checkbox"
+              class="mb-1"
+              disabled={w.enhancement > 0}
+              bind:checked={() => isMasterwork(w), (v) => (w.masterwork = v)}
+              aria-label="Masterwork"
+              title={w.enhancement > 0 ? 'Enhanced weapons are always masterwork' : 'Masterwork: +1 to attack rolls and +300 gp'}
+            />
+          </Field>
           <Field label="Atk misc"><NumInput bind:value={w.attackMisc} signed /></Field>
           <Field label="Dmg abil">
             <Select bind:value={w.damageAbility} options={[{ value: 'none' as const, label: 'None' }, ...ABILITY_OPTIONS]} />
@@ -248,7 +263,10 @@
           </Field>
           <Field label="Dmg misc"><NumInput bind:value={w.damageMisc} signed /></Field>
           <Field label="Weight"><NumInput bind:value={w.weight} /></Field>
-          <Field label="Value (gp)"><NumInput bind:value={w.price} aria-label="Value in gp" /></Field>
+          <Field label="Value (gp)">
+            <!-- Shows the full value (masterwork and enhancement included); typing sets the plain price underneath. -->
+            <NumInput bind:value={() => wd?.value ?? w.price, (v) => (w.price = plainPrice(v, w, 'weapon'))} aria-label="Value in gp" title="Includes masterwork (+300) and enhancement (bonus² × 2,000)" />
+          </Field>
         </div>
       {/if}
     {/snippet}

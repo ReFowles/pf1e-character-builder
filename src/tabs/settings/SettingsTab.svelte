@@ -9,6 +9,7 @@
   import Section from '../../lib/ui/Section.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import FormulaGuide from './FormulaGuide.svelte';
+  import Glossary from './Glossary.svelte';
   import AboutDialog from '../../lib/ui/AboutDialog.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import { prefs } from '../../lib/prefs.svelte';
@@ -252,6 +253,9 @@
       {/each}
     </div>
   </Section>
+</div>
+<div class="mt-3">
+  <Glossary />
 </div>
 <div class="mt-3">
   <FormulaGuide />

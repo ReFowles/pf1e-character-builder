@@ -151,6 +151,8 @@ export interface Weapon extends Identified {
   kind: 'melee' | 'ranged';
   /** Not proficient: −4 to attack rolls with this weapon. */
   nonProficient: boolean;
+  /** Masterwork: +1 enhancement bonus to attack (doesn't stack with a real enhancement). */
+  masterwork: boolean;
   enhancement: number;
   attackMisc: number;
   damageMisc: number;
@@ -162,7 +164,7 @@ export interface Weapon extends Identified {
   range: string;
   type: string;
   weight: number;
-  /** Value in gp. */
+  /** Price of the plain weapon in gp; masterwork and enhancement costs are added on top (see rules/gear.ts). */
   price: number;
   /** Ammunition carried for this weapon, one row per kind (arrows, cold iron arrows…). */
   ammo: AmmoEntry[];
@@ -192,6 +194,8 @@ export interface ArmorPiece extends Identified {
   /** Not proficient: the armor check penalty also applies to attack rolls. */
   nonProficient: boolean;
   acBonus: number;
+  /** Masterwork: armor check penalty 1 lower. Enhanced armor is always masterwork. */
+  masterwork: boolean;
   enhancement: number;
   maxDex: number | null;
   checkPenalty: number;
