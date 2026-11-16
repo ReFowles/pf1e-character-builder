@@ -175,19 +175,22 @@
                 {/if}
               </td>
               {#if editing}
-                <td class="row-actions align-middle whitespace-nowrap">
-                  <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder within its container" aria-hidden="true">⠿</span>
-                  <button type="button" class="icon-btn" aria-label="Move {it.name} up" disabled={isEdge(it, -1)} onclick={() => move(it, -1)}>↑</button>
-                  <button type="button" class="icon-btn" aria-label="Move {it.name} down" disabled={isEdge(it, 1)} onclick={() => move(it, 1)}>↓</button>
-                  {#if it.isContainer}<button type="button" class="icon-btn" title="Add item inside" aria-label="Add item inside {it.name}" onclick={() => addItem(it.id)}>＋</button>{/if}
-                  <button type="button" class="icon-btn text-accent" aria-label="Remove {it.name}" onclick={() => remove(it)}>✕</button>
+                <!-- Spans the item's two lines so the buttons sit outside the field columns, as on armor cards: handle, up, down / add, remove. -->
+                <td class="row-actions align-top whitespace-nowrap" rowspan="2">
+                  <div class="grid grid-cols-[repeat(3,auto)]">
+                    <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder within its container" aria-hidden="true">⠿</span>
+                    <button type="button" class="icon-btn" aria-label="Move {it.name} up" disabled={isEdge(it, -1)} onclick={() => move(it, -1)}>↑</button>
+                    <button type="button" class="icon-btn" aria-label="Move {it.name} down" disabled={isEdge(it, 1)} onclick={() => move(it, 1)}>↓</button>
+                    {#if it.isContainer}<button type="button" class="icon-btn" title="Add item inside" aria-label="Add item inside {it.name}" onclick={() => addItem(it.id)}>＋</button>{/if}
+                    <button type="button" class="icon-btn text-accent" aria-label="Remove {it.name}" onclick={() => remove(it)}>✕</button>
+                  </div>
                 </td>
               {/if}
             </tr>
             {#if editing}
               <!-- Container, flags and (for magic items) slot and effects sit on their own indented line. -->
               <tr class="detail-row">
-                <td colspan="9" class="pb-1" style:padding-left="{depth * 1.1 + 2.5}rem">
+                <td colspan="8" class="pb-1" style:padding-left="{depth * 1.1 + 2.5}rem">
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                     <label class="inline-flex items-center gap-1">
                       <span class="field-label">In</span>
