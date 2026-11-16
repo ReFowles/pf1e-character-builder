@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DbRaceTrait } from '../../lib/db/types';
   import { ABILITIES, ABILITY_NAMES, type Ability } from '../../lib/model/types';
-  import { applyRace, isAppliedTrait, isSpecialAbilityTrait, raceAbilities, raceSpecialAbility, raceTrait } from '../../lib/rules/race';
+  import { applyRace, isAppliedTrait, isSpecialAbilityTrait, raceAbilities, raceSenses, raceSpecialAbility, raceTrait } from '../../lib/rules/race';
   import { keyShort } from '../../lib/rules/keys';
   import { app } from '../../lib/state.svelte';
   import Combobox from '../../lib/ui/Combobox.svelte';
@@ -46,6 +46,8 @@
     const bonusText = r.bonuses.map((b) => `${fmt(b.value)} ${b.type} ${keyShort(b.key).replace(/^skill\./, '')}`).join(', ');
     const haveBonuses = r.bonuses.every((b) => c.bonuses.some((x) => x.key === b.key && x.value === b.value && x.type === b.type && x.source === r.name));
     if (bonusText && !haveBonuses) rows.push(['Racial bonuses', '', bonusText]);
+    const newSenses = raceSenses(r).filter((s) => !c.senses.some((x) => x.toLowerCase() === s.toLowerCase()));
+    if (newSenses.length) rows.push(['Senses', '', `+ ${newSenses.join(', ')}`]);
     const newLangs = r.languages.filter((l) => !c.info.languages.some((x) => x.toLowerCase() === l.toLowerCase()));
     if (newLangs.length) rows.push(['Languages', '', `+ ${newLangs.join(', ')}`]);
     // The ability row only counts as a change when it differs.
@@ -54,7 +56,7 @@
 
   function apply() {
     if (!r) return;
-    applyRace(c, r, choice);
+    applyRace(c, r, choice, raceDialog.find(c.info.race));
     app.notify(`${r.name} applied to the sheet`);
   }
 

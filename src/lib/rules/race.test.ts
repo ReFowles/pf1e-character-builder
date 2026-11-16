@@ -50,6 +50,17 @@ describe('applyRace', () => {
     expect(c.info.languages.filter((l) => l.toLowerCase() === 'common')).toHaveLength(1);
   });
 
+  it('adds senses, and drops the previous race\'s when switching', () => {
+    const c = newCharacter();
+    c.senses = ['Scent'];
+    applyRace(c, race('Dwarf'));
+    expect(c.senses).toEqual(['Scent', 'Darkvision 60 ft']);
+    applyRace(c, race('Elf'), null, race('Dwarf'));
+    expect(c.senses).toEqual(['Scent', 'Low-Light Vision']);
+    applyRace(c, race('Elf'), null, race('Elf'));
+    expect(c.senses).toEqual(['Scent', 'Low-Light Vision']);
+  });
+
   it('adds swim speeds and natural armor', () => {
     const c = newCharacter();
     applyRace(c, race('Sahuagin'));

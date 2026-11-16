@@ -650,6 +650,11 @@ await toggleEdit('classes');
   await p.mouse.move(g1!.x + 5, g1!.y + 8, { steps: 8 });
   await p.mouse.up();
   const after = await eqNames();
+  const slotSelects = p.locator('[data-section=equipment]').getByRole('combobox', { name: 'Magic item slot' });
+  const slotsBefore = await slotSelects.count();
+  await p.locator('[data-section=equipment]').getByRole('checkbox', { name: 'Magic', exact: true }).first().check();
+  check('Magic reveals the slot and effects fields', (await slotSelects.count()) === slotsBefore + 1, `${slotsBefore} → ${await slotSelects.count()}`);
+  await p.locator('[data-section=equipment]').getByRole('checkbox', { name: 'Magic', exact: true }).first().uncheck();
   check('dragging an item swaps it with the next', after[3] === from[4] && after[4] === from[3], `${from.slice(3, 5)} → ${after.slice(3, 5)}`);
 
   console.log('— race dialog');

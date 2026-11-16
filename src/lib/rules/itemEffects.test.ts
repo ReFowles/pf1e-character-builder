@@ -31,7 +31,7 @@ describe('item effects in derive', () => {
   const belted = () => {
     const c = newCharacter();
     c.abilities.str.base = 14;
-    c.items = [{ ...make.item(), name: 'Belt of Giant Strength +4', equipped: true, effects: [{ id: 'e', key: 'ability.str', value: 4, type: 'enhancement' }] }];
+    c.items = [{ ...make.item(), name: 'Belt of Giant Strength +4', equipped: true, magic: true, effects: [{ id: 'e', key: 'ability.str', value: 4, type: 'enhancement' }] }];
     return c;
   };
 
@@ -51,6 +51,17 @@ describe('item effects in derive', () => {
     expect(derive(c).abilities.str.score).toBe(18);
   });
 
+  it('ignores effects on items not marked magic', () => {
+    const c = belted();
+    c.items[0].magic = false;
+    expect(derive(c).abilities.str.score).toBe(14);
+  });
+
+  it('marks saved items with a slot or effects as magic', () => {
+    const c = normalize({ schemaVersion: 12, items: [{ id: 'a', name: 'Belt', slot: 'belt' }, { id: 'b', name: 'Rope' }] });
+    expect(c.items.map((i) => i.magic)).toEqual([true, false]);
+  });
+
   it('fills in effects for items saved before effects existed', () => {
     const c = normalize({ schemaVersion: 11, items: [{ id: 'r', name: 'Ring of Protection +2' }, { id: 'x', name: 'Rope' }] });
     expect(c.items[0].effects.map(({ key, value, type }) => ({ key, value, type }))).toEqual([{ key: 'ac', value: 2, type: 'deflection' }]);
@@ -62,8 +73,8 @@ describe('sourced bonuses', () => {
   it('lists worn item effects and active macro effects, not manual rows or off macros', () => {
     const c = newCharacter();
     c.items = [
-      { ...make.item(), name: 'Ring of Protection +1', equipped: true, effects: [{ id: 'a', key: 'ac', value: 1, type: 'deflection' }] },
-      { ...make.item(), name: 'Cloak', equipped: false, effects: [{ id: 'b', key: 'save', value: 1, type: 'resistance' }] },
+      { ...make.item(), name: 'Ring of Protection +1', equipped: true, magic: true, effects: [{ id: 'a', key: 'ac', value: 1, type: 'deflection' }] },
+      { ...make.item(), name: 'Cloak', equipped: false, magic: true, effects: [{ id: 'b', key: 'save', value: 1, type: 'resistance' }] },
     ];
     c.bonuses = [{ ...make.bonus(), key: 'ac', value: 2, type: 'dodge', source: 'Feat' }];
     c.macros = [

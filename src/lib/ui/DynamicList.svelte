@@ -50,12 +50,12 @@
       {#if section.editing}
       <div class="absolute top-0.5 right-0.5 flex flex-col items-center print:hidden">
         <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder" aria-hidden="true">⠿</span>
+        <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => moveItem(items, i, i - 1)}>↑</button>
+        <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>
         {#if toggleHidden}
           <button type="button" class="icon-btn" aria-pressed={off} aria-label={off ? 'Show outside edit mode' : 'Hide outside edit mode'} title={off ? 'Hidden outside edit mode and in print; click to show' : 'Hide outside edit mode and in print'} onclick={() => toggleHidden(it)}><EyeIcon {off} /></button>
         {/if}
         <button type="button" class="icon-btn text-accent" aria-label="Remove" onclick={() => items.splice(i, 1)}>✕</button>
-        <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => moveItem(items, i, i - 1)}>↑</button>
-        <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>
       </div>
       {/if}
     </div>

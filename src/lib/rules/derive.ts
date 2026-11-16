@@ -757,11 +757,11 @@ export const macroSlug = (m: { libraryId?: string; name: string }) => m.libraryI
 const fmtSigned = (n: number) => (n < 0 ? `${n}` : `+${n}`);
 
 /** Items whose weight counts: not inside a weightless or uncarried container. */
-/** Equipped items that are on the character (not away, nor inside something away). */
+/** Equipped magic items that are on the character (not away, nor inside something away). */
 export function wornItems(items: Item[]): Item[] {
   const byId = new Map(items.map((i) => [i.id, i]));
   return items.filter((item) => {
-    if (!item.equipped) return false;
+    if (!item.equipped || !item.magic) return false;
     const seen = new Set<string>();
     for (let x: Item | undefined = item; x && !seen.has(x.id); x = x.containerId ? byId.get(x.containerId) : undefined) {
       if (x.notCarried) return false;

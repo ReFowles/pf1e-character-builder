@@ -17,9 +17,17 @@ export function raceAbilities(r: DbRace, choice: Ability | null): Record<Ability
   return Object.fromEntries(ABILITIES.map((a) => [a, r.flexible ? (a === choice ? 2 : 0) : (r.abilities[a] ?? 0)])) as Record<Ability, number>;
 }
 
-/** Copy a race onto the character. Racial bonus rows from the previous race (by its name) are replaced. */
-export function applyRace(c: Character, r: DbRace, choice: Ability | null = null): void {
-  const previous = c.info.race.trim().toLowerCase();
+/** Racial traits that are special senses (the data only gives darkvision a range). */
+const SENSE_TRAITS = /^(low-light vision|scent|blindsense|blindsight|tremorsense|lifesense)\b/i;
+
+/** Senses a race gives, as sheet text: "Darkvision 60 ft", "Low-Light Vision". */
+export function raceSenses(r: DbRace): string[] {
+  return [...(r.darkvision ? [`Darkvision ${r.darkvision} ft`] : []), ...r.traits.filter((t) => SENSE_TRAITS.test(t.name)).map((t) => t.name.replace(/\s*\(.*\)$/, ''))];
+}
+
+/** Copy a race onto the character. Racial bonus rows from the previous race (by its name) are replaced; `previous` lets its senses go too. */
+export function applyRace(c: Character, r: DbRace, choice: Ability | null = null, previous?: DbRace): void {
+  const previousName = c.info.race.trim().toLowerCase();
   const mods = raceAbilities(r, choice);
   for (const a of ABILITIES) c.abilities[a].racial = mods[a];
   c.info.race = r.name;
@@ -32,9 +40,12 @@ export function applyRace(c: Character, r: DbRace, choice: Ability | null = null
     else c.speeds.other.push({ ...make.otherSpeed(mode), value });
   }
   c.naturalArmor = r.naturalArmor;
-  const fromRace = (source: string) => [previous, r.name.toLowerCase()].includes(source.trim().toLowerCase());
+  const fromRace = (source: string) => [previousName, r.name.toLowerCase()].includes(source.trim().toLowerCase());
   c.bonuses = c.bonuses.filter((b) => !(b.type === 'racial' || b.type === 'dodge') || !fromRace(b.source));
   for (const b of r.bonuses) c.bonuses.push({ ...make.bonus(), key: b.key, value: b.value, type: b.type as BonusType, source: r.name });
+  const old = new Set((previous ? raceSenses(previous) : []).map((s) => s.toLowerCase()));
+  c.senses = c.senses.filter((s) => !old.has(s.toLowerCase()));
+  for (const s of raceSenses(r)) if (!c.senses.some((x) => x.toLowerCase() === s.toLowerCase())) c.senses.push(s);
   const known = new Set(c.info.languages.map((l) => l.toLowerCase()));
   for (const l of r.languages) if (!known.has(l.toLowerCase())) c.info.languages.push(l);
 }

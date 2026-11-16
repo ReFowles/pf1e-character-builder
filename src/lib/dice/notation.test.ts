@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { critMultiplier, damageNotation, formatNotation, multiplyNotation, parseNotation, spellDamageNotation } from './notation';
+import { critMultiplier, damageNotation, formatNotation, joinTerms, multiplyNotation, parseGroups, parseNotation, spellDamageNotation } from './notation';
 import { buildResult, capLog, partsOf, rollDice, rollInstant, throwNotation } from './roll';
 
 describe('dice notation', () => {
@@ -121,4 +121,18 @@ describe('spell damage', () => {
   it('is null without rollable dice', () => {
     expect(spellDamageNotation({ ...base, damage: '' }, 5)).toBeNull();
   });
+});
+
+describe('parseGroups', () => {
+  it('reads one plain group', () => expect(parseGroups('d8+2')).toEqual(['1d8+2']));
+  it('reads parenthesised groups', () => expect(parseGroups('(d6+2)+(3d4+4)')).toEqual(['1d6+2', '3d4+4']));
+  it('mixes plain and grouped', () => expect(parseGroups('(1d6)+2d4')).toEqual(['1d6', '2d4']));
+  it('keeps negative dice', () => expect(parseGroups('(2d6)+(-1d4)')).toEqual(['2d6', '-1d4']));
+  it('rejects nesting and unbalanced text', () => {
+    expect(parseGroups('((1d6))')).toBeNull();
+    expect(parseGroups('(1d6')).toBeNull();
+    expect(parseGroups('1d6)')).toBeNull();
+    expect(parseGroups('()')).toBeNull();
+  });
+  it('joins negative terms without a plus', () => expect(joinTerms(['2d6', '-1d4'])).toBe('2d6-1d4'));
 });

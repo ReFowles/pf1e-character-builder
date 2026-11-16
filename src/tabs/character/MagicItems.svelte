@@ -13,7 +13,7 @@
   const bySlot = $derived.by(() => {
     const out = new Map<string, Item[]>();
     for (const it of app.char.items) {
-      if (!it.equipped || !it.slot) continue;
+      if (!it.equipped || !it.magic || !it.slot) continue;
       out.set(it.slot, [...(out.get(it.slot) ?? []), it]);
     }
     return out;
@@ -23,7 +23,7 @@
 
 <Section id="magicItems">
   {#snippet info()}
-    <p>Magic items come from your gear. In Equipment's edit mode, give an item a slot and mark it equipped to list it here.</p>
+    <p>Magic items come from your gear. In Equipment's edit mode, mark an item Magic, give it a slot and mark it equipped to list it here.</p>
     <p>Items can carry effects (+ Effect in Equipment's edit mode) that apply while equipped and on you, such as a belt's enhancement bonus to Strength. Picking a stat belt or headband, cloak of resistance, ring of protection, amulet of natural armor or bracers of armor fills its effect in. Same-typed bonuses don't stack, so a belt and Bull's Strength give the higher of the two.</p>
   {/snippet}
   <table class="w-full text-sm">

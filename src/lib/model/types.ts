@@ -316,6 +316,8 @@ export interface Item extends Identified {
   price: number;
   /** Worn/wielded; with a slot, it shows in Magic Items. */
   equipped: boolean;
+  /** A magic item: shows its slot and effects (and is listed under Magic Items when worn). */
+  magic: boolean;
   /** Magic item body slot ('' = not a slotted item). */
   slot: MagicSlot | '';
   /** Charges left (wands, staves); 0 = not charged. */
@@ -564,6 +566,8 @@ export interface Character {
   hp: { damage: number; temp: number; nonlethal: number };
   conditions: string[];
   speeds: Speeds;
+  /** Special senses as text: "Darkvision 60 ft", "Low-light vision", "Scent". */
+  senses: string[];
   heroPoints: number;
   skills: SkillEntry[];
   /** Favorite skill ids in display order. */

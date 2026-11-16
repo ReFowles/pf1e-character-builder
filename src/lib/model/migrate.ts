@@ -207,6 +207,12 @@ STEPS[11] = (d) => ({
   items: arr(d.items).map((it) => (Array.isArray(it.effects) ? it : { ...it, effects: presetEffects(String(it.name ?? '')).map((e) => ({ id: uid(), ...e })) })),
 });
 
+STEPS[12] = (d) => ({
+  ...d,
+  // Slots and effects now belong to items marked Magic.
+  items: arr(d.items).map((it) => ({ ...it, magic: !!it.slot || arr(it.effects).length > 0 })),
+});
+
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
   let out = data;

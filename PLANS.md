@@ -46,11 +46,11 @@ Bonuses like "+2 vs fear", "+4 dodge vs giants" or "+2 Stealth in dim light" are
 
 ### 2a. Magical items and auras
 
-- **Model.** `Item.magic: boolean`. When it's off, the magic-only fields are hidden. When it's on, the item gains `aura: { school: string; cl: number }`.
+- **Model.** `Item.magic: boolean` (shipped: it gates Slot and Effects in Equipment's edit mode, and items must be magic to count as worn, effect-giving or listed under Magic Items). Still to do: when it's on, the item gains `aura: { school: string; cl: number }`.
   - Aura *strength* is derived from the caster level: faint 5th or lower, moderate 6th–11th, strong 12th–20th, overwhelming 21st+. It isn't stored.
 - **Data.** Foundry items carry aura school and caster level. Import them so a picked item arrives filled in.
 - **Magic Items section.** Lists each item's aura ("moderate transmutation, CL 8"). An "Auras" summary at the bottom groups them by school for detect magic.
-- Slot, effects and charges move under the Magical checkbox in Equipment's edit mode, which also shortens the row for mundane gear.
+- Charges move under the Magic checkbox too (slot and effects already have), and the aura fields join them.
 
 ### 2b. Selling and stashing
 

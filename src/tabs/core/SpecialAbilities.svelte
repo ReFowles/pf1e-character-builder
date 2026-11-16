@@ -45,11 +45,11 @@
       <div class="mt-1 flex flex-col gap-1">
         {#each a.uses as u, i (u.id)}
           <div class="flex flex-wrap items-center gap-1 text-sm">
+            {#if editing}<button type="button" class="icon-btn text-accent print:hidden" aria-label="Remove uses" onclick={() => a.uses.splice(i, 1)}>✕</button>{/if}
             <FormulaInput class="w-12" bind:value={u.max} bind:expr={u.maxExpr} result={app.d.uses[u.id] ?? u.max} label="Max uses" />
             <span>/</span>
             <Select bind:value={u.per} options={opts(PERIODS, (p) => p)} aria-label="Per" />
             <UsesTracker max={app.d.uses[u.id] ?? u.max} bind:used={u.used} label="{a.name} use" />
-            {#if editing}<button type="button" class="icon-btn ml-auto text-accent print:hidden" aria-label="Remove uses" onclick={() => a.uses.splice(i, 1)}>✕</button>{/if}
           </div>
         {/each}
         {#if editing}<button type="button" class="self-start text-xs underline opacity-70 print:hidden" onclick={() => a.uses.push(make.useCounter())}>+ uses</button>{/if}

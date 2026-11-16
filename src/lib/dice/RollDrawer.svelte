@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import { fmt } from '../ui/format';
   import TrashIcon from '../ui/TrashIcon.svelte';
-  import { formatNotation, parseNotation } from './notation';
+  import { joinTerms, parseGroups } from './notation';
   import { roll, rolls } from './rolls.svelte';
   import type { RollResult } from './roll';
 
@@ -26,15 +26,14 @@
   let list: HTMLOListElement | undefined = $state();
   let trayOpen = $state(true);
   let typed = $state('');
-  /** The typed text as notation ("d8+2" and "1d8+2" are the same); null when blank or unreadable. */
-  const typedNotation = $derived.by(() => {
-    const n = parseNotation(typed);
-    return n ? formatNotation(n) : null;
-  });
+  /** The typed text as line items (parentheses make groups); null when blank or unreadable. */
+  const typedGroups = $derived(parseGroups(typed));
 
   function rollTyped() {
-    if (!typedNotation || rolls.busy) return;
-    void roll({ title: typedNotation, notation: typedNotation });
+    if (!typedGroups || rolls.busy) return;
+    const [first, ...rest] = typedGroups;
+    const title = typedGroups.length > 1 ? joinTerms(typedGroups.map((g) => `(${g})`)) : first;
+    void roll({ title, notation: first, extras: rest.map((g) => ({ label: '', notation: g })) });
     typed = '';
   }
   /** One die of this type, straight away; leaves the tray's picks alone. */
@@ -57,20 +56,20 @@
 
   const customOk = $derived(customSides !== null && Number.isInteger(customSides) && customSides >= 2 && customSides <= 1000);
   const pendingTerms = $derived([
-    ...DICE.filter((d) => counts[d] > 0).map((d) => `${counts[d]}d${d}`),
-    ...(customCount > 0 && customOk ? [`${customCount}d${customSides}`] : []),
+    ...DICE.filter((d) => counts[d]).map((d) => `${counts[d]}d${d}`),
+    ...(customCount !== 0 && customOk ? [`${customCount}d${customSides}`] : []),
   ]);
   const hasPending = $derived(pendingTerms.length > 0);
   /** Committed groups plus whatever is picked right now. */
   const all = $derived<Group[]>(hasPending ? [...groups, { terms: pendingTerms, modifier: 0 }] : groups);
 
-  const groupText = (g: Group) => g.terms.join('+') + (g.modifier ? (g.modifier > 0 ? `+${g.modifier}` : `${g.modifier}`) : '');
+  const groupText = (g: Group) => joinTerms(g.terms) + (g.modifier ? (g.modifier > 0 ? `+${g.modifier}` : `${g.modifier}`) : '');
   /** Several groups read as (1d6+2)+(3d4+4); one group reads plainly. */
   const expression = $derived(all.length > 1 ? all.map((g) => `(${groupText(g)})`).join('+') : all.length ? groupText(all[0]) : '');
-  const notation = $derived(all.map(groupText).join('+'));
+  const notation = $derived(joinTerms(all.map(groupText)));
 
   function bump(sides: number, by: number) {
-    counts[sides] = Math.max(0, Math.min(MAX_COUNT, (counts[sides] ?? 0) + by));
+    counts[sides] = Math.max(-MAX_COUNT, Math.min(MAX_COUNT, (counts[sides] ?? 0) + by));
   }
   function clearPending() {
     counts = {};
@@ -162,7 +161,7 @@
           {#each r.extras ?? [] as x, xi (xi)}
             <!-- Extra damage (Flaming, sneak attack…): added after any critical multiplier. -->
             <div class="mt-1 flex flex-wrap items-center gap-1" data-extra={x.label} data-total={x.total}>
-              <span class="font-mono text-xs opacity-60">+{x.notation}</span>
+              <span class="font-mono text-xs opacity-60">{x.notation.startsWith('-') ? '' : '+'}{x.notation}</span>
               {#each x.dice as d, i (i)}
                 <span class="chip min-w-6 justify-center font-bold tabular-nums" title="d{d.sides}">{d.sign < 0 ? '-' : ''}{d.value}</span>
               {/each}
@@ -196,31 +195,31 @@
           class="min-w-0 flex-1 font-mono text-sm"
           type="text"
           bind:value={typed}
-          placeholder="Type a roll: d20+5, 2d6+1d4+3"
+          placeholder="Type a roll: d20+5 or (1d6+2)+(3d4+4)"
           aria-label="Type a roll"
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          aria-invalid={typed.trim() !== '' && !typedNotation}
+          aria-invalid={typed.trim() !== '' && !typedGroups}
         />
-        <button type="submit" class="btn text-xs" aria-label="Roll typed dice" disabled={!typedNotation || rolls.busy}>Go</button>
+        <button type="submit" class="btn text-xs" aria-label="Roll typed dice" disabled={!typedGroups || rolls.busy}>Go</button>
       </form>
       <div class="grid grid-cols-3 gap-2" hidden={!trayOpen}>
         {#each DICE as sides (sides)}
           <div class="flex items-center overflow-hidden rounded-sm border border-ink/30">
-            <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Remove a d{sides}" disabled={!counts[sides]} onclick={() => bump(sides, -1)}>−</button>
+            <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Remove a d{sides}" disabled={(counts[sides] ?? 0) <= -MAX_COUNT} onclick={() => bump(sides, -1)}>−</button>
             <span class="min-w-5 text-center text-sm font-semibold tabular-nums" aria-label="{counts[sides] ?? 0} d{sides}">{counts[sides] ?? 0}</span>
             <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Add a d{sides}" disabled={(counts[sides] ?? 0) >= MAX_COUNT} onclick={() => bump(sides, 1)}>+</button>
-            <button type="button" class="border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold hover:bg-ink/10 disabled:opacity-50" aria-label="Roll one d{sides}" title="Roll one d{sides}" disabled={rolls.busy} onclick={() => quickRoll(sides)}>d{sides}</button>
+            <button type="button" class="flex-1 self-stretch text-left border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold hover:bg-ink/10 disabled:opacity-50" aria-label="Roll one d{sides}" title="Roll one d{sides}" disabled={rolls.busy} onclick={() => quickRoll(sides)}>d{sides}</button>
           </div>
         {/each}
         <div class="flex items-center overflow-hidden rounded-sm border border-ink/30" role="group" aria-label="Custom die">
-          <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Remove a custom die" disabled={customCount <= 0} onclick={() => (customCount = Math.max(0, customCount - 1))}>−</button>
+          <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Remove a custom die" disabled={customCount <= -MAX_COUNT} onclick={() => (customCount = Math.max(-MAX_COUNT, customCount - 1))}>−</button>
           <span class="min-w-5 text-center text-sm font-semibold tabular-nums" aria-label="{customCount} custom die">{customCount}</span>
           <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Add a custom die" disabled={customCount >= MAX_COUNT} onclick={() => (customCount = Math.min(MAX_COUNT, customCount + 1))}>+</button>
           <button
             type="button"
-            class="border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold hover:bg-ink/10 disabled:opacity-50"
+            class="self-stretch text-left border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold hover:bg-ink/10 disabled:opacity-50"
             aria-label="Roll one custom die"
             title="Roll one die with the sides typed here"
             disabled={rolls.busy || !customOk}

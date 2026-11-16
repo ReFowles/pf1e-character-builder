@@ -140,16 +140,12 @@
             <th class="text-center" title="Value of one, in gp">gp ea.</th>
             {#if anyCharges || editing}<th class="text-center" title="Charges left (wands)">Ch.</th>{/if}
             <th>Notes</th>
-            {#if editing}
-              <th>In</th>
-              <th>Flags</th>
-              <th><span class="sr-only">Actions</span></th>
-            {/if}
+            {#if editing}<th><span class="sr-only">Actions</span></th>{/if}
           </tr>
         </thead>
         <tbody use:sortable={{ onmove: drag }}>
           {#each tree as { item: it, depth }, ti (it.id)}
-            <tr class:opacity-50={!counted.has(it.id)} data-sort-index={editing ? ti : undefined}>
+            <tr class={[{ 'opacity-50': !counted.has(it.id), 'has-detail': editing }]} data-sort-index={editing ? ti : undefined}>
               <td data-label="Eqp" class="w-8 text-center align-middle">
                 <input type="checkbox" bind:checked={it.equipped} aria-label="{it.name || 'Item'} equipped" title="Equipped{it.slot ? ` (${it.slot})` : ''}" />
               </td>
@@ -159,12 +155,6 @@
                   {#if depth}<span class="opacity-40">└</span>{/if}
                   <input class="w-full" class:font-semibold={it.isContainer} bind:value={it.name} aria-label="Item name" />
                 </div>
-                {#if !editing && it.effects.length}
-                  <!-- What the item gives while worn; dimmed while it isn't. -->
-                  <div class={['mt-0.5 flex flex-wrap gap-1', { 'opacity-50': !worn.has(it.id) }]} title={worn.has(it.id) ? 'Applied while equipped' : 'Not applied: equip it (and keep it on you) to apply'}>
-                    {#each it.effects as e (e.id)}<span class="chip text-xs tabular-nums">{effectLabel(e)}</span>{/each}
-                  </div>
-                {/if}
               </td>
               {#if editing}<td data-label="Wt ea." class="w-12 align-middle"><NumInput bind:value={it.weight} aria-label="Weight each" /></td>{/if}
               <td data-label={editing ? 'Total' : 'Wt'} class="w-14 text-center align-middle text-xs whitespace-nowrap tabular-nums">
@@ -173,30 +163,18 @@
               </td>
               <td data-label="gp ea." class="w-16 align-middle"><NumInput bind:value={it.price} aria-label="Value each in gp" /></td>
               {#if anyCharges || editing}<td data-label="Ch." class="w-12 align-middle"><NumInput bind:value={it.charges} aria-label="{it.name || 'Item'} charges" /></td>{/if}
-              <td data-label="Notes" class="align-middle"><input class="w-full" bind:value={it.notes} aria-label="Notes" /></td>
-              {#if editing}
-                <td data-label="In" class="w-28 align-middle">
-                  <Select
-                    class="w-full"
-                    bind:value={it.containerId}
-                    options={[
-                      { value: null, label: '—' },
-                      ...containers.filter((k) => !descendants(it.id).has(k.id)).map((k) => ({ value: k.id, label: k.name || 'Container' })),
-                    ]}
-                    aria-label="Inside container"
-                  />
-                </td>
-                <td data-label="Flags" class="align-middle">
-                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                    <label class="inline-flex items-center gap-1" title="Is a container"><input type="checkbox" bind:checked={it.isContainer} />Container</label>
-                    {#if it.isContainer}
-                      <label class="inline-flex items-center gap-1" title="Contents weigh nothing (bag of holding)"><input type="checkbox" bind:checked={it.weightless} />Weightless</label>
-                    {/if}
-                    <label class="inline-flex items-center gap-1" title="Not on the character (mount, camp, home)"><input type="checkbox" bind:checked={it.notCarried} />Away</label>
-                    <button type="button" class="text-xs underline opacity-70 hover:opacity-100" title="A bonus this item gives while equipped (applied through the usual stacking rules)" onclick={() => it.effects.push(make.itemEffect())}>+ Effect</button>
-                    <Select class="h-6 w-24 text-xs" bind:value={it.slot} options={[{ value: '' as const, label: 'No slot' }, ...opts(MAGIC_SLOTS)]} aria-label="Magic item slot" />
+              <td data-label="Notes" class="align-middle">
+                {#if !editing && it.magic && it.effects.length}
+                  <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
+                  <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1" title={worn.has(it.id) ? 'Effects apply while equipped' : 'Effects not applied: equip it (and keep it on you) to apply'}>
+                    {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) }]}>{effectLabel(e)}</span>{/each}
+                    <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
                   </div>
-                </td>
+                {:else}
+                  <input class="w-full" bind:value={it.notes} aria-label="Notes" />
+                {/if}
+              </td>
+              {#if editing}
                 <td class="row-actions align-middle whitespace-nowrap">
                   <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder within its container" aria-hidden="true">⠿</span>
                   <button type="button" class="icon-btn" aria-label="Move {it.name} up" disabled={isEdge(it, -1)} onclick={() => move(it, -1)}>↑</button>
@@ -206,19 +184,41 @@
                 </td>
               {/if}
             </tr>
-            {#if editing && it.effects.length}
+            {#if editing}
+              <!-- Container, flags and (for magic items) slot and effects sit on their own indented line. -->
               <tr class="detail-row">
-                <td colspan="11" class="pb-1" style:padding-left="{depth * 1.1 + 2.5}rem">
-                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span class="field-label">Effects while equipped</span>
-                    {#each it.effects as e, i (e.id)}
-                      <div class="flex items-center gap-1">
-                        <NumInput class="h-6 w-11" bind:value={e.value} signed aria-label="Effect value" />
-                        <Select class="h-6 w-28 text-xs" bind:value={e.type} options={opts(BONUS_TYPES)} aria-label="Bonus type" />
-                        <input class="h-6 w-32 text-xs" list="item-effect-keys" bind:value={e.key} aria-label="Applies to" title={KEY_LABELS[e.key] ?? 'Unknown key'} class:text-accent={!KEY_LABELS[e.key]} />
-                        <button type="button" class="icon-btn size-5 text-accent" aria-label="Remove effect" onclick={() => it.effects.splice(i, 1)}>✕</button>
-                      </div>
-                    {/each}
+                <td colspan="9" class="pb-1" style:padding-left="{depth * 1.1 + 2.5}rem">
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    <label class="inline-flex items-center gap-1">
+                      <span class="field-label">In</span>
+                      <Select
+                        class="h-6 w-28 text-xs"
+                        bind:value={it.containerId}
+                        options={[
+                          { value: null, label: '—' },
+                          ...containers.filter((k) => !descendants(it.id).has(k.id)).map((k) => ({ value: k.id, label: k.name || 'Container' })),
+                        ]}
+                        aria-label="Inside container"
+                      />
+                    </label>
+                    <label class="inline-flex items-center gap-1" title="Is a container"><input type="checkbox" bind:checked={it.isContainer} />Container</label>
+                    {#if it.isContainer}
+                      <label class="inline-flex items-center gap-1" title="Contents weigh nothing (bag of holding)"><input type="checkbox" bind:checked={it.weightless} />Weightless</label>
+                    {/if}
+                    <label class="inline-flex items-center gap-1" title="Not on the character (mount, camp, home)"><input type="checkbox" bind:checked={it.notCarried} />Away</label>
+                    <label class="inline-flex items-center gap-1" title="A magic item: set its slot and effects"><input type="checkbox" bind:checked={it.magic} />Magic</label>
+                    {#if it.magic}
+                      <Select class="h-6 w-24 text-xs" bind:value={it.slot} options={[{ value: '' as const, label: 'No slot' }, ...opts(MAGIC_SLOTS)]} aria-label="Magic item slot" />
+                      {#each it.effects as e, i (e.id)}
+                        <div class="flex items-center gap-1">
+                          <NumInput class="h-6 w-11" bind:value={e.value} signed aria-label="Effect value" />
+                          <Select class="h-6 w-28 text-xs" bind:value={e.type} options={opts(BONUS_TYPES)} aria-label="Bonus type" />
+                          <input class="h-6 w-32 text-xs" list="item-effect-keys" bind:value={e.key} aria-label="Applies to" title={KEY_LABELS[e.key] ?? 'Unknown key'} class:text-accent={!KEY_LABELS[e.key]} />
+                          <button type="button" class="icon-btn size-5 text-accent" aria-label="Remove effect" onclick={() => it.effects.splice(i, 1)}>✕</button>
+                        </div>
+                      {/each}
+                      <button type="button" class="underline opacity-70 hover:opacity-100" title="A bonus this item gives while equipped (applied through the usual stacking rules)" onclick={() => it.effects.push(make.itemEffect())}>+ Effect</button>
+                    {/if}
                   </div>
                 </td>
               </tr>
@@ -267,7 +267,7 @@
                 const slot = it.category === 'magic' ? toSlot(it.slot) || 'slotless' : '';
                 // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
                 const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', slot, equipped: !!slot, effects });
+                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic: it.category === 'magic', slot, equipped: !!slot, effects });
               }}
             >
               {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''} · {it.weight} lb · {it.price}{/snippet}
@@ -293,6 +293,7 @@
                   ...make.item(),
                   name: consumableName(kind, sp.name, spec),
                   price: consumablePrice(kind, spec.level, spec.casterLevel),
+                  magic: true,
                   charges: CONSUMABLE_CHARGES[kind],
                   notes: sp.summary,
                 });

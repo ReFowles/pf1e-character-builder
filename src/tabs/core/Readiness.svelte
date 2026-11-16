@@ -11,11 +11,13 @@
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
+  import Chips from '../../lib/ui/Chips.svelte';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
   const SPEED_MODES = ['fly', 'swim', 'climb', 'burrow'];
   const MANEUVERABILITY = ['clumsy', 'poor', 'average', 'good', 'perfect'];
+  const SENSES = ['Darkvision 60 ft', 'Darkvision 120 ft', 'Low-light vision', 'Blindsense 30 ft', 'Blindsight 30 ft', 'Scent', 'Tremorsense 30 ft', 'Lifesense 10 ft'];
 </script>
 
 {#snippet speeds(editing: boolean)}
@@ -66,10 +68,21 @@
       Medium or heavy armor, or a medium or heavy load, reduces it (*) to {c.speeds.armored ? `the armored speed set in Edit (${c.speeds.armored} ft)` : `${d.speed.reduced} ft, worked out from base speed; set an armored speed in Edit to override`}.
       {#if d.speed.encumbered}Now slowed by: {d.speed.reason}.{/if}
     </p>
+    <p><strong>Senses</strong> are text, such as Darkvision 60 ft or Scent. Applying a race from Character Info adds its senses.</p>
     <p><strong>Resources</strong>: Used is what you've spent (− and + adjust it), Current is what's left (max − used). Refill all sets Used back to 0. The maximum can be a formula, e.g. <code>max(1, @wis.mod)</code>.</p>
   {/snippet}
   <div class="flex flex-wrap items-stretch gap-1.5">
     <Stat label="Initiative" value={d.init} size="md" roll />
+    <EditMode>{#snippet children(editing)}
+      <div class="stat min-w-24 max-w-64 items-stretch" title="Special senses">
+        {#if editing}
+          <Chips bind:items={c.senses} suggestions={SENSES} placeholder="Add sense…" label="Add sense" />
+        {:else}
+          <div class="flex flex-col gap-0.5 text-center text-sm font-semibold">{#each c.senses as s, i (i)}<span>{s}</span>{:else}<span class="opacity-40">—</span>{/each}</div>
+        {/if}
+        <div class="field-label text-center">Senses</div>
+      </div>
+    {/snippet}</EditMode>
     <div class="stat" title={d.speed.encumbered ? `Reduced by ${d.speed.reason}. Base speed ${c.speeds.base} ft.` : 'Base speed plus speed bonuses'}>
       <div class="stat-value text-2xl">{d.speed.base}<span class="text-xs">ft</span></div>
       <div class="field-label">Speed{d.speed.encumbered ? '*' : ''}</div>

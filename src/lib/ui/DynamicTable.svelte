@@ -70,16 +70,15 @@
     {#snippet actions(item: T, i: number)}
       {#if section.editing}
         <td class="row-actions print:hidden">
-          <div class="flex">
+          <!-- Handle, up, down, eye, remove; card tables stack them in two lines of three to save column width. -->
+          <div class={cards ? 'grid grid-cols-[repeat(3,auto)]' : 'flex'}>
             {#if reorder}
               <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder" aria-hidden="true">⠿</span>
+              <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => moveItem(items, i, i - 1)}>↑</button>
+              <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>
             {/if}
             {#if toggleHidden}
               <button type="button" class="icon-btn" aria-pressed={off(item)} aria-label={off(item) ? 'Show outside edit mode' : 'Hide outside edit mode'} title={off(item) ? 'Hidden outside edit mode and in print; click to show' : 'Hide outside edit mode and in print'} onclick={() => toggleHidden(item)}><EyeIcon off={off(item)} /></button>
-            {/if}
-            {#if reorder}
-              <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => moveItem(items, i, i - 1)}>↑</button>
-              <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>
             {/if}
             <button type="button" class="icon-btn text-accent" aria-label="Remove row" onclick={() => (onremove ? onremove(item) : items.splice(i, 1))}>✕</button>
           </div>

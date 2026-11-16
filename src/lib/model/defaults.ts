@@ -42,7 +42,7 @@ import type {
   EidolonEvolution,
 } from './types';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 const ability = (): AbilityScore => ({
   base: 10,
@@ -190,6 +190,7 @@ export const make = {
     notCarried: false,
     price: 0,
     equipped: false,
+    magic: false,
     slot: '',
     charges: 0,
     notes: '',
@@ -374,6 +375,7 @@ export function newCharacter(): Character {
     hp: { damage: 0, temp: 0, nonlethal: 0 },
     conditions: [],
     speeds: { base: 30, armored: 0, other: [] },
+    senses: [],
     heroPoints: 1,
     skills,
     favoriteOrder: skills.filter((s) => s.favorite).map((s) => s.id),

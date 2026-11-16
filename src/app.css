@@ -481,6 +481,7 @@
   }
   .dyn-table:not(.keep-table) tbody td.row-actions {
     flex: 0 0 auto;
+    flex-direction: row;
   }
   .dyn-table:not(.keep-table) tbody tr.has-detail {
     border-bottom: 0;
@@ -515,6 +516,7 @@
     right: 0.125rem;
   }
   .dyn-table.cards:not(.keep-table) tbody.dyn-item td.row-actions > div {
+    display: flex;
     flex-direction: column;
   }
   .dyn-table.cards:not(.keep-table) tr.card-gap {
