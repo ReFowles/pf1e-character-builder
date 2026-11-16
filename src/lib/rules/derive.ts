@@ -247,6 +247,8 @@ export function derive(c: Character): Derived {
     );
   }
   set.add(...c.bonuses.map((b) => ({ ...b, source: b.source || 'Misc' })));
+  // Worn items' fixed bonuses (belt of giant strength, ring of protection).
+  for (const it of wornItems(c.items)) set.add(...it.effects.map((e) => ({ key: e.key, value: e.value, type: e.type, source: it.name || 'Item' })));
   // Feats that scale with level are applied by name (fixed ones are bonus rows, see rules/featBonuses).
   if (hasFeat(c.feats, 'Toughness')) set.add({ key: 'hp.max', value: Math.max(3, level), type: 'untyped', source: 'Toughness' });
 
@@ -752,6 +754,20 @@ export const macroSlug = (m: { libraryId?: string; name: string }) => m.libraryI
 const fmtSigned = (n: number) => (n < 0 ? `${n}` : `+${n}`);
 
 /** Items whose weight counts: not inside a weightless or uncarried container. */
+/** Equipped items that are on the character (not away, nor inside something away). */
+export function wornItems(items: Item[]): Item[] {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  return items.filter((item) => {
+    if (!item.equipped) return false;
+    const seen = new Set<string>();
+    for (let x: Item | undefined = item; x && !seen.has(x.id); x = x.containerId ? byId.get(x.containerId) : undefined) {
+      if (x.notCarried) return false;
+      seen.add(x.id);
+    }
+    return true;
+  });
+}
+
 export function carriedItems(items: Item[]): Item[] {
   const byId = new Map(items.map((i) => [i.id, i]));
   const counts = (item: Item): boolean => {

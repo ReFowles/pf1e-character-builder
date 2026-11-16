@@ -18,6 +18,7 @@ import type {
   Coins,
   Feat,
   Item,
+  ItemEffect,
   LevelEntry,
   Macro,
   MacroEffect,
@@ -41,7 +42,7 @@ import type {
   EidolonEvolution,
 } from './types';
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 const ability = (): AbilityScore => ({
   base: 10,
@@ -192,7 +193,9 @@ export const make = {
     slot: '',
     charges: 0,
     notes: '',
+    effects: [],
   }),
+  itemEffect: (): ItemEffect => ({ id: uid(), key: 'ability.str', value: 0, type: 'enhancement' }),
   otherSpeed: (mode = 'fly'): OtherSpeed => ({ id: uid(), mode, value: 0, maneuverability: '' }),
   mythicEntry: (tier = 1): MythicEntry => ({ id: uid(), name: '', tier, notes: '' }),
   companionAttack: (): CompanionAttack => ({

@@ -4,6 +4,7 @@ import { isClassSkill } from '../rules/skills';
 import { RETIRED_MACRO_FEATS, bonusRowsFor, featKey } from '../rules/featBonuses';
 import { round2 } from '../rules/math';
 import { enchantCost } from '../rules/gear';
+import { presetEffects } from '../rules/itemEffects';
 import { coinsToGp } from '../rules/tables';
 
 type Plain = Record<string, any>;
@@ -198,6 +199,13 @@ STEPS[10] = (d) => {
   };
   return { ...d, weapons: arr(d.weapons).map(plain('weapon')), armor: arr(d.armor).map(plain('armor')) };
 };
+
+STEPS[11] = (d) => ({
+  ...d,
+  // Items gain effects; well-known permanent items (belts, headbands, cloaks of resistance…) get theirs filled in.
+  // Same-typed bonuses don't stack, so one already entered by hand (Enhancement column, a deflection bonus row) isn't doubled.
+  items: arr(d.items).map((it) => (Array.isArray(it.effects) ? it : { ...it, effects: presetEffects(String(it.name ?? '')).map((e) => ({ id: uid(), ...e })) })),
+});
 
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;

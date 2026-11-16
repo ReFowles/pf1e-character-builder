@@ -321,6 +321,15 @@ export interface Item extends Identified {
   /** Charges left (wands, staves); 0 = not charged. */
   charges: number;
   notes: string;
+  /** Bonuses the item gives while equipped and on the character (belt +4 Str, ring +1 deflection). */
+  effects: ItemEffect[];
+}
+
+/** A fixed bonus from a worn item; see rules/itemEffects.ts for the ones filled in automatically. */
+export interface ItemEffect extends Identified {
+  key: string;
+  value: number;
+  type: BonusType;
 }
 
 export const MAGIC_SLOTS = [

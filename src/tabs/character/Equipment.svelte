@@ -1,9 +1,12 @@
 <script lang="ts">
   import { make } from '../../lib/model/defaults';
   import { parseGp } from '../../lib/model/migrate';
-  import { COIN_KINDS, MAGIC_SLOTS, type Item, type MagicSlot } from '../../lib/model/types';
+  import { BONUS_TYPES, COIN_KINDS, MAGIC_SLOTS, type Item, type MagicSlot } from '../../lib/model/types';
+  import { effectLabel, presetEffects } from '../../lib/rules/itemEffects';
+  import { BONUS_KEYS, KEY_LABELS } from '../../lib/rules/keys';
+  import { uid } from '../../lib/model/id';
   import { round2 } from '../../lib/rules/math';
-  import { carriedItems } from '../../lib/rules/derive';
+  import { carriedItems, wornItems } from '../../lib/rules/derive';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -45,6 +48,7 @@
   });
 
   const counted = $derived(new Set(carriedItems(c.items).map((i) => i.id)));
+  const worn = $derived(new Set(wornItems(c.items).map((i) => i.id)));
   const containers = $derived(c.items.filter((i) => i.isContainer));
 
   function descendants(id: string): Set<string> {
@@ -144,6 +148,12 @@
                   {#if depth}<span class="opacity-40">└</span>{/if}
                   <input class="w-full" class:font-semibold={it.isContainer} bind:value={it.name} aria-label="Item name" />
                 </div>
+                {#if !editing && it.effects.length}
+                  <!-- What the item gives while worn; dimmed while it isn't. -->
+                  <div class={['mt-0.5 flex flex-wrap gap-1', { 'opacity-50': !worn.has(it.id) }]} title={worn.has(it.id) ? 'Applied while equipped' : 'Not applied: equip it (and keep it on you) to apply'}>
+                    {#each it.effects as e (e.id)}<span class="chip text-xs tabular-nums">{effectLabel(e)}</span>{/each}
+                  </div>
+                {/if}
               </td>
               {#if editing}<td data-label="Wt ea." class="w-12 align-middle"><NumInput bind:value={it.weight} aria-label="Weight each" /></td>{/if}
               <td data-label={editing ? 'Total' : 'Wt'} class="w-14 text-center align-middle text-xs whitespace-nowrap tabular-nums">
@@ -172,6 +182,7 @@
                       <label class="inline-flex items-center gap-1" title="Contents weigh nothing (bag of holding)"><input type="checkbox" bind:checked={it.weightless} />Weightless</label>
                     {/if}
                     <label class="inline-flex items-center gap-1" title="Not on the character (mount, camp, home)"><input type="checkbox" bind:checked={it.notCarried} />Away</label>
+                    <button type="button" class="text-xs underline opacity-70 hover:opacity-100" title="A bonus this item gives while equipped (applied through the usual stacking rules)" onclick={() => it.effects.push(make.itemEffect())}>+ Effect</button>
                     <Select class="h-6 w-24 text-xs" bind:value={it.slot} options={[{ value: '' as const, label: 'No slot' }, ...opts(MAGIC_SLOTS)]} aria-label="Magic item slot" />
                   </div>
                 </td>
@@ -183,11 +194,32 @@
                 </td>
               {/if}
             </tr>
+            {#if editing && it.effects.length}
+              <tr class="detail-row">
+                <td colspan="11" class="pb-1" style:padding-left="{depth * 1.1 + 2.5}rem">
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="field-label">Effects while equipped</span>
+                    {#each it.effects as e, i (e.id)}
+                      <div class="flex items-center gap-1">
+                        <NumInput class="h-6 w-11" bind:value={e.value} signed aria-label="Effect value" />
+                        <Select class="h-6 w-28 text-xs" bind:value={e.type} options={opts(BONUS_TYPES)} aria-label="Bonus type" />
+                        <input class="h-6 w-32 text-xs" list="item-effect-keys" bind:value={e.key} aria-label="Applies to" title={KEY_LABELS[e.key] ?? 'Unknown key'} class:text-accent={!KEY_LABELS[e.key]} />
+                        <button type="button" class="icon-btn size-5 text-accent" aria-label="Remove effect" onclick={() => it.effects.splice(i, 1)}>✕</button>
+                      </div>
+                    {/each}
+                  </div>
+                </td>
+              </tr>
+            {/if}
           {:else}
             <tr><td colspan="10" class="py-2 text-center text-sm italic opacity-60">No gear yet.<EditHint /></td></tr>
           {/each}
         </tbody>
       </table>
+
+      <datalist id="item-effect-keys">
+        {#each BONUS_KEYS as k (k.key)}<option value={k.key}>{k.label}</option>{/each}
+      </datalist>
 
       <!-- On paper: two columns of gear, plus room to write more. -->
       <ul class="hidden columns-2 gap-4 text-sm print:block">
@@ -221,7 +253,9 @@
               filter={(it) => !it.weapon && !it.armor}
               onpick={(it) => {
                 const slot = it.category === 'magic' ? toSlot(it.slot) || 'slotless' : '';
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', slot, equipped: !!slot });
+                // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
+                const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
+                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', slot, equipped: !!slot, effects });
               }}
             >
               {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''} · {it.weight} lb · {it.price}{/snippet}
