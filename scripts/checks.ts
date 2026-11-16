@@ -683,11 +683,30 @@ await toggleEdit('classes');
   await dlg.getByRole('button', { name: 'Apply to sheet' }).click();
   check('dialog shows the sheet matches', (await dlg.getByText('The sheet matches ✓').count()) === 1);
   await dlg.getByRole('button', { name: /^Add all \d+ to the sheet$/ }).click();
+  // Alternates sit under the trait they replace; taking one swaps it in and drops the sense it gave up.
+  const dvCard = dlg.locator('div.rounded-sm', { has: p.locator('strong', { hasText: /^Darkvision$/ }) }).first();
+  await dvCard.locator('summary').click();
+  const altCard = (name: string) => dvCard.locator('div.rounded-sm', { has: p.locator('strong', { hasText: new RegExp(`^${name}$`) }) });
+  await altCard('Minesight').getByRole('button', { name: 'Take' }).click();
+  check('taking an alternate marks what it replaces', (await dvCard.getByText('Replaced by Minesight').count()) === 1);
+  check('alternates that replace the same trait conflict', (await altCard('Surface Survivalist').getByText('Conflicts with Minesight').count()) === 1);
+  check('sheet changes drop the replaced sense', (await dlg.getByText('− Darkvision').count()) === 1);
+  await dlg.getByRole('button', { name: 'Apply to sheet' }).click();
   await dlg.getByRole('button', { name: 'Close' }).click();
   const scores = async () => (await p.locator('[data-section=abilities] tbody tr').allInnerTexts()).map((t) => t.split(/\s+/).slice(0, 2).join(' '));
   check('dwarf modifiers replace the human +2 Str', JSON.stringify((await scores()).slice(0, 6)) === JSON.stringify(['STR 15', 'DEX 14', 'CON 16', 'INT 12', 'WIS 12', 'CHA 6']), (await scores()).join(', '));
   await p.goto(`${args.url}/#character`);
-  check('racial traits added', (await p.locator('[data-section=traits] input[aria-label="Trait name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))).includes('Hardy'));
+  const traitNames = await p.locator('[data-section=traits] input[aria-label="Trait name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('racial traits added', traitNames.includes('Hardy'));
+  check('alternate in, replaced trait out', traitNames.includes('Minesight') && !traitNames.includes('Darkvision'), traitNames.join(', '));
+
+  console.log('— traits wrap around the portrait');
+  // Rows beside the portrait stop short of it; rows below it use the full width.
+  const widths = await p.locator('[data-section=traits] .dyn-table > tbody.dyn-item').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  const portrait = await p.locator('[data-section=portrait]').boundingBox();
+  const traitsBox = await p.locator('[data-section=traits]').boundingBox();
+  check('traits spans under the portrait', traitsBox!.x + traitsBox!.width > portrait!.x + portrait!.width - 1, `${traitsBox!.width}`);
+  check('traits rows beside the portrait are narrower than those below', widths[0] < widths[widths.length - 1], widths.join(', '));
 
   console.log('— pick-one race callout');
   await p.goto(`${args.url}/#core`);

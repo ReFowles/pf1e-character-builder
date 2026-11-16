@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { DbRaceTrait } from '../../lib/db/types';
+  import type { DbAltRaceTrait, DbRaceTrait } from '../../lib/db/types';
   import { ABILITIES, ABILITY_NAMES, type Ability } from '../../lib/model/types';
-  import { applyRace, isAppliedTrait, isSpecialAbilityTrait, raceAbilities, raceSenses, raceSpecialAbility, raceTrait } from '../../lib/rules/race';
+  import { applyRace, dropAlternate, isAppliedTrait, isSpecialAbilityTrait, raceAbilities, raceBonuses, raceSenses, raceSpecialAbility, raceTrait, replacedTraits, takeAlternate, takenAlternates } from '../../lib/rules/race';
   import { keyShort } from '../../lib/rules/keys';
   import { app } from '../../lib/state.svelte';
   import Combobox from '../../lib/ui/Combobox.svelte';
@@ -23,6 +23,9 @@
   });
 
   const mods = $derived(r ? raceAbilities(r, choice) : null);
+  /** Alternate traits on the sheet, and the standard traits they replace. */
+  const taken = $derived(r ? takenAlternates(c, r) : []);
+  const replaced = $derived(replacedTraits(taken));
   const modText = (m: Partial<Record<Ability, number>>) =>
     ABILITIES.filter((a) => m[a])
       .map((a) => `${fmt(m[a]!)} ${a.toUpperCase()}`)
@@ -43,11 +46,18 @@
       if (have !== v) rows.push([`${mode[0].toUpperCase()}${mode.slice(1)} speed`, have ? `${have} ft` : '—', `${v} ft`]);
     }
     if (c.naturalArmor !== r.naturalArmor) rows.push(['Natural armor', fmt(c.naturalArmor), fmt(r.naturalArmor)]);
-    const bonusText = r.bonuses.map((b) => `${fmt(b.value)} ${b.type} ${keyShort(b.key).replace(/^skill\./, '')}`).join(', ');
-    const haveBonuses = r.bonuses.every((b) => c.bonuses.some((x) => x.key === b.key && x.value === b.value && x.type === b.type && x.source === r.name));
-    if (bonusText && !haveBonuses) rows.push(['Racial bonuses', '', bonusText]);
-    const newSenses = raceSenses(r).filter((s) => !c.senses.some((x) => x.name.toLowerCase() === s.name.toLowerCase() && x.range >= s.range));
-    if (newSenses.length) rows.push(['Senses', '', `+ ${newSenses.map((s) => (s.range ? `${s.name} ${s.range} ft` : s.name)).join(', ')}`]);
+    const want = raceBonuses(r, replaced);
+    const bonusText = (bs: { key: string; value: number; type: string }[]) => bs.map((b) => `${fmt(b.value)} ${b.type} ${keyShort(b.key).replace(/^skill\./, '')}`).join(', ');
+    const sameBonus = (a: { key: string; value: number; type: string }, b: { key: string; value: number; type: string }) => a.key === b.key && a.value === b.value && a.type === b.type;
+    const have = c.bonuses.filter((x) => x.source === r.name && want.some((b) => sameBonus(b, x)));
+    // Rows from bonuses of traits given up for an alternate.
+    const stale = c.bonuses.filter((x) => x.source === r.name && r.bonuses.some((b) => sameBonus(b, x)) && !want.some((b) => sameBonus(b, x)));
+    if (have.length < want.length || stale.length) rows.push(['Racial bonuses', stale.length ? bonusText(stale) : '', bonusText(want) || 'none']);
+    const senseText = (s: { name: string; range: number }) => (s.range ? `${s.name} ${s.range} ft` : s.name);
+    const sameSense = (a: { name: string }, b: { name: string }) => a.name.toLowerCase() === b.name.toLowerCase();
+    const newSenses = raceSenses(r, replaced).filter((s) => !c.senses.some((x) => sameSense(x, s) && x.range >= s.range));
+    const goneSenses = raceSenses(r).filter((s) => !raceSenses(r, replaced).some((x) => sameSense(x, s)) && c.senses.some((x) => sameSense(x, s)));
+    if (newSenses.length || goneSenses.length) rows.push(['Senses', '', [...newSenses.map((s) => `+ ${senseText(s)}`), ...goneSenses.map((s) => `− ${s.name}`)].join(', ')]);
     const newLangs = r.languages.filter((l) => !c.info.languages.some((x) => x.toLowerCase() === l.toLowerCase()));
     if (newLangs.length) rows.push(['Languages', '', `+ ${newLangs.join(', ')}`]);
     // The ability row only counts as a change when it differs.
@@ -56,7 +66,7 @@
 
   function apply() {
     if (!r) return;
-    applyRace(c, r, choice, raceDialog.find(c.info.race));
+    applyRace(c, r, choice, raceDialog.find(c.info.race), replaced);
     app.notify(`${r.name} applied to the sheet`);
   }
 
@@ -73,7 +83,27 @@
     for (const t of r?.traits ?? []) out.set(t.group, [...(out.get(t.group) ?? []), t]);
     return [...out];
   });
-  const addable = $derived((r?.traits ?? []).filter((t) => !isAppliedTrait(t) && !onSheet(t)));
+  const addable = $derived((r?.traits ?? []).filter((t) => !isAppliedTrait(t) && !onSheet(t) && !replaced.has(t.name)));
+
+  // --- Alternate racial traits ----------------------------------------------
+  const alternates = $derived(r?.alternates ?? []);
+  /** Alternates listed under each standard trait they replace. */
+  const altsFor = (name: string) => alternates.filter((a) => a.replaces.includes(name));
+  /** Alternates that replace nothing in the standard list (heritages' "Base Statistics", traits the data doesn't list). */
+  const otherAlts = $derived(alternates.filter((a) => !a.replaces.some((x) => r?.traits.some((t) => t.name === x))));
+  const isTaken = (a: DbAltRaceTrait) => taken.includes(a);
+  const replacedBy = (name: string) => taken.filter((a) => a.replaces.includes(name));
+  /** Taken alternates this one can't be combined with: they give up a trait it also needs. */
+  const conflicts = (a: DbAltRaceTrait) => taken.filter((x) => x !== a && x.replaces.some((n) => a.replaces.includes(n)));
+  function take(a: DbAltRaceTrait) {
+    if (!r) return;
+    const removed = takeAlternate(c, r, a);
+    app.notify(removed.length ? `Took ${a.name}; removed ${removed.join(', ')}` : `Took ${a.name}`);
+  }
+  function drop(a: DbAltRaceTrait) {
+    dropAlternate(c, a);
+    app.notify(`Removed ${a.name}`);
+  }
   function addAll() {
     const n = addable.length;
     for (const t of addable) (isSpecialAbilityTrait(t) ? addSpecial : addTrait)(t);
@@ -85,6 +115,29 @@
     ...raceDialog.races.filter((x) => !x.core).map((x) => ({ value: x.name, group: 'Other races', title: x.summary })),
   ]);
 </script>
+
+<!-- One alternate trait; `under` is the standard trait it's listed beneath (left out of "Also replaces"). -->
+{#snippet alternate(a: DbAltRaceTrait, under: string | null)}
+  {@const clash = conflicts(a)}
+  {@const others = a.replaces.filter((x) => x !== under)}
+  <div class={['rounded-sm border px-2 py-1', isTaken(a) ? 'border-accent/60 bg-accent/5' : 'border-ink/15']}>
+    <div class="flex flex-wrap items-baseline gap-2">
+      <strong>{a.name}</strong>
+      {#if others.length}<span class="text-xs opacity-70">{under ? 'Also replaces' : 'Replaces'} {others.join(', ')}</span>{/if}
+      <span class="flex-1"></span>
+      {#if isTaken(a)}
+        <span class="text-xs opacity-70">On the sheet ✓</span>
+        <button type="button" class="text-xs underline opacity-80 hover:opacity-100" onclick={() => drop(a)}>Remove</button>
+      {:else if clash.length}
+        <span class="text-xs opacity-60" title="Both give up the same standard trait">Conflicts with {clash.map((x) => x.name).join(', ')}</span>
+      {:else}
+        <button type="button" class="text-xs font-semibold underline hover:opacity-80" title="Add it to the sheet and remove the traits it replaces" onclick={() => take(a)}>Take</button>
+      {/if}
+    </div>
+    <p class="whitespace-pre-line text-xs opacity-80">{a.text}</p>
+    {#if a.source}<p class="text-[0.65rem] opacity-50">{a.source}</p>{/if}
+  </div>
+{/snippet}
 
 <Modal bind:open={raceDialog.open} title={r ? r.name : 'Race'} subtitle={r?.summary} width="max-w-3xl">
   <div class="flex flex-wrap items-end gap-2">
@@ -146,30 +199,54 @@
         <span class="flex-1"></span>
         {#if addable.length}<button type="button" class="btn" onclick={addAll} title="Limited-use abilities go to Special Abilities, the rest to Traits">Add all {addable.length} to the sheet</button>{/if}
       </div>
+      {#if alternates.length}
+        <p class="text-xs opacity-70">Alternate racial traits are listed under the standard trait they replace. Taking one adds it to the sheet and removes what it replaces; Sheet changes then drops any bonuses or senses that came with it.</p>
+      {/if}
       {#each groups as [group, traits] (group)}
         <div class="flex flex-col gap-1">
           <div class="field-label">{group}</div>
           {#each traits as t (t.name)}
+            {@const by = replacedBy(t.name)}
+            {@const alts = altsFor(t.name)}
             <div class="rounded-sm border border-ink/15 px-2 py-1 text-sm">
               <div class="flex flex-wrap items-baseline gap-2">
-                <strong>{t.name}</strong>
+                <strong class={{ 'line-through opacity-60': by.length }}>{t.name}</strong>
                 <span class="flex-1"></span>
-                {#if isAppliedTrait(t)}
+                {#if by.length}
+                  <span class="text-xs text-accent">Replaced by {by.map((a) => a.name).join(', ')}</span>
+                {:else if isAppliedTrait(t)}
                   <span class="text-xs opacity-60">Covered by Sheet changes</span>
                 {:else}
                   {#if inTraits(t)}<span class="text-xs opacity-60">In Traits ✓</span>{:else}<button type="button" class="text-xs underline opacity-80 hover:opacity-100" onclick={() => addTrait(t)}>+ Traits</button>{/if}
                   {#if inSpecial(t)}<span class="text-xs opacity-60">In Special Abilities ✓</span>{:else}<button type="button" class={['text-xs underline hover:opacity-100', isSpecialAbilityTrait(t) ? 'font-semibold opacity-100' : 'opacity-60']} title="Tracked with uses per day on the Core tab" onclick={() => addSpecial(t)}>+ Special Abilities</button>{/if}
                 {/if}
               </div>
-              <p class="whitespace-pre-line opacity-80">{t.text}</p>
+              <p class={['whitespace-pre-line', by.length ? 'opacity-50' : 'opacity-80']}>{t.text}</p>
+              {#if alts.length}
+                <details class="alt-list mt-1" open={by.length > 0}>
+                  <summary class="text-xs font-semibold opacity-80">{alts.length} alternate{alts.length === 1 ? '' : 's'} replace{alts.length === 1 ? 's' : ''} this</summary>
+                  <div class="mt-1 flex flex-col gap-1">
+                    {#each alts as a (a.name)}{@render alternate(a, t.name)}{/each}
+                  </div>
+                </details>
+              {/if}
             </div>
           {/each}
         </div>
       {/each}
+      {#if otherAlts.length}
+        <details class="alt-list flex flex-col gap-1" open={otherAlts.some(isTaken)}>
+          <summary class="field-label">Other alternate racial traits ({otherAlts.length})</summary>
+          <p class="my-1 text-xs opacity-70">These replace traits not in the list above, or the whole set of base statistics (heritages). Check the text for what they change.</p>
+          <div class="flex flex-col gap-1">
+            {#each otherAlts as a (a.name)}{@render alternate(a, null)}{/each}
+          </div>
+        </details>
+      {/if}
     </section>
   {/if}
 
   {#snippet footer()}
-    <p class="text-xs opacity-60">Applying copies the race onto the sheet; edit anything afterwards as usual. Bonuses that only apply sometimes (against poison, giants or fear) stay in the trait text.</p>
+    <p class="text-xs opacity-60">Applying copies the race onto the sheet; edit anything afterwards as usual. Bonuses that only apply sometimes (against poison, giants or fear) stay in the trait text, as does everything an alternate trait grants.</p>
   {/snippet}
 </Modal>

@@ -3,7 +3,7 @@ import racesJson from '../../../public/data/races.json';
 import type { DbRace } from '../db/types';
 import { make, newCharacter } from '../model/defaults';
 import { derive } from './derive';
-import { PICK_ONE_RACES, applyRace, isAppliedTrait, isSpecialAbilityTrait, raceSpecialAbility, usesPerDay } from './race';
+import { PICK_ONE_RACES, applyRace, dropAlternate, isAppliedTrait, isSpecialAbilityTrait, raceSpecialAbility, raceTrait, replacedTraits, takeAlternate, takenAlternates, usesPerDay } from './race';
 
 const races = racesJson as unknown as DbRace[];
 const race = (name: string) => races.find((r) => r.name === name)!;
@@ -83,5 +83,48 @@ describe('race traits', () => {
     expect(usesPerDay('can cast daylight once per day as a spell-like ability')).toBe(1);
     expect(usesPerDay('3/day—dancing lights')).toBe(3);
     expect(usesPerDay('a +2 racial bonus on Stealth checks')).toBe(0);
+  });
+});
+
+describe('alternate racial traits', () => {
+  const alt = (r: string, name: string) => race(r).alternates!.find((a) => a.name === name)!;
+
+  it('names the standard traits each alternate replaces', () => {
+    expect(alt('Elf', 'Behind the Veil').replaces).toEqual(['Low-Light Vision']);
+    // "Darkvision" in the book means the drow's Superior Darkvision.
+    expect(race('Drow').alternates!.some((a) => a.replaces.includes('Superior Darkvision'))).toBe(true);
+    for (const r of races) for (const a of r.alternates ?? []) expect(r.traits.some((t) => t.name === a.name)).toBe(false);
+  });
+
+  it('ties racial bonuses to the trait that grants them', () => {
+    expect(race('Elf').bonuses.find((b) => b.key === 'skill.perception')?.trait).toBe('Keen Senses');
+  });
+
+  it('takes an alternate in place of what it replaces, and drops it again', () => {
+    const c = newCharacter();
+    const elf = race('Elf');
+    c.traits.push(raceTrait(elf.traits.find((t) => t.name === 'Low-Light Vision')!));
+    const a = alt('Elf', 'Behind the Veil');
+    expect(takeAlternate(c, elf, a)).toEqual(['Low-Light Vision']);
+    expect(c.traits.filter((t) => t.kind === 'racial').map((t) => t.name)).toEqual(['Behind the Veil']);
+    expect(takenAlternates(c, elf)).toEqual([a]);
+    dropAlternate(c, a);
+    expect(takenAlternates(c, elf)).toEqual([]);
+  });
+
+  it('leaves out the bonuses and senses of replaced traits when applying', () => {
+    const c = newCharacter();
+    const elf = race('Elf');
+    applyRace(c, elf);
+    expect(c.senses.map((s) => s.name)).toEqual(['Low-Light Vision']);
+    expect(c.bonuses.some((b) => b.key === 'skill.perception')).toBe(true);
+    applyRace(c, elf, null, elf, replacedTraits([alt('Elf', 'Behind the Veil')]));
+    expect(c.senses).toEqual([]);
+    expect(c.bonuses.some((b) => b.key === 'skill.perception')).toBe(true);
+    applyRace(c, elf, null, elf, new Set(['Keen Senses']));
+    expect(c.bonuses.some((b) => b.key === 'skill.perception')).toBe(false);
+    const dwarf = race('Dwarf');
+    applyRace(c, dwarf, null, elf, new Set(['Darkvision']));
+    expect(c.senses).toEqual([]);
   });
 });

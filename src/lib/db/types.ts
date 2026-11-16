@@ -162,6 +162,15 @@ export interface DbRaceTrait {
   text: string;
 }
 
+/** An alternate racial trait: taking it gives up the standard traits it replaces. */
+export interface DbAltRaceTrait {
+  name: string;
+  text: string;
+  /** Standard trait names (as in `DbRace.traits`) it replaces; unmatched ones keep the book's wording. */
+  replaces: string[];
+  source: string;
+}
+
 export interface DbRace {
   name: string;
   /** Core rulebook race or another book's. */
@@ -180,10 +189,13 @@ export interface DbRace {
   /** Darkvision range in feet; 0 for none. */
   darkvision: number;
   /** Flat bonuses that always apply, as app bonus keys (skill.perception, save). */
-  bonuses: { key: string; value: number; type: string }[];
+  /** `trait` names the standard trait a bonus comes from, when the text says. */
+  bonuses: { key: string; value: number; type: string; trait?: string }[];
   /** Starting languages. */
   languages: string[];
   traits: DbRaceTrait[];
+  /** Alternate racial traits (from pf-content; missing in older data). */
+  alternates?: DbAltRaceTrait[];
   summary: string;
   source: string;
 }

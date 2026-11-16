@@ -2,7 +2,7 @@
 // speeds, natural armor, flat racial bonuses and languages. Traits are added one
 // at a time (or all at once) from the race dialog. Characters keep copies only;
 // they never reference the database.
-import type { DbRace, DbRaceTrait } from '../db/types';
+import type { DbAltRaceTrait, DbRace, DbRaceTrait } from '../db/types';
 import { make } from '../model/defaults';
 import { ABILITIES, type Ability, type BonusType, type Character, type SpecialAbility, type Trait, type UseCounter } from '../model/types';
 
@@ -20,17 +20,53 @@ export function raceAbilities(r: DbRace, choice: Ability | null): Record<Ability
 /** Racial traits that are special senses (the data only gives darkvision a range). */
 const SENSE_TRAITS = /^(low-light vision|scent|blindsense|blindsight|tremorsense|lifesense)\b/i;
 
-/** Senses a race gives: darkvision with its range, and rangeless ones such as low-light vision or scent. */
-export function raceSenses(r: DbRace): { name: string; range: number }[] {
+/** Senses a race gives: darkvision with its range, and rangeless ones such as low-light vision or scent. Senses from `replaced` traits are left out. */
+export function raceSenses(r: DbRace, replaced: ReadonlySet<string> = new Set()): { name: string; range: number }[] {
+  const darkvisionGone = [...replaced].some((n) => /darkvision/i.test(n));
   return [
-    ...(r.darkvision ? [{ name: 'Darkvision', range: r.darkvision }] : []),
-    ...r.traits.filter((t) => SENSE_TRAITS.test(t.name)).map((t) => ({ name: t.name.replace(/\s*\(.*\)$/, ''), range: 0 })),
+    ...(r.darkvision && !darkvisionGone ? [{ name: 'Darkvision', range: r.darkvision }] : []),
+    ...r.traits.filter((t) => SENSE_TRAITS.test(t.name) && !replaced.has(t.name)).map((t) => ({ name: t.name.replace(/\s*\(.*\)$/, ''), range: 0 })),
   ];
+}
+
+/** Flat bonuses a race gives, less those of `replaced` traits. */
+export const raceBonuses = (r: DbRace, replaced: ReadonlySet<string> = new Set()) => r.bonuses.filter((b) => !b.trait || !replaced.has(b.trait));
+
+// --- Alternate racial traits ---------------------------------------------------
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The race's alternate traits the sheet has (in Traits as racial, or in Special Abilities). */
+export const takenAlternates = (c: Character, r: DbRace): DbAltRaceTrait[] =>
+  (r.alternates ?? []).filter((a) => c.traits.some((t) => t.kind === 'racial' && sameName(t.name, a.name)) || c.specialAbilities.some((x) => sameName(x.name, a.name)));
+
+/** Standard trait names given up for the `taken` alternates. */
+export const replacedTraits = (taken: DbAltRaceTrait[]): Set<string> => new Set(taken.flatMap((a) => a.replaces));
+
+/** Put an alternate on the sheet (Traits, or Special Abilities when it has uses) and take off the standard traits it replaces. Returns the names removed. */
+export function takeAlternate(c: Character, r: DbRace, a: DbAltRaceTrait): string[] {
+  const t: DbRaceTrait = { name: a.name, group: 'Alternate Racial Traits', text: a.text };
+  if (isSpecialAbilityTrait(t)) c.specialAbilities.push(raceSpecialAbility(t, r.name));
+  else c.traits.push(raceTrait(t));
+  const gone = (name: string) => a.replaces.some((x) => sameName(x, name));
+  const removed = [...c.traits.filter((t) => t.kind === 'racial' && gone(t.name)), ...c.specialAbilities.filter((x) => gone(x.name))].map((x) => x.name);
+  c.traits = c.traits.filter((t) => !(t.kind === 'racial' && gone(t.name)));
+  c.specialAbilities = c.specialAbilities.filter((x) => !gone(x.name));
+  return removed;
+}
+
+/** Take an alternate back off the sheet. */
+export function dropAlternate(c: Character, a: DbAltRaceTrait): void {
+  c.traits = c.traits.filter((t) => !(t.kind === 'racial' && sameName(t.name, a.name)));
+  c.specialAbilities = c.specialAbilities.filter((x) => !sameName(x.name, a.name));
 }
 const sameSense = (a: { name: string }, b: { name: string }) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
 
-/** Copy a race onto the character. Racial bonus rows from the previous race (by its name) are replaced; `previous` lets its senses go too. */
-export function applyRace(c: Character, r: DbRace, choice: Ability | null = null, previous?: DbRace): void {
+/**
+ * Copy a race onto the character. Racial bonus rows from the previous race (by its name) are replaced; `previous` lets its senses go too.
+ * Bonuses and senses of `replaced` standard traits (given up for alternates) are left off.
+ */
+export function applyRace(c: Character, r: DbRace, choice: Ability | null = null, previous?: DbRace, replaced: ReadonlySet<string> = new Set()): void {
   const previousName = c.info.race.trim().toLowerCase();
   const mods = raceAbilities(r, choice);
   for (const a of ABILITIES) c.abilities[a].racial = mods[a];
@@ -46,10 +82,10 @@ export function applyRace(c: Character, r: DbRace, choice: Ability | null = null
   c.naturalArmor = r.naturalArmor;
   const fromRace = (source: string) => [previousName, r.name.toLowerCase()].includes(source.trim().toLowerCase());
   c.bonuses = c.bonuses.filter((b) => !(b.type === 'racial' || b.type === 'dodge') || !fromRace(b.source));
-  for (const b of r.bonuses) c.bonuses.push({ ...make.bonus(), key: b.key, value: b.value, type: b.type as BonusType, source: r.name });
+  for (const b of raceBonuses(r, replaced)) c.bonuses.push({ ...make.bonus(), key: b.key, value: b.value, type: b.type as BonusType, source: r.name });
   const old = previous ? raceSenses(previous) : [];
   c.senses = c.senses.filter((s) => !old.some((o) => sameSense(o, s)));
-  for (const s of raceSenses(r)) {
+  for (const s of raceSenses(r, replaced)) {
     const have = c.senses.find((x) => sameSense(x, s));
     if (have) have.range = Math.max(have.range, s.range);
     else c.senses.push(make.sense(s.name, s.range));

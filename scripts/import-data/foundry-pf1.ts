@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
-import type { DbArchetype, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
+import type { DbAltRaceTrait, DbArchetype, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
 import { ABILITIES, SAVES } from '../../src/lib/model/types.ts';
 import { slug } from '../../src/lib/slug.ts';
 import { archetypeFeatureName, baseName, boldParagraphs, extractTables, featureKey, featureLevels, prestigeTable, replacements, specialKey } from './progression.ts';
@@ -609,6 +609,42 @@ function raceTraits(html: string): DbRaceTrait[] {
   }
   return traits;
 }
+/** Words a race trait uses for a bonus key ("skill.senseMotive" → "sense motive"). */
+function bonusWords(key: string): RegExp {
+  if (key === 'save') return /saving throws?/i;
+  if (key === 'ac') return /\b(AC|armor class)\b/i;
+  const last = key.split('.').pop()!;
+  const words = { fort: 'fortitude', ref: 'reflex', init: 'initiative', cmd: 'cmd', cmb: 'cmb' }[last] ?? last.replace(/([A-Z])/g, ' $1').toLowerCase();
+  return new RegExp(`\\b${words}\\b`, 'i');
+}
+/** Standard trait names compare without "(Sp)"/"(Elf)" tags, case or a trailing "racial trait". */
+const traitKey = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\s*racial traits?$/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+/** Alternate racial traits by race name: entries in pf-racial-traits with a "Replaced Trait(s)" line. */
+const alternatesByRace = new Map<string, DbAltRaceTrait[]>();
+for (const d of opts.content ? load('pf-racial-traits', opts.content) : []) {
+  const html = String(d.system.description?.value ?? '');
+  const m = html.match(/<strong>\s*Replaced(?:\s*Trait\(s\))?\s*<\/strong>\s*(?:<strong>\s*)?(?:Trait\(s\))?\s*(?:<\/strong>\s*)?:?\s*([\s\S]*?)(?:<br|<\/p>|<hr)/i);
+  if (!m) continue;
+  const replaces = text(m[1])
+    .split(/,\s*|\s+and\s+|;\s*/)
+    .map((x) => x.trim().replace(/\.$/, ''))
+    .filter(Boolean);
+  // The race and replaced lines sit above an <hr>; the rules text follows it.
+  const body = text(html.includes('<hr') ? html.slice(html.indexOf('<hr')) : html, 2000);
+  for (const race of (d.system.tags ?? []) as string[]) {
+    // "Defensive Training (Drow)" reads as "Defensive Training" on a drow's sheet.
+    const name = d.name.replace(new RegExp(`\\s*\\(${race.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)$`), '');
+    const list = alternatesByRace.get(race) ?? [];
+    if (!list.some((x) => x.name === name)) list.push({ name, text: body, replaces, source: source(d.system) });
+    alternatesByRace.set(race, list);
+  }
+}
 const races: DbRace[] = load('races').map((d) => {
   const s = d.system;
   const changes = Object.values(s.changes ?? {}) as { target: string; formula: string; type?: string; operator?: string }[];
@@ -632,6 +668,27 @@ const races: DbRace[] = load('races').map((d) => {
   const html = String(s.description?.value ?? '');
   const traits = raceTraits(html);
   if (!traits.length) fallback('race without a trait list');
+  for (const b of bonuses) {
+    const words = bonusWords(b.key);
+    const t = traits.find((t) => words.test(t.text) && t.text.includes(String(b.value))) ?? traits.find((t) => words.test(t.text));
+    if (t) b.trait = t.name;
+    else fallback('race bonus without a trait');
+  }
+  const byKey = new Map(traits.map((t) => [traitKey(t.name), t.name]));
+  const abilityTrait = traits.find((t) => /^ability scores?\b/i.test(t.name))?.name;
+  /** The standard trait a replaced name means: exact, then the one name that contains the other ("Darkvision" → "Superior Darkvision"). */
+  const standard = (x: string) => {
+    const k = traitKey(x);
+    if (byKey.has(k)) return byKey.get(k)!;
+    if (abilityTrait && /ability score/i.test(x)) return abilityTrait;
+    const near = [...byKey].filter(([y]) => k && y && (` ${y} `.includes(` ${k} `) || ` ${k} `.includes(` ${y} `)));
+    return near.length === 1 ? near[0][1] : x;
+  };
+  const alternates = (alternatesByRace.get(d.name) ?? [])
+    .filter((a) => !byKey.has(traitKey(a.name)))
+    .map((a) => ({ ...a, replaces: [...new Set(a.replaces.map(standard))] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  for (const a of alternates) for (const x of a.replaces) if (!traits.some((t) => t.name === x)) fallback('alternate racial trait replaces an unknown trait');
   // Descriptions open with age and height tables, so the summary is the flavour sentence of the ability score trait.
   const abilityText = traits.find((t) => /^ability scores? modifiers$/i.test(t.name))?.text ?? '';
   const summary = /^[-+–]/.test(abilityText) ? '' : firstSentence(abilityText);
@@ -652,6 +709,7 @@ const races: DbRace[] = load('races').map((d) => {
     bonuses,
     languages: [...(s.languages ?? [])].map((l: string) => l.replace(/(^|[-\s])\w/g, (x) => x.toUpperCase())),
     traits,
+    alternates,
     summary,
     source: source(s),
   };
