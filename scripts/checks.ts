@@ -59,21 +59,22 @@ const skillTotal = (name: string) =>
   page.locator('[data-section=skills] table').last().locator('tr', { hasText: name }).locator('td').nth(4);
 
 await page.goto(`${args.url}/#core`);
+// Valeros wears a ring of protection +1 and a cloak of resistance +1 (item effects): +1 AC, touch AC and saves.
 console.log('— baseline');
-await expectStat('AC', '20');
+await expectStat('AC', '21');
 await expectStat('Melee', '+3');
 await expectText('Max HP', hpMax(), /^54$/);
 
 console.log('— size: small');
 await pick(page.getByLabel('Size', { exact: true }), 'Small');
-await expectStat('AC', '21');
+await expectStat('AC', '22');
 await expectStat('CMB', '+6');
 await expectText('Stealth', skillTotal('Stealth'), /^\+2$/);
 
 console.log('— toggle Heroism');
 await page.getByLabel('Activate Heroism').check({ force: true });
 await expectStat('Melee', '+6');
-await expectStat('Will', '+1');
+await expectStat('Will', '+2');
 
 console.log('— Con 14 → 16');
 await toggleEdit('abilities');
@@ -142,7 +143,7 @@ console.log('— persistence after reload');
 await page.waitForTimeout(500);
 await page.reload();
 await page.goto(`${args.url}/#core`);
-await expectStat('AC', '21');
+await expectStat('AC', '22');
 await expectText('Max HP', hpMax(), /^59$/);
 
 console.log('— export and re-import');
@@ -156,7 +157,7 @@ await goTab('Core');
 await page.waitForTimeout(300);
 const options = await page.locator('#app > header .select-list').first().locator('[role=option]').allTextContents().then((t) => t.map((x) => x.trim()));
 check('roster after import', options.filter((o) => o === 'Valeros').length === 2, options.join(', '));
-await expectStat('AC', '21');
+await expectStat('AC', '22');
 
 console.log('— database pickers');
 await toggleEdit('offense');
@@ -603,8 +604,8 @@ await toggleEdit('classes');
   await p.getByLabel('Natural armor bonus').fill('2');
   await p.getByLabel('Natural armor bonus').blur();
   await edit('defense');
-  await expectStat('AC', '22', p);
-  await expectStat('Touch', '12', p);
+  await expectStat('AC', '23', p);
+  await expectStat('Touch', '13', p);
   await p.getByRole('button', { name: 'Spend one Grit' }).click();
   await expectText('resource current = max − used', p.locator('[data-section=readiness] td[data-label=Current]').first(), /^0$/);
 
