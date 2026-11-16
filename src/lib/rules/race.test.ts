@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import racesJson from '../../../public/data/races.json';
+import type { DbRace } from '../db/types';
+import { make, newCharacter } from '../model/defaults';
+import { derive } from './derive';
+import { PICK_ONE_RACES, applyRace, isAppliedTrait, isSpecialAbilityTrait, raceSpecialAbility, usesPerDay } from './race';
+
+const races = racesJson as unknown as DbRace[];
+const race = (name: string) => races.find((r) => r.name === name)!;
+
+describe('race data', () => {
+  it('lists the pick-one races the data marks flexible', () => {
+    expect(races.filter((r) => r.flexible).map((r) => r.name).sort()).toEqual([...PICK_ONE_RACES].sort());
+  });
+});
+
+describe('applyRace', () => {
+  it('copies ability modifiers, size, speed and languages', () => {
+    const c = newCharacter();
+    c.abilities.con.base = 12;
+    applyRace(c, race('Dwarf'));
+    expect([c.abilities.con.racial, c.abilities.wis.racial, c.abilities.cha.racial, c.abilities.str.racial]).toEqual([2, 2, -2, 0]);
+    expect(c.info.race).toBe('Dwarf');
+    expect(c.speeds.base).toBe(20);
+    expect(c.info.languages).toEqual(expect.arrayContaining(['Common', 'Dwarven']));
+    expect(derive(c).abilities.con.score).toBe(14);
+  });
+
+  it('gives a pick-one race its +2 where chosen, and nothing until then', () => {
+    const c = newCharacter();
+    applyRace(c, race('Human'));
+    expect(Object.values(c.abilities).every((a) => a.racial === 0)).toBe(true);
+    applyRace(c, race('Human'), 'str');
+    expect(c.abilities.str.racial).toBe(2);
+  });
+
+  it('replaces the previous race rather than piling up', () => {
+    const c = newCharacter();
+    c.info.languages = ['common'];
+    applyRace(c, race('Halfling'));
+    expect(c.info.size).toBe('small');
+    expect(c.bonuses.filter((b) => b.source === 'Halfling').length).toBeGreaterThan(0);
+    c.bonuses.push({ ...make.bonus(), key: 'save', value: 1, type: 'luck', source: 'Halfling' });
+    applyRace(c, race('Elf'));
+    expect(c.info.size).toBe('medium');
+    expect(c.abilities.str.racial).toBe(0);
+    // Halfling racial rows go; rows of other types the player added stay.
+    expect(c.bonuses.map((b) => [b.source, b.type])).toEqual(expect.arrayContaining([['Halfling', 'luck']]));
+    expect(c.bonuses.some((b) => b.source === 'Halfling' && b.type === 'racial')).toBe(false);
+    expect(c.info.languages.filter((l) => l.toLowerCase() === 'common')).toHaveLength(1);
+  });
+
+  it('adds swim speeds and natural armor', () => {
+    const c = newCharacter();
+    applyRace(c, race('Sahuagin'));
+    expect(c.naturalArmor).toBe(3);
+    expect(c.speeds.other.find((s) => s.mode === 'swim')?.value).toBe(60);
+  });
+});
+
+describe('race traits', () => {
+  it('sorts traits into applied, special abilities and plain traits', () => {
+    const aasimar = race('Aasimar');
+    expect(aasimar.traits.filter(isAppliedTrait).map((t) => t.name)).toEqual(['Ability Score Modifiers', 'Type', 'Size', 'Base Speed', 'Languages']);
+    const sla = aasimar.traits.find(isSpecialAbilityTrait)!;
+    expect(sla.name).toMatch(/Spell-Like/);
+    expect(raceSpecialAbility(sla, 'Aasimar').uses.map((u) => [u.max, u.per])).toEqual([[1, 'day']]);
+  });
+
+  it('reads uses per day', () => {
+    expect(usesPerDay('can cast daylight once per day as a spell-like ability')).toBe(1);
+    expect(usesPerDay('3/day—dancing lights')).toBe(3);
+    expect(usesPerDay('a +2 racial bonus on Stealth checks')).toBe(0);
+  });
+});

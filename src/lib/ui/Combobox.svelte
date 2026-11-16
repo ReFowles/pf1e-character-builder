@@ -170,5 +170,6 @@
     input.scrollLeft = 0; // show the start of a long value, not its tail
   }}
 />
-<!-- pointerdown is cancelled so picking an option doesn't blur the input first. -->
-<PopoverList {id} options={rows} bind:active selected={active} popover="manual" bind:el={list} onchoose={choose} onpointerdown={(e) => e.preventDefault()} />
+<!-- pointerdown is cancelled so picking an option doesn't blur the input first; click is cancelled so a
+     surrounding <label> (Field) doesn't pass it on to the input, which would reopen the list. -->
+<PopoverList {id} options={rows} bind:active selected={active} popover="manual" bind:el={list} onchoose={choose} onpointerdown={(e) => e.preventDefault()} onclick={(e) => e.preventDefault()} />

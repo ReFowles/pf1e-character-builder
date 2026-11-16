@@ -1,0 +1,63 @@
+// Copying a race from the rules data onto a character: ability modifiers, size,
+// speeds, natural armor, flat racial bonuses and languages. Traits are added one
+// at a time (or all at once) from the race dialog. Characters keep copies only;
+// they never reference the database.
+import type { DbRace, DbRaceTrait } from '../db/types';
+import { make } from '../model/defaults';
+import { ABILITIES, type Ability, type BonusType, type Character, type SpecialAbility, type Trait, type UseCounter } from '../model/types';
+
+/** Races that put +2 on one ability score of the player's choice (races.json `flexible`). */
+export const PICK_ONE_RACES = ['Human', 'Half-Elf', 'Half-Orc', 'Primitive Human'];
+
+/** True for a race that picks its own +2 (by name, case-insensitive). */
+export const isPickOneRace = (name: string) => PICK_ONE_RACES.some((r) => r.toLowerCase() === name.trim().toLowerCase());
+
+/** Ability modifiers a race gives; a pick-one race gives +2 to `choice` (none until chosen). */
+export function raceAbilities(r: DbRace, choice: Ability | null): Record<Ability, number> {
+  return Object.fromEntries(ABILITIES.map((a) => [a, r.flexible ? (a === choice ? 2 : 0) : (r.abilities[a] ?? 0)])) as Record<Ability, number>;
+}
+
+/** Copy a race onto the character. Racial bonus rows from the previous race (by its name) are replaced. */
+export function applyRace(c: Character, r: DbRace, choice: Ability | null = null): void {
+  const previous = c.info.race.trim().toLowerCase();
+  const mods = raceAbilities(r, choice);
+  for (const a of ABILITIES) c.abilities[a].racial = mods[a];
+  c.info.race = r.name;
+  c.info.size = r.size;
+  if (r.speeds.land) c.speeds.base = r.speeds.land;
+  for (const [mode, value] of Object.entries(r.speeds)) {
+    if (mode === 'land') continue;
+    const have = c.speeds.other.find((s) => s.mode === mode);
+    if (have) have.value = value;
+    else c.speeds.other.push({ ...make.otherSpeed(mode), value });
+  }
+  c.naturalArmor = r.naturalArmor;
+  const fromRace = (source: string) => [previous, r.name.toLowerCase()].includes(source.trim().toLowerCase());
+  c.bonuses = c.bonuses.filter((b) => !(b.type === 'racial' || b.type === 'dodge') || !fromRace(b.source));
+  for (const b of r.bonuses) c.bonuses.push({ ...make.bonus(), key: b.key, value: b.value, type: b.type as BonusType, source: r.name });
+  const known = new Set(c.info.languages.map((l) => l.toLowerCase()));
+  for (const l of r.languages) if (!known.has(l.toLowerCase())) c.info.languages.push(l);
+}
+
+/** Standard traits the race dialog applies directly (ability modifiers, size, speed, languages, type). */
+export const isAppliedTrait = (t: DbRaceTrait) => /^(ability scores? modifiers?|type|size|base speed|languages)\b/i.test(t.name);
+
+const TIMES: Record<string, number> = { once: 1, twice: 2, thrice: 3 };
+
+/** Uses per day a trait mentions ("once per day", "3/day"), or 0. */
+export function usesPerDay(text: string): number {
+  const m = /\b(once|twice|thrice|\d+)\s*(?:times\s*)?(?:\/|per\s+)day\b/i.exec(text);
+  if (!m) return 0;
+  return TIMES[m[1].toLowerCase()] ?? Number(m[1]);
+}
+
+/** Traits with limited uses (spell-like abilities, 1/day powers) belong in Special Abilities. */
+export const isSpecialAbilityTrait = (t: DbRaceTrait) => usesPerDay(t.text) > 0 || /\bspell-like\b/i.test(t.name);
+
+export const raceTrait = (t: DbRaceTrait): Trait => ({ ...make.trait('racial'), name: t.name, description: t.text });
+
+export function raceSpecialAbility(t: DbRaceTrait, race: string): SpecialAbility {
+  const n = usesPerDay(t.text);
+  const uses: UseCounter[] = n ? [{ ...make.useCounter(), max: n, per: 'day' }] : [];
+  return { ...make.specialAbility(), name: t.name, source: race, notes: t.text, uses };
+}

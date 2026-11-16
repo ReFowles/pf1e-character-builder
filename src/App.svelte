@@ -14,6 +14,7 @@
   import Tour from './lib/ui/Tour.svelte';
   import RollFab from './lib/dice/RollFab.svelte';
   import ProgressionDialog from './tabs/core/ProgressionDialog.svelte';
+  import RaceDialog from './tabs/core/RaceDialog.svelte';
   import LevelUpDialog from './tabs/core/LevelUpDialog.svelte';
   import { classDialogs } from './tabs/core/classDialogs.svelte';
 
@@ -103,6 +104,7 @@
 <RollFab />
 <ProgressionDialog bind:open={classDialogs.progressionOpen} classId={classDialogs.progressionClass} />
 <LevelUpDialog bind:open={classDialogs.levelUpOpen} index={classDialogs.levelUpIndex} />
+<RaceDialog />
 <Tour />
 
 {#if app.toast}

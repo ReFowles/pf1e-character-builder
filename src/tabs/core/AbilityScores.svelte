@@ -7,11 +7,15 @@
   import EditMode from '../../lib/ui/EditMode.svelte';
   import { POINT_BUY_MAX, POINT_BUY_MIN } from '../../lib/rules/pointBuy';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
+  import { isPickOneRace } from '../../lib/rules/race';
+  import { raceDialog } from './raceDialogs.svelte';
 
   const PARTS = ['base', 'racial', 'level', 'enhancement', 'inherent', 'misc'] as const;
   const HEAD: Partial<Record<(typeof PARTS)[number], string>> = { enhancement: 'enh.', level: 'lvl' };
   const inc = $derived(app.d.abilityIncreases);
   const pb = $derived(app.d.pointBuy);
+  /** Humans, half-elves and half-orcs choose their +2; flag it until one ability has a racial bonus. */
+  const needsRacialPick = $derived(isPickOneRace(app.char.info.race) && !ABILITIES.some((a) => app.char.abilities[a].racial > 0));
 </script>
 
 <Section id="abilities" editable>
@@ -19,6 +23,12 @@
     <BreakdownList items={ABILITIES.map((a) => ({ label: a.toUpperCase(), total: app.d.abilities[a].breakdown, signed: false }))} />
     <p>Temp columns show scores including temporary changes, active macros and conditions. Enter damage, drain or short-term changes in the ± column; use Edit to change base, racial, level-up (+1 at 4th, 8th, 12th, 16th and 20th level), enhancement, inherent and misc values.</p>
   {/snippet}
+  {#if needsRacialPick}
+    <p class="rounded-sm border border-accent/50 bg-accent/10 px-2 py-1 text-sm print:hidden">
+      {app.char.info.race.trim()}s get +2 to one ability score of your choice.
+      <button type="button" class="underline" onclick={() => raceDialog.show(app.char.info.race)}>Choose it</button>, or enter it in the Racial column in Edit.
+    </p>
+  {/if}
   <AbilityTable abilities={app.d.abilities} scores={app.char.abilities} roll />
   <EditMode>{#snippet children(editing)}
   {#if editing}
