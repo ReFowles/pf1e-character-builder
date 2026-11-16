@@ -10,6 +10,22 @@ export interface SpilloverOptions {
   keepNarrow: number;
 }
 
+// Measuring needs the grid on screen. While its tab isn't the open one, show
+// the tab for the length of the measurement (synchronous, so it never paints):
+// otherwise every height reads 0, and printing from another tab (beforeprint
+// fires under screen styles) lays the page out wrong and spills a blank page.
+export function withTabShown(node: HTMLElement, measure: () => void) {
+  if (node.getClientRects().length) return measure();
+  const host = node.closest<HTMLElement>('.screen-hidden');
+  if (!host) return;
+  host.classList.remove('screen-hidden');
+  try {
+    measure();
+  } finally {
+    host.classList.add('screen-hidden');
+  }
+}
+
 export function spillover(node: HTMLElement, options: SpilloverOptions) {
   let opts = options;
 
@@ -29,21 +45,7 @@ export function spillover(node: HTMLElement, options: SpilloverOptions) {
     }
   }
 
-  // Measuring needs the grid on screen. While its tab isn't the open one, show
-  // the tab for the length of the measurement (synchronous, so it never paints):
-  // otherwise every height reads 0, and printing from another tab (beforeprint
-  // fires under screen styles) lays the Core page out wrong and spills a blank page.
-  function layout() {
-    if (node.getClientRects().length) return measure();
-    const host = node.closest<HTMLElement>('.screen-hidden');
-    if (!host) return;
-    host.classList.remove('screen-hidden');
-    try {
-      measure();
-    } finally {
-      host.classList.add('screen-hidden');
-    }
-  }
+  const layout = () => withTabShown(node, measure);
 
   // Synchronous on purpose: measuring the all-narrow layout and applying the
   // result happens inside one callback, before paint, so nothing flickers.

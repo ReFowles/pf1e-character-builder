@@ -6,9 +6,11 @@
   import ClassAbilities from './ClassAbilities.svelte';
   import Equipment from './Equipment.svelte';
   import MagicItems from './MagicItems.svelte';
+  import { notch } from '../../lib/ui/notch';
 </script>
 
-<div class="sheet-grid character-grid">
+<!-- Traits runs under the portrait once it ends (lib/ui/notch.ts). -->
+<div class="sheet-grid character-grid" use:notch={{ section: 'traits', around: 'portrait' }}>
   <Bio />
   <Portrait />
   <Traits />
