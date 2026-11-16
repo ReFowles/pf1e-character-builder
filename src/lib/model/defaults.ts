@@ -43,15 +43,13 @@ import type {
   EidolonEvolution,
 } from './types';
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 const ability = (): AbilityScore => ({
   base: 10,
   racial: 0,
   level: 0,
-  enhancement: 0,
-  inherent: 0,
-  misc: 0,
+  extra: {},
   temp: 0,
 });
 
@@ -361,6 +359,7 @@ export function newCharacter(): Character {
     },
     portrait: null,
     xp: { current: 0, track: 'medium' },
+    abilityColumns: [],
     abilities: {
       str: ability(),
       dex: ability(),

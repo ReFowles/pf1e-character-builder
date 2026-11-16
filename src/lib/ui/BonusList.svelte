@@ -53,7 +53,7 @@
       <div class="flex flex-nowrap items-center gap-1">
         <NumInput class="w-11 shrink-0" bind:value={b.value} signed aria-label="Bonus value" />
         {#if keys.length > 1}
-          <Select class="w-24 shrink-0" bind:value={b.key} options={keyOptions} aria-label="Applies to" />
+          <Select class="w-16 shrink-0" bind:value={b.key} options={keyOptions} aria-label="Applies to" />
         {/if}
         <Select class="w-24 shrink-0" bind:value={b.type} options={opts(BONUS_TYPES)} aria-label="Bonus type" />
         <input class="min-w-0 flex-1" bind:value={b.source} {placeholder} aria-label="Source" />

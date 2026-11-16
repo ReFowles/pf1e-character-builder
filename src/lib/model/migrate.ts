@@ -229,6 +229,26 @@ STEPS[14] = (d) => ({
   heroPointsRule: true,
 });
 
+STEPS[15] = (d) => {
+  // Enhancement, inherent and misc columns became user-chosen typed columns.
+  const old = { enhancement: 'enhancement', inherent: 'inherent', misc: 'untyped' } as const;
+  const columns: string[] = [];
+  const abilities: Plain = {};
+  for (const [a, raw] of Object.entries((d.abilities ?? {}) as Plain)) {
+    const { enhancement, inherent, misc, ...rest } = raw ?? {};
+    const extra: Plain = { ...(rest.extra ?? {}) };
+    for (const [k, type] of Object.entries(old)) {
+      const v = Number({ enhancement, inherent, misc }[k]) || 0;
+      if (v !== 0) {
+        extra[type] = v;
+        if (!columns.includes(type)) columns.push(type);
+      }
+    }
+    abilities[a] = { ...rest, extra };
+  }
+  return { ...d, abilities, abilityColumns: columns };
+};
+
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
   let out = data;

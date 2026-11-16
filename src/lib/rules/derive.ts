@@ -242,11 +242,11 @@ export function derive(c: Character): Derived {
     set.add(
       { key: `ability.${a}`, value: s.racial, type: 'racial', source: 'Racial' },
       { key: `ability.${a}`, value: s.level, type: 'untyped', source: 'Level' },
-      { key: `ability.${a}`, value: s.enhancement, type: 'enhancement', source: 'Enhancement' },
-      { key: `ability.${a}`, value: s.inherent, type: 'inherent', source: 'Inherent' },
-      { key: `ability.${a}`, value: s.misc, type: 'untyped', source: 'Misc' },
       { key: `ability.${a}`, value: s.temp, type: 'untyped', source: 'Temporary', temp: true },
     );
+  }
+  for (const type of c.abilityColumns) {
+    for (const a of ABILITIES) set.add({ key: `ability.${a}`, value: Number(c.abilities[a].extra[type]) || 0, type, source: type === 'untyped' ? 'Misc' : type[0].toUpperCase() + type.slice(1) });
   }
   set.add(...c.bonuses.map((b) => ({ ...b, source: b.source || 'Misc' })));
   // Worn items' fixed bonuses (belt of giant strength, ring of protection).

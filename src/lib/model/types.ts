@@ -67,9 +67,8 @@ export interface AbilityScore {
   racial: number;
   /** Permanent +1s gained at 4th, 8th, 12th, 16th and 20th level. */
   level: number;
-  enhancement: number;
-  inherent: number;
-  misc: number;
+  /** Values for the sheet's extra columns (Character.abilityColumns), by bonus type. */
+  extra: Partial<Record<BonusType, number>>;
   /** Temporary adjustments (e.g. ability damage/drain, rage). */
   temp: number;
 }
@@ -562,6 +561,8 @@ export interface Character {
   portrait: string | null;
   xp: { current: number; track: XpTrack };
   abilities: Record<Ability, AbilityScore>;
+  /** Extra typed columns in the ability score editor ("untyped" shows as Misc). */
+  abilityColumns: BonusType[];
   classes: ClassDef[];
   /** Usually one; two for a half-elf (Multitalented) or with the Favored Prestige Class feat. */
   favoredClassIds: string[];

@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ABILITIES } from '../../lib/model/types';
+  import { ABILITIES, BONUS_TYPES, type BonusType } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import AbilityTable from '../../lib/ui/AbilityTable.svelte';
+  import Select from '../../lib/ui/Select.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import { POINT_BUY_MAX, POINT_BUY_MIN } from '../../lib/rules/pointBuy';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
@@ -11,8 +12,21 @@
   import { isPickOneRace } from '../../lib/rules/race';
   import { raceDialog } from './raceDialogs.svelte';
 
-  const PARTS = ['base', 'racial', 'level', 'enhancement', 'inherent', 'misc'] as const;
-  const HEAD: Partial<Record<(typeof PARTS)[number], string>> = { enhancement: 'enh.', level: 'lvl' };
+  const PARTS = ['base', 'racial', 'level'] as const;
+  const HEAD: Partial<Record<(typeof PARTS)[number], string>> = { level: 'lvl' };
+  const colName = (t: BonusType) => (t === 'untyped' ? 'misc' : t);
+  const typeOptions = $derived(
+    BONUS_TYPES.filter((t) => !app.char.abilityColumns.includes(t)).map((t) => ({ value: t, label: t === 'untyped' ? 'Misc' : t[0].toUpperCase() + t.slice(1) })),
+  );
+  let adding = $state<BonusType | ''>('');
+  function addColumn(t: BonusType | '') {
+    if (t) app.char.abilityColumns.push(t);
+    adding = '';
+  }
+  function removeColumn(t: BonusType) {
+    app.char.abilityColumns = app.char.abilityColumns.filter((c) => c !== t);
+    for (const a of ABILITIES) delete app.char.abilities[a].extra[t];
+  }
   const inc = $derived(app.d.abilityIncreases);
   const pb = $derived(app.d.pointBuy);
   /** Humans, half-elves and half-orcs choose their +2; flag it until one ability has a racial bonus. */
@@ -22,7 +36,7 @@
 <Section id="abilities" editable>
   {#snippet info()}
     <BreakdownList items={ABILITIES.map((a) => ({ label: a.toUpperCase(), total: app.d.abilities[a].breakdown, signed: false }))} />
-    <p>Temp columns show scores including temporary changes, active macros and conditions. Enter damage, drain or short-term changes in the ± column; use Edit to change base, racial, level-up (+1 at 4th, 8th, 12th, 16th and 20th level), enhancement, inherent and misc values.</p>
+    <p>Temp columns show scores including temporary changes, active macros and conditions. Enter damage, drain or short-term changes in the ± column; use Edit to change base, racial, level-up (+1 at 4th, 8th, 12th, 16th and 20th level), and any extra columns you add (misc, enhancement, inherent…).</p>
   {/snippet}
   {#if needsRacialPick}
     <p class="rounded-sm border border-accent/50 bg-accent/10 px-2 py-1 text-sm print:hidden">
@@ -42,6 +56,16 @@
           <tr>
             <th></th>
             {#each PARTS as p (p)}<th class="text-center" title={p === 'level' ? 'Level-up increases (+1 at 4th, 8th, 12th, 16th and 20th level)' : undefined}>{HEAD[p] ?? p}</th>{/each}
+            {#each app.char.abilityColumns as t (t)}
+              <th class="text-center">
+                <span class="inline-flex items-center gap-0.5">{colName(t)}<button type="button" class="icon-btn size-5 text-accent" aria-label="Remove {colName(t)} column" onclick={() => removeColumn(t)}>✕</button></span>
+              </th>
+            {/each}
+            {#if typeOptions.length}
+              <th class="text-center">
+                <Select class="w-24" value={adding} options={[{ value: '', label: '＋ Column' }, ...typeOptions]} onchange={(v) => addColumn(v as BonusType | '')} aria-label="Add column" />
+              </th>
+            {/if}
           </tr>
         </thead>
         <tbody>
@@ -61,6 +85,9 @@
                   {/if}
                   {#if p === 'base' && app.char.pointBuy.enabled}<div class="text-center text-xs opacity-70" title="Point cost">{pb.costs[a]} pt</div>{/if}
                 </td>
+              {/each}
+              {#each app.char.abilityColumns as t (t)}
+                <td><NumInput bind:value={() => app.char.abilities[a].extra[t] ?? 0, (v) => (app.char.abilities[a].extra[t] = v)} aria-label="{a} {colName(t)}" /></td>
               {/each}
             </tr>
           {/each}

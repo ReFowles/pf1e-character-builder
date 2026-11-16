@@ -47,7 +47,8 @@ describe('item effects in derive', () => {
 
   it("doesn't stack with an enhancement already typed into the ability", () => {
     const c = belted();
-    c.abilities.str.enhancement = 4;
+    c.abilityColumns = ['enhancement'];
+    c.abilities.str.extra.enhancement = 4;
     expect(derive(c).abilities.str.score).toBe(18);
   });
 
