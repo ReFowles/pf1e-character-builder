@@ -1,4 +1,4 @@
-// Core tab layout: left-column sections stack beside the right column until it
+// Core and Character tab layout: left-column sections stack beside the right column until it
 // ends, then the rest span both columns ("spill over").
 //
 // Usage: <div class="core" use:spillover={{ keepNarrow: 3 }}>. Direct children
@@ -8,22 +8,6 @@
 export interface SpilloverOptions {
   /** How many leading left items always stay in the left column. */
   keepNarrow: number;
-}
-
-// Measuring needs the grid on screen. While its tab isn't the open one, show
-// the tab for the length of the measurement (synchronous, so it never paints):
-// otherwise every height reads 0, and printing from another tab (beforeprint
-// fires under screen styles) lays the page out wrong and spills a blank page.
-export function withTabShown(node: HTMLElement, measure: () => void) {
-  if (node.getClientRects().length) return measure();
-  const host = node.closest<HTMLElement>('.screen-hidden');
-  if (!host) return;
-  host.classList.remove('screen-hidden');
-  try {
-    measure();
-  } finally {
-    host.classList.add('screen-hidden');
-  }
 }
 
 export function spillover(node: HTMLElement, options: SpilloverOptions) {
@@ -45,7 +29,21 @@ export function spillover(node: HTMLElement, options: SpilloverOptions) {
     }
   }
 
-  const layout = () => withTabShown(node, measure);
+  // Measuring needs the grid on screen. While its tab isn't the open one, show
+  // the tab for the length of the measurement (synchronous, so it never paints):
+  // otherwise every height reads 0, and printing from another tab (beforeprint
+  // fires under screen styles) lays the Core page out wrong and spills a blank page.
+  function layout() {
+    if (node.getClientRects().length) return measure();
+    const host = node.closest<HTMLElement>('.screen-hidden');
+    if (!host) return;
+    host.classList.remove('screen-hidden');
+    try {
+      measure();
+    } finally {
+      host.classList.add('screen-hidden');
+    }
+  }
 
   // Synchronous on purpose: measuring the all-narrow layout and applying the
   // result happens inside one callback, before paint, so nothing flickers.

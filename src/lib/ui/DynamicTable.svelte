@@ -64,7 +64,7 @@
     <thead>
       <tr>
         {@render head()}
-        {#if section.editing}<th class="actions-head w-0 print:hidden"><span class="sr-only">Actions</span></th>{/if}
+        {#if section.editing}<th class="w-0 print:hidden"><span class="sr-only">Actions</span></th>{/if}
       </tr>
     </thead>
     {#snippet actions(item: T, i: number)}

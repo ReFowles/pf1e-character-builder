@@ -700,13 +700,14 @@ await toggleEdit('classes');
   check('racial traits added', traitNames.includes('Hardy'));
   check('alternate in, replaced trait out', traitNames.includes('Minesight') && !traitNames.includes('Darkvision'), traitNames.join(', '));
 
-  console.log('— traits wrap around the portrait');
-  // Rows beside the portrait stop short of it; rows below it use the full width.
-  const widths = await p.locator('[data-section=traits] .dyn-table > tbody.dyn-item').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-  const portrait = await p.locator('[data-section=portrait]').boundingBox();
-  const traitsBox = await p.locator('[data-section=traits]').boundingBox();
-  check('traits spans under the portrait', traitsBox!.x + traitsBox!.width > portrait!.x + portrait!.width - 1, `${traitsBox!.width}`);
-  check('traits rows beside the portrait are narrower than those below', widths[0] < widths[widths.length - 1], widths.join(', '));
+  console.log('— traits spill over the portrait');
+  // The Core tab's spillover: Traits stays beside the portrait while it's still going, and spans both columns once it has ended.
+  const traitsWide = () => p.locator('[data-section=traits]').evaluate((el) => el.classList.contains('core-wide'));
+  check('traits sits beside a tall portrait', !(await traitsWide()));
+  await p.locator('[data-section=portrait] .section-head > button').first().click();
+  await p.waitForTimeout(100);
+  check('traits spans both columns under a collapsed portrait', await traitsWide());
+  await p.locator('[data-section=portrait] .section-head > button').first().click();
 
   console.log('— pick-one race callout');
   await p.goto(`${args.url}/#core`);

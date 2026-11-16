@@ -375,21 +375,6 @@
   .sheet-grid > [data-section] {
     grid-area: var(--area);
   }
-  .character-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-areas:
-      'bio bio bio bio bio bio bio bio bio portrait portrait portrait'
-      'traits traits traits traits traits traits traits traits traits traits traits traits'
-      'feats feats feats feats feats feats classAbilities classAbilities classAbilities classAbilities classAbilities classAbilities'
-      'equipment equipment equipment equipment equipment equipment equipment equipment equipment magicItems magicItems magicItems';
-    /* Row 2 absorbs whatever height the portrait needs beyond Bio, so no gap opens under Bio. */
-    grid-template-rows: auto minmax(auto, 1fr) auto auto;
-    align-items: start;
-  }
-  /* The portrait reaches down beside Traits, which wraps around it (lib/ui/notch.ts). */
-  .character-grid > [data-section='portrait'] {
-    grid-row: 1 / span 2;
-  }
   .mythic-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
@@ -399,48 +384,7 @@
   }
 }
 
-/* A section with a notch cut from its top right corner for a neighbour to sit in
-   (lib/ui/notch.ts sets --notch-w/--notch-h and steps the parts beside it in).
-   Its table rows become one small table per item so each can have its own width. */
-.sheet-section.notched {
-  position: relative;
-  clip-path: polygon(
-    -8px -8px,
-    calc(100% - var(--notch-w)) -8px,
-    calc(100% - var(--notch-w)) var(--notch-h),
-    calc(100% + 8px) var(--notch-h),
-    calc(100% + 8px) calc(100% + 8px),
-    -8px calc(100% + 8px)
-  );
-}
-.notched .dyn-table {
-  display: block;
-}
-.notched .dyn-table > :is(thead, tbody) {
-  display: table;
-  width: 100%;
-  border-collapse: collapse;
-}
-/* Same width in every per-item table so the columns still line up. */
-.notched .dyn-table :is(th.actions-head, td.row-actions) {
-  width: 6.5rem;
-}
-@media print {
-  /* The border is clipped along the notch: draw its two inner edges. */
-  .sheet-section.notched::after {
-    content: '';
-    position: absolute;
-    top: -1px;
-    right: -1px;
-    width: calc(var(--notch-w) + 1px);
-    height: calc(var(--notch-h) + 1px);
-    border-left: 1px solid color-mix(in srgb, var(--color-ink) 70%, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 70%, transparent);
-    pointer-events: none;
-  }
-}
-
-/* --- Core tab: two columns on large screens and print, user-set order on small --- */
+/* --- Core and Character tabs: two columns on large screens and print, user-set order on small --- */
 .core {
   display: flex;
   flex-direction: column;
@@ -485,6 +429,14 @@
   }
   .core-row-hp {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  /* Character tab: Bio and Traits beside the portrait, as wide as Equipment beside Magic Items. */
+  .core.character-core,
+  .character-row-equipment {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  }
+  .character-row-feats {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .core [data-section] {
     order: 0;

@@ -17,8 +17,8 @@
   <DynamicTable bind:items={c.traits} cols={3} detailPrints={(t) => !!t.description.trim()} empty="No traits.">
     {#snippet head()}
       <th>Trait</th>
-      <th class="w-24">Kind</th>
-      <th class="w-28">Category</th>
+      <th>Kind</th>
+      <th>Category</th>
     {/snippet}
     {#snippet row(t)}
       <td data-label="Trait"><input class="font-semibold" bind:value={t.name} aria-label="Trait name" /></td>
