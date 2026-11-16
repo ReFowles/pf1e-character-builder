@@ -50,7 +50,7 @@ Screenshots and `sheet.pdf` go to `.shots/`.
 
 `public/data/*.json` is generated from three Foundry VTT compendia (OGL 1.0a game content):
 
-- the [Foundry VTT PF1 system](https://gitlab.com/foundryvtt_pathfinder1e/foundryvtt-pathfinder1) packs: spells, feats, items and the base and unchained classes;
+- the [Foundry VTT PF1 system](https://gitlab.com/foundryvtt_pathfinder1e/foundryvtt-pathfinder1) packs: spells, feats, items, races and the base and unchained classes;
 - the pf1-content module (GitLab project 47251054): the remaining feats, animal companions, familiars and eidolon evolutions;
 - the pf1e-archetypes module (GitLab project 47896698): prestige classes and archetypes.
 
@@ -73,7 +73,7 @@ pnpm import-data /tmp/pf1/foundryvtt-*/packs \
 
 Foundry links each class feature only at the level it's first gained. The importer (`scripts/import-data/progression.ts`) works out the levels where a feature improves or repeats from its scaling formula and its text ("every four levels thereafter"). It also works out which base features an archetype feature replaces from its "This ability replaces …" text. Prestige classes use the class table printed in their description.
 
-`--content` and `--archetypes` are optional; with only the system packs the importer rebuilds spells, feats, items and classes and leaves the other files alone. The OGL text for each root defaults to `<root>/../OGL.txt`. The importer logs how many entries needed a fallback (for example a familiar whose ability scores or natural armor only appear in its stat block notes).
+`--content` and `--archetypes` are optional; with only the system packs the importer rebuilds spells, feats, items, classes and races and leaves the other files alone. `--only races` (a comma-separated list of output names) rebuilds just those files from whichever packs are present and leaves everything else, `OGL.txt` included, untouched. The OGL text for each root defaults to `<root>/../OGL.txt`. The importer logs how many entries needed a fallback (for example a familiar whose ability scores or natural armor only appear in its stat block notes).
 
 ## Legal
 

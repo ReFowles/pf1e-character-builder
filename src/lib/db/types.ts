@@ -155,6 +155,39 @@ export interface DbEvolution {
   source: string;
 }
 
+export interface DbRaceTrait {
+  name: string;
+  /** The heading it sits under: "Standard Racial Traits", "Defense Racial Traits"… */
+  group: string;
+  text: string;
+}
+
+export interface DbRace {
+  name: string;
+  /** Core rulebook race or another book's. */
+  core: boolean;
+  /** Creature type and subtypes, e.g. "humanoid (dwarf)". */
+  type: string;
+  size: 'tiny' | 'small' | 'medium' | 'large';
+  /** Speeds in feet by mode: land, swim, climb, fly, burrow. */
+  speeds: Record<string, number>;
+  /** Racial ability score modifiers. */
+  abilities: Partial<Record<'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha', number>>;
+  /** +2 to one ability score of the player's choice (human, half-elf, half-orc). */
+  flexible: boolean;
+  /** Base natural armor bonus. */
+  naturalArmor: number;
+  /** Darkvision range in feet; 0 for none. */
+  darkvision: number;
+  /** Flat bonuses that always apply, as app bonus keys (skill.perception, save). */
+  bonuses: { key: string; value: number; type: string }[];
+  /** Starting languages. */
+  languages: string[];
+  traits: DbRaceTrait[];
+  summary: string;
+  source: string;
+}
+
 export interface DbData {
   spells: DbSpell[];
   feats: DbFeat[];
@@ -163,4 +196,5 @@ export interface DbData {
   archetypes: DbArchetype[];
   companions: DbCompanion[];
   evolutions: DbEvolution[];
+  races: DbRace[];
 }

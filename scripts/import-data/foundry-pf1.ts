@@ -4,14 +4,17 @@
 //
 //   node scripts/import-data/foundry-pf1.ts <system>/packs \
 //     [--content <pf1-content>/src] [--archetypes <pf1e-archetypes>/src] \
-//     [--ogl-content <file>] [--ogl-archetypes <file>]
+//     [--ogl-content <file>] [--ogl-archetypes <file>] [--only races,items]
+//
+// --only rebuilds just the named files (packs that aren't present are skipped)
+// and leaves the rest, OGL.txt included, as they are.
 //
 // Each root's OGL text defaults to <root>/../OGL.txt.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
-import type { DbArchetype, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbSpell } from '../../src/lib/db/types.ts';
+import type { DbArchetype, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
 import { ABILITIES, SAVES } from '../../src/lib/model/types.ts';
 import { slug } from '../../src/lib/slug.ts';
 import { archetypeFeatureName, baseName, boldParagraphs, extractTables, featureKey, featureLevels, prestigeTable, replacements, specialKey } from './progression.ts';
@@ -23,8 +26,10 @@ const { values: opts, positionals } = parseArgs({
     archetypes: { type: 'string' },
     'ogl-content': { type: 'string' },
     'ogl-archetypes': { type: 'string' },
+    only: { type: 'string' },
   },
 });
+const only = opts.only ? new Set(opts.only.split(',').map((s) => s.trim())) : null;
 const root = positionals[0];
 if (!root) throw new Error('usage: node scripts/import-data/foundry-pf1.ts <packs-dir> [--content <dir>] [--archetypes <dir>]');
 const out = 'public/data';
@@ -42,6 +47,8 @@ function* walk(dir: string): Generator<string> {
 
 function load(pack: string, base = root): Doc[] {
   const docs: Doc[] = [];
+  // A partial run (--only) works from just the packs it needs.
+  if (only && !existsSync(join(base, pack))) return docs;
   for (const file of walk(join(base, pack))) {
     const d = parse(readFileSync(file, 'utf8')) as Doc;
     if (d?.name && d.system) docs.push(d);
@@ -571,6 +578,85 @@ const evolutions: DbEvolution[] = opts.content
     })
   : [];
 
+// --- Races -------------------------------------------------------------------
+const RACE_SIZES: Record<string, DbRace['size']> = { tiny: 'tiny', sm: 'small', med: 'medium', lg: 'large' };
+const ABILITY_KEYS = new Set<string>(ABILITIES);
+/** Foundry change targets that map straight onto an app bonus key. */
+function raceBonusKey(target: string): string | null {
+  if (target === 'allSavingThrows') return 'save';
+  if (['fort', 'ref', 'will'].includes(target)) return `save.${target}`;
+  if (target === 'ac' || target === 'cmd' || target === 'cmb' || target === 'init') return target;
+  const m = target.match(/^skill\.(\w+)(?:\.(\w+))?$/);
+  if (m && APP_SKILLS.has(m[1])) return m[2] ? `skill.${m[1]}.${m[2]}` : `skill.${m[1]}`;
+  return null;
+}
+/** Racial traits: each "<li><strong>Name</strong>: text" in the description, under its heading. */
+function raceTraits(html: string): DbRaceTrait[] {
+  const traits: DbRaceTrait[] = [];
+  let group = 'Racial Traits';
+  for (const m of html.matchAll(/<h\d[^>]*>([\s\S]*?)<\/h\d>|<li>\s*(?:<p>\s*)?<strong>([\s\S]*?)<\/strong>\s*:?\s*([\s\S]*?)<\/li>/g)) {
+    if (m[1] !== undefined) {
+      const h = text(m[1]).replace(/\s+/g, ' ');
+      // One name per kind: "Defense Racial Trait" and "Feat and Skill Traits" join "… Racial Traits".
+      if (/trait/i.test(h)) group = h.replace(/\s*(racial\s+)?traits?$/i, ' Racial Traits');
+      continue;
+    }
+    if (!/trait/i.test(group)) continue;
+    const name = text(m[2]).replace(/\s+/g, ' ').replace(/:$/, '');
+    const body = text(m[3], 2000).replace(/^:\s*/, '');
+    // A bare name ("Low-Light Vision") is a trait too.
+    if (name) traits.push({ name, group, text: body || name });
+  }
+  return traits;
+}
+const races: DbRace[] = load('races').map((d) => {
+  const s = d.system;
+  const changes = Object.values(s.changes ?? {}) as { target: string; formula: string; type?: string; operator?: string }[];
+  const num = (f: string) => (/^[-+]?\d+$/.test(String(f).trim()) ? Number(f) : NaN);
+  const abilities: DbRace['abilities'] = {};
+  const bonuses: DbRace['bonuses'] = [];
+  let naturalArmor = 0;
+  let darkvision = 0;
+  for (const c of changes) {
+    const v = num(c.formula);
+    if (Number.isNaN(v)) continue;
+    if (ABILITY_KEYS.has(c.target)) abilities[c.target as keyof DbRace['abilities']] = (abilities[c.target as keyof DbRace['abilities']] ?? 0) + v;
+    else if (c.target === 'nac') naturalArmor += v;
+    else if (c.target === 'sensedv') darkvision = c.operator === 'set' ? v : darkvision + v;
+    else {
+      const key = raceBonusKey(c.target);
+      if (key) bonuses.push({ key, value: v, type: c.type && c.type !== 'base' ? c.type : 'racial' });
+      else fallback(`race change not mapped (${c.target})`);
+    }
+  }
+  const html = String(s.description?.value ?? '');
+  const traits = raceTraits(html);
+  if (!traits.length) fallback('race without a trait list');
+  // Descriptions open with age and height tables, so the summary is the flavour sentence of the ability score trait.
+  const abilityText = traits.find((t) => /^ability scores? modifiers$/i.test(t.name))?.text ?? '';
+  const summary = /^[-+–]/.test(abilityText) ? '' : firstSentence(abilityText);
+  const speeds = Object.fromEntries(Object.entries(s.speeds ?? {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => [k, Number(v)]));
+  const types = [...(s.creatureTypes ?? [])].join(' ');
+  const subtypes = [...(s.creatureSubtypes ?? [])].join(', ');
+  return {
+    name: d.name,
+    core: d.folder === 'RWSoA7Fj9yqo0y9U' || /\bPZO1110\b/.test(source(s)),
+    type: subtypes ? `${types} (${subtypes})` : types,
+    size: RACE_SIZES[s.size] ?? 'medium',
+    speeds,
+    abilities,
+    // Humans, half-elves and half-orcs pick their +2; the data has no ability changes for them.
+    flexible: !Object.keys(abilities).length,
+    naturalArmor,
+    darkvision,
+    bonuses,
+    languages: [...(s.languages ?? [])].map((l: string) => l.replace(/(^|[-\s])\w/g, (x) => x.toUpperCase())),
+    traits,
+    summary,
+    source: source(s),
+  };
+});
+
 // --- Output ------------------------------------------------------------------
 const byName = <T extends { name: string }>(a: T[]) => {
   const seen = new Set<string>();
@@ -582,16 +668,19 @@ const byName = <T extends { name: string }>(a: T[]) => {
 const byKindAndName = (a: DbCompanion[]) => byName(a.map((c) => ({ ...c, name: `${c.kind}\u0000${c.name}` }))).map((c) => ({ ...c, name: c.name.split('\u0000')[1] }));
 
 // Companions and evolutions come only from pf-content; a system-only run leaves those files alone.
-const outputs: Record<string, unknown[]> = { spells: byName(spells), feats: byName(feats), items: byName(items), classes: byName(classOut) };
+const outputs: Record<string, unknown[]> = { spells: byName(spells), feats: byName(feats), items: byName(items), classes: byName(classOut), races: byName(races) };
 if (opts.archetypes) outputs.archetypes = archetypes.sort((a, b) => a.classId.localeCompare(b.classId) || a.name.localeCompare(b.name));
 if (opts.content) Object.assign(outputs, { companions: byKindAndName(companions), evolutions: byName(evolutions) });
 for (const [name, data] of Object.entries(outputs)) {
+  if (only && !only.has(name)) continue;
   const json = JSON.stringify(data);
   writeFileSync(join(out, `${name}.json`), json);
   console.log(`${name}: ${data.length} entries, ${(json.length / 1024).toFixed(0)} KiB`);
 }
 if (unknownSkills.size) console.warn(`unknown class skill codes (dropped): ${[...unknownSkills].sort().join(', ')}`);
 for (const [what, n] of Object.entries(fallbacks).sort()) console.log(`fallback: ${what}: ${n}`);
+
+if (only) process.exit(0);
 
 // The OGL requires shipping the license and the copyright notices with the
 // content. Each source ships the same license text followed by its own Section
