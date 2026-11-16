@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends { id: string }">
   import type { Snippet } from 'svelte';
   import { moveItem } from '../arrays';
+  import { sortable } from './sortable';
   import EditHint from './EditHint.svelte';
   import { useSection } from './sectionContext';
 
@@ -28,51 +29,16 @@
   }: Props = $props();
 
   const section = useSection();
-
-  let dragId = $state<string | null>(null);
-  let overId = $state<string | null>(null);
-
-  function drop(target: number) {
-    const from = items.findIndex((x) => x.id === dragId);
-    dragId = overId = null;
-    moveItem(items, from, target);
-  }
 </script>
 
-<div class={cls}>
+<!-- Cards drag by their ⠿ handle (pointer events, so touch works too). -->
+<div class={cls} use:sortable={{ onmove: (from, to) => moveItem(items, from, to) }}>
   {#each items as it, i (it.id)}
-    <div
-      role="listitem"
-      class={['group relative break-inside-avoid rounded-sm border border-ink/20 p-1.5', section.editing && 'min-h-[4.75rem] pr-7', dragId === it.id && 'opacity-40', overId === it.id && dragId !== it.id && 'border-accent']}
-      ondragover={(e) => {
-        if (dragId === null) return;
-        e.preventDefault();
-        overId = it.id;
-      }}
-      ondrop={(e) => {
-        e.preventDefault();
-        drop(i);
-      }}
-    >
+    <div role="listitem" data-sort-index={i} class={['group relative break-inside-avoid rounded-sm border border-ink/20 p-1.5', section.editing && 'min-h-[4.75rem] pr-7']}>
       {@render item(it, i)}
       {#if section.editing}
       <div class="absolute top-0.5 right-0.5 flex flex-col items-center print:hidden">
-        <span
-          role="button"
-          tabindex="-1"
-          aria-label="Drag to reorder"
-          title="Drag to reorder"
-          draggable="true"
-          class="icon-btn cursor-grab select-none"
-          ondragstart={(e) => {
-            dragId = it.id;
-            e.dataTransfer!.effectAllowed = 'move';
-            e.dataTransfer!.setData('text/plain', it.id);
-            const card = (e.currentTarget as HTMLElement).closest('[role=listitem]');
-            if (card) e.dataTransfer!.setDragImage(card, 0, 0);
-          }}
-          ondragend={() => (dragId = overId = null)}
-        >⠿</span>
+        <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder" aria-hidden="true">⠿</span>
         <button type="button" class="icon-btn text-accent" aria-label="Remove" onclick={() => items.splice(i, 1)}>✕</button>
         <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => moveItem(items, i, i - 1)}>↑</button>
         <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>

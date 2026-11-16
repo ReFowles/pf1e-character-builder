@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends { id: string }">
   import type { Snippet } from 'svelte';
   import { moveItem } from '../arrays';
+  import { sortable } from './sortable';
   import EditHint from './EditHint.svelte';
   import { useSection } from './sectionContext';
 
@@ -50,7 +51,8 @@
 </script>
 
 <div>
-  <table class={['dyn-table', cls, { cards }]}>
+  <!-- Rows drag by their ⠿ handle (pointer events, so touch works too). -->
+  <table class={['dyn-table', cls, { cards }]} use:sortable={{ onmove: (from, to) => moveItem(items, from, to) }}>
     <thead>
       <tr>
         {@render head()}
@@ -62,6 +64,7 @@
         <td class="row-actions print:hidden">
           <div class="flex">
             {#if reorder}
+              <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder" aria-hidden="true">⠿</span>
               <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => moveItem(items, i, i - 1)}>↑</button>
               <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>
             {/if}
@@ -75,7 +78,7 @@
       {#each items as item, i (item.id)}
         {#if cards && i}<tbody aria-hidden="true"><tr class="card-gap"><td colspan={cols + (section.editing ? 1 : 0)}></td></tr></tbody>{/if}
         {@const shows = !detailShows || detailShows(item)}
-        <tbody class="dyn-item">
+        <tbody class="dyn-item" data-sort-index={reorder ? i : undefined}>
           <tr class={{ 'has-detail': shows }}>
             {@render row(item, i)}
             {@render actions(item, i)}
@@ -92,7 +95,7 @@
     <tbody>
       {#if !detail}
         {#each items as item, i (item.id)}
-          <tr>
+          <tr data-sort-index={reorder ? i : undefined}>
             {@render row(item, i)}
             {@render actions(item, i)}
           </tr>

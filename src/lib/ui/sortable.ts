@@ -11,18 +11,22 @@ export interface SortableOptions {
 export function sortable(node: HTMLElement, options: SortableOptions) {
   let opts = options;
   let from = -1;
+  node.dataset.sortable = '';
 
+  // A row belongs to this list only if no nested sortable list sits between them.
+  const own = (row: HTMLElement | null | undefined) => !!row && row.parentElement?.closest('[data-sortable]') === node;
   const indexAt = (x: number, y: number) => {
-    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-sort-index]');
-    return el && node.contains(el) ? Number(el.dataset.sortIndex) : -1;
+    let el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-sort-index]');
+    while (el && !own(el)) el = el.parentElement?.closest<HTMLElement>('[data-sort-index]');
+    return el ? Number(el.dataset.sortIndex) : -1;
   };
 
   function down(e: PointerEvent) {
     const handle = (e.target as HTMLElement).closest('[data-sort-handle]');
     const row = handle?.closest<HTMLElement>('[data-sort-index]');
-    if (!handle || !row) return;
+    if (!handle || !own(row)) return;
     e.preventDefault();
-    from = Number(row.dataset.sortIndex);
+    from = Number(row!.dataset.sortIndex);
     node.setPointerCapture(e.pointerId);
     node.classList.add('sorting');
   }
