@@ -135,6 +135,13 @@ export interface OtherSpeed extends Identified {
   maneuverability: string;
 }
 
+/** A special sense: darkvision 60 ft, low-light vision (no range), scent. */
+export interface Sense extends Identified {
+  name: string;
+  /** Range in feet; 0 for senses that have none. */
+  range: number;
+}
+
 export interface Speeds {
   base: number;
   /** Override for speed in medium/heavy armor or load; 0 = calculate. */
@@ -566,8 +573,8 @@ export interface Character {
   hp: { damage: number; temp: number; nonlethal: number };
   conditions: string[];
   speeds: Speeds;
-  /** Special senses as text: "Darkvision 60 ft", "Low-light vision", "Scent". */
-  senses: string[];
+  /** Special senses, one box each beside the speeds. */
+  senses: Sense[];
   heroPoints: number;
   skills: SkillEntry[];
   /** Favorite skill ids in display order. */

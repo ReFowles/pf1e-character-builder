@@ -20,10 +20,14 @@ export function raceAbilities(r: DbRace, choice: Ability | null): Record<Ability
 /** Racial traits that are special senses (the data only gives darkvision a range). */
 const SENSE_TRAITS = /^(low-light vision|scent|blindsense|blindsight|tremorsense|lifesense)\b/i;
 
-/** Senses a race gives, as sheet text: "Darkvision 60 ft", "Low-Light Vision". */
-export function raceSenses(r: DbRace): string[] {
-  return [...(r.darkvision ? [`Darkvision ${r.darkvision} ft`] : []), ...r.traits.filter((t) => SENSE_TRAITS.test(t.name)).map((t) => t.name.replace(/\s*\(.*\)$/, ''))];
+/** Senses a race gives: darkvision with its range, and rangeless ones such as low-light vision or scent. */
+export function raceSenses(r: DbRace): { name: string; range: number }[] {
+  return [
+    ...(r.darkvision ? [{ name: 'Darkvision', range: r.darkvision }] : []),
+    ...r.traits.filter((t) => SENSE_TRAITS.test(t.name)).map((t) => ({ name: t.name.replace(/\s*\(.*\)$/, ''), range: 0 })),
+  ];
 }
+const sameSense = (a: { name: string }, b: { name: string }) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
 
 /** Copy a race onto the character. Racial bonus rows from the previous race (by its name) are replaced; `previous` lets its senses go too. */
 export function applyRace(c: Character, r: DbRace, choice: Ability | null = null, previous?: DbRace): void {
@@ -43,9 +47,13 @@ export function applyRace(c: Character, r: DbRace, choice: Ability | null = null
   const fromRace = (source: string) => [previousName, r.name.toLowerCase()].includes(source.trim().toLowerCase());
   c.bonuses = c.bonuses.filter((b) => !(b.type === 'racial' || b.type === 'dodge') || !fromRace(b.source));
   for (const b of r.bonuses) c.bonuses.push({ ...make.bonus(), key: b.key, value: b.value, type: b.type as BonusType, source: r.name });
-  const old = new Set((previous ? raceSenses(previous) : []).map((s) => s.toLowerCase()));
-  c.senses = c.senses.filter((s) => !old.has(s.toLowerCase()));
-  for (const s of raceSenses(r)) if (!c.senses.some((x) => x.toLowerCase() === s.toLowerCase())) c.senses.push(s);
+  const old = previous ? raceSenses(previous) : [];
+  c.senses = c.senses.filter((s) => !old.some((o) => sameSense(o, s)));
+  for (const s of raceSenses(r)) {
+    const have = c.senses.find((x) => sameSense(x, s));
+    if (have) have.range = Math.max(have.range, s.range);
+    else c.senses.push(make.sense(s.name, s.range));
+  }
   const known = new Set(c.info.languages.map((l) => l.toLowerCase()));
   for (const l of r.languages) if (!known.has(l.toLowerCase())) c.info.languages.push(l);
 }

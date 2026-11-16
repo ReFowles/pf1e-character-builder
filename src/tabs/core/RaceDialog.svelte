@@ -46,8 +46,8 @@
     const bonusText = r.bonuses.map((b) => `${fmt(b.value)} ${b.type} ${keyShort(b.key).replace(/^skill\./, '')}`).join(', ');
     const haveBonuses = r.bonuses.every((b) => c.bonuses.some((x) => x.key === b.key && x.value === b.value && x.type === b.type && x.source === r.name));
     if (bonusText && !haveBonuses) rows.push(['Racial bonuses', '', bonusText]);
-    const newSenses = raceSenses(r).filter((s) => !c.senses.some((x) => x.toLowerCase() === s.toLowerCase()));
-    if (newSenses.length) rows.push(['Senses', '', `+ ${newSenses.join(', ')}`]);
+    const newSenses = raceSenses(r).filter((s) => !c.senses.some((x) => x.name.toLowerCase() === s.name.toLowerCase() && x.range >= s.range));
+    if (newSenses.length) rows.push(['Senses', '', `+ ${newSenses.map((s) => (s.range ? `${s.name} ${s.range} ft` : s.name)).join(', ')}`]);
     const newLangs = r.languages.filter((l) => !c.info.languages.some((x) => x.toLowerCase() === l.toLowerCase()));
     if (newLangs.length) rows.push(['Languages', '', `+ ${newLangs.join(', ')}`]);
     // The ability row only counts as a change when it differs.

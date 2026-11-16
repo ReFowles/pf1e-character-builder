@@ -213,6 +213,16 @@ STEPS[12] = (d) => ({
   items: arr(d.items).map((it) => ({ ...it, magic: !!it.slot || arr(it.effects).length > 0 })),
 });
 
+STEPS[13] = (d) => ({
+  ...d,
+  // Senses went from text ("Darkvision 60 ft") to a name and a range.
+  senses: (Array.isArray(d.senses) ? d.senses : []).map((s: unknown) => {
+    if (typeof s !== 'string') return s;
+    const m = /^(.*?)[\s,:]*(\d+)\s*(?:ft\.?|feet)?$/i.exec(s.trim());
+    return { id: uid(), name: (m ? m[1] : s).trim(), range: m ? Number(m[2]) : 0 };
+  }),
+});
+
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
   let out = data;

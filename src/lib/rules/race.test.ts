@@ -52,13 +52,14 @@ describe('applyRace', () => {
 
   it('adds senses, and drops the previous race\'s when switching', () => {
     const c = newCharacter();
-    c.senses = ['Scent'];
+    const senses = () => c.senses.map((s) => [s.name, s.range]);
+    c.senses = [make.sense('Scent')];
     applyRace(c, race('Dwarf'));
-    expect(c.senses).toEqual(['Scent', 'Darkvision 60 ft']);
+    expect(senses()).toEqual([['Scent', 0], ['Darkvision', 60]]);
     applyRace(c, race('Elf'), null, race('Dwarf'));
-    expect(c.senses).toEqual(['Scent', 'Low-Light Vision']);
+    expect(senses()).toEqual([['Scent', 0], ['Low-Light Vision', 0]]);
     applyRace(c, race('Elf'), null, race('Elf'));
-    expect(c.senses).toEqual(['Scent', 'Low-Light Vision']);
+    expect(senses()).toEqual([['Scent', 0], ['Low-Light Vision', 0]]);
   });
 
   it('adds swim speeds and natural armor', () => {

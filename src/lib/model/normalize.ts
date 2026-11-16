@@ -34,6 +34,7 @@ const ITEM_FACTORIES: Record<string, () => unknown> = {
   'currency.locations': make.coinLocation,
   spellcasting: make.spellcasting,
   'speeds.other': () => make.otherSpeed(),
+  senses: () => make.sense(),
   'mythic.feats': () => make.mythicEntry(),
   'mythic.pathAbilities': () => make.mythicEntry(),
   'mythic.spells': () => make.mythicEntry(),

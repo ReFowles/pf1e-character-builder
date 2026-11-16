@@ -214,3 +214,10 @@ describe('migrate v10 -> v11', () => {
     expect(c.armor[0].price).toBe(100);
   });
 });
+
+describe('migrate v13 -> v14', () => {
+  it('turns sense text into a name and a range', () => {
+    const c = normalize({ schemaVersion: 13, senses: ['Darkvision 60 ft', 'Low-light vision', 'Blindsense 30 feet'] });
+    expect(c.senses.map((s) => [s.name, s.range])).toEqual([['Darkvision', 60], ['Low-light vision', 0], ['Blindsense', 30]]);
+  });
+});
