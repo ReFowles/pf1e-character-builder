@@ -2,6 +2,8 @@
 // scripts/import-data). Entries are copied into a character when picked;
 // characters never reference the database at runtime.
 
+import type { SpellLike } from '../rules/spellLikes';
+
 export interface DbSpell {
   name: string;
   school: string;
@@ -160,6 +162,8 @@ export interface DbRaceTrait {
   /** The heading it sits under: "Standard Racial Traits", "Defense Racial Traits"… */
   group: string;
   text: string;
+  /** Spell-like abilities the text grants, found at import (each a real spell). */
+  spells?: SpellLike[];
 }
 
 /** An alternate racial trait: taking it gives up the standard traits it replaces. */
@@ -169,6 +173,7 @@ export interface DbAltRaceTrait {
   /** Standard trait names (as in `DbRace.traits`) it replaces; unmatched ones keep the book's wording. */
   replaces: string[];
   source: string;
+  spells?: SpellLike[];
 }
 
 export interface DbRace {

@@ -3,7 +3,8 @@ import racesJson from '../../../public/data/races.json';
 import type { DbRace } from '../db/types';
 import { make, newCharacter } from '../model/defaults';
 import { derive } from './derive';
-import { PICK_ONE_RACES, applyRace, dropAlternate, isAppliedTrait, isSpecialAbilityTrait, raceSpecialAbility, raceTrait, replacedTraits, takeAlternate, takenAlternates, usesPerDay } from './race';
+import { parseSpellLikes } from './spellLikes';
+import { PICK_ONE_RACES, addRacialTrait, applyRace, dropAlternate, isAppliedTrait, isSpecialAbilityTrait, raceSpecialAbility, raceTrait, removeRacialTrait, replacedTraits, takeAlternate, takenAlternates, usesPerDay } from './race';
 
 const races = racesJson as unknown as DbRace[];
 const race = (name: string) => races.find((r) => r.name === name)!;
@@ -108,7 +109,7 @@ describe('alternate racial traits', () => {
     expect(takeAlternate(c, elf, a)).toEqual(['Low-Light Vision']);
     expect(c.traits.filter((t) => t.kind === 'racial').map((t) => t.name)).toEqual(['Behind the Veil']);
     expect(takenAlternates(c, elf)).toEqual([a]);
-    dropAlternate(c, a);
+    dropAlternate(c, 'Elf', a);
     expect(takenAlternates(c, elf)).toEqual([]);
   });
 
@@ -126,5 +127,65 @@ describe('alternate racial traits', () => {
     const dwarf = race('Dwarf');
     applyRace(c, dwarf, null, elf, new Set(['Darkvision']));
     expect(c.senses).toEqual([]);
+  });
+});
+
+describe('spell-like racial traits', () => {
+  const trait = (r: string, name: string) => race(r).traits.find((t) => t.name === name)!;
+  const spells = (c: ReturnType<typeof newCharacter>) => c.specialAbilities.map((x) => [x.name, x.uses.map((u) => u.max)]);
+
+  it('lists each spell, with how often it can be cast', () => {
+    const drow = trait('Drow', 'Spell-Like Abilities (Su)');
+    expect(drow.spells!.map((s) => [s.name, s.mode, s.perDay])).toEqual([['Dancing Lights', 'day', 1], ['Darkness', 'day', 1], ['Faerie Fire', 'day', 1]]);
+    const noble = trait('Drow Noble', 'Spell-Like Abilities (Su)').spells!;
+    expect(noble.filter((s) => s.mode === 'at will')).toHaveLength(5);
+    expect(noble.find((s) => s.name === 'Detect Magic')?.mode).toBe('constant');
+    expect(trait('Dhampir', 'Spell-Like Abilities (Su)').spells).toEqual([{ name: 'Detect Undead', mode: 'day', perDay: 3 }]);
+  });
+
+  it('drops text that only looks like a spell list', () => {
+    const known = (n: string) => (['daylight', 'darkness'].includes(n.toLowerCase()) ? n : undefined);
+    expect(parseSpellLikes({ name: 'Tail', text: 'An imp can use her tail once per day as a spell-like ability.' }, known)).toEqual([]);
+    expect(parseSpellLikes({ name: 'Magic', text: 'Aasimars can use Daylight once per day as a spell-like ability.' }, known)).toEqual([{ name: 'Daylight', mode: 'day', perDay: 1 }]);
+  });
+
+  it('puts the trait in Traits and each spell in Special Abilities', () => {
+    const c = newCharacter();
+    addRacialTrait(c, 'Drow', trait('Drow', 'Spell-Like Abilities (Su)'));
+    expect(c.traits.filter((t) => t.kind === 'racial').map((t) => t.name)).toEqual(['Spell-Like Abilities (Su)']);
+    expect(spells(c)).toEqual([['Dancing Lights', [1]], ['Darkness', [1]], ['Faerie Fire', [1]]]);
+    expect(c.specialAbilities.every((x) => x.source === 'Drow')).toBe(true);
+    // Adding again changes nothing.
+    addRacialTrait(c, 'Drow', trait('Drow', 'Spell-Like Abilities (Su)'));
+    expect(c.specialAbilities).toHaveLength(3);
+    removeRacialTrait(c, 'Drow', trait('Drow', 'Spell-Like Abilities (Su)'));
+    expect(c.specialAbilities).toEqual([]);
+    expect(c.traits.some((t) => t.kind === 'racial')).toBe(false);
+  });
+
+  it('gives at-will and constant spells no use counters', () => {
+    const c = newCharacter();
+    addRacialTrait(c, 'Drow Noble', trait('Drow Noble', 'Spell-Like Abilities (Su)'));
+    expect(c.specialAbilities.find((x) => x.name === 'Levitate')!.uses).toEqual([]);
+    expect(c.specialAbilities.find((x) => x.name === 'Suggestion')!.uses.map((u) => u.max)).toEqual([1]);
+  });
+
+  it('keeps one Special Ability for a limited-use power that is not a spell, and a trait entry too', () => {
+    const c = newCharacter();
+    const surge = trait('Android', 'Nanite Surge');
+    addRacialTrait(c, 'Android', surge);
+    expect(c.traits.filter((t) => t.kind === 'racial').map((t) => t.name)).toEqual(['Nanite Surge']);
+    expect(spells(c)).toEqual([['Nanite Surge', [1]]]);
+  });
+
+  it('removes a replaced trait\'s spells when an alternate takes its place', () => {
+    const c = newCharacter();
+    const gnome = race('Gnome');
+    addRacialTrait(c, 'Gnome', gnome.traits.find((t) => t.name === 'Gnome Magic')!);
+    expect(c.specialAbilities.length).toBeGreaterThan(0);
+    const alt = gnome.alternates!.find((a) => a.replaces.includes('Gnome Magic') && !a.spells && !usesPerDay(a.text))!;
+    takeAlternate(c, gnome, alt);
+    expect(c.specialAbilities).toEqual([]);
+    expect(c.traits.filter((t) => t.kind === 'racial').map((t) => t.name)).toEqual([alt.name]);
   });
 });

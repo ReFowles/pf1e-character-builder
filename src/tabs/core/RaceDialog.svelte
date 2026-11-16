@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DbAltRaceTrait, DbRaceTrait } from '../../lib/db/types';
   import { ABILITIES, ABILITY_NAMES, type Ability } from '../../lib/model/types';
-  import { applyRace, dropAlternate, isAppliedTrait, isSpecialAbilityTrait, raceAbilities, raceBonuses, raceSenses, raceSpecialAbility, raceTrait, replacedTraits, takeAlternate, takenAlternates } from '../../lib/rules/race';
+  import { addRacialTrait, applyRace, dropAlternate, isAppliedTrait, raceAbilities, raceBonuses, raceSenses, removeRacialTrait, replacedTraits, takeAlternate, takenAlternates, traitSpecialAbilities } from '../../lib/rules/race';
   import { keyShort } from '../../lib/rules/keys';
   import { untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -74,11 +74,10 @@
 
   // --- Traits ---------------------------------------------------------------
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const inTraits = (t: DbRaceTrait) => c.traits.some((x) => x.kind === 'racial' && same(x.name, t.name));
-  const inSpecial = (t: DbRaceTrait) => c.specialAbilities.some((x) => same(x.name, t.name));
-  const onSheet = (t: DbRaceTrait) => inTraits(t) || inSpecial(t);
-  const addTrait = (t: DbRaceTrait) => !inTraits(t) && c.traits.push(raceTrait(t));
-  const addSpecial = (t: DbRaceTrait) => r && !inSpecial(t) && c.specialAbilities.push(raceSpecialAbility(t, r.name));
+  // Racial traits always go in Traits; their spells and limited-use powers also get Special Abilities.
+  const onSheet = (t: DbRaceTrait) => c.traits.some((x) => x.kind === 'racial' && same(x.name, t.name));
+  /** What a trait adds to Special Abilities, for the card hint. */
+  const specialsOf = (t: { name: string; text: string; spells?: DbRaceTrait['spells'] }) => (r ? traitSpecialAbilities(t, r.name) : []);
 
   const STANDARD = 'Standard Racial Traits';
   const groups = $derived.by(() => {
@@ -136,12 +135,10 @@
   const changeLabel = $derived(removing ? `Update the sheet (+${adding}, −${removing})` : `Add ${adding} trait${adding === 1 ? '' : 's'} to the sheet`);
   function confirmTraits() {
     if (!r) return;
-    for (const a of dropAlts) dropAlternate(c, a);
+    for (const a of dropAlts) dropAlternate(c, r.name, a);
     for (const a of addAlts) takeAlternate(c, r, a);
-    const gone = (name: string) => dropStandard.some((t) => same(t.name, name));
-    c.traits = c.traits.filter((t) => !(t.kind === 'racial' && gone(t.name)));
-    c.specialAbilities = c.specialAbilities.filter((x) => !gone(x.name));
-    for (const t of addStandard) (isSpecialAbilityTrait(t) ? addSpecial : addTrait)(t);
+    for (const t of dropStandard) removeRacialTrait(c, r.name, t);
+    for (const t of addStandard) addRacialTrait(c, r.name, t);
     app.notify(`Racial traits: ${[adding && `added ${adding}`, removing && `removed ${removing}`].filter(Boolean).join(', ')}`);
   }
   let altFilter = $state('');
@@ -160,7 +157,7 @@
 </script>
 
 <!-- A selectable trait: click to pick it for the sheet. `note` is a status on the right; `replaces` a line after the name. -->
-{#snippet card(name: string, text: string, source: string, on: boolean, toggle: () => void, onSheet: boolean, note: string, replaces: string)}
+{#snippet card(name: string, text: string, source: string, on: boolean, toggle: () => void, onSheet: boolean, note: string, replaces: string, adds: string[] = [])}
   <button
     type="button"
     aria-pressed={on}
@@ -177,6 +174,7 @@
       {#if onSheet}<span class="text-xs opacity-70">On the sheet</span>{/if}
     </span>
     <span class={['block text-xs whitespace-pre-line', on ? 'opacity-80' : 'opacity-60']}>{text}</span>
+    {#if adds.length}<span class="block text-xs opacity-70">Also adds to Special Abilities: {adds.join(', ')}</span>{/if}
     {#if source}<span class="block text-[0.65rem] opacity-50">{source}</span>{/if}
   </button>
 {/snippet}
@@ -255,7 +253,7 @@
                 </div>
               {:else}
                 {@const by = replacedBy(t.name)}
-                {@render card(t.name, t.text, '', picked.has(t.name), () => toggleStandard(t), onSheet(t), by.length ? `Replaced by ${by.map((a) => a.name).join(', ')}` : '', '')}
+                {@render card(t.name, t.text, '', picked.has(t.name), () => toggleStandard(t), onSheet(t), by.length ? `Replaced by ${by.map((a) => a.name).join(', ')}` : '', '', specialsOf(t).map((x) => x.name))}
               {/if}
             {/each}
           </div>
@@ -275,7 +273,7 @@
         <div class="flex flex-col gap-1">
           {#each shownAlts as a (a.name)}
             {@const clash = picked.has(a.name) ? [] : clashes(a)}
-            {@render card(a.name, a.text, a.source, picked.has(a.name), () => toggleAlternate(a), isTaken(a), clash.length ? `Instead of ${clash.map((x) => x.name).join(', ')}` : '', `Replaces ${a.replaces.join(', ')}`)}
+            {@render card(a.name, a.text, a.source, picked.has(a.name), () => toggleAlternate(a), isTaken(a), clash.length ? `Instead of ${clash.map((x) => x.name).join(', ')}` : '', `Replaces ${a.replaces.join(', ')}`, specialsOf(a).map((x) => x.name))}
           {:else}
             <p class="text-sm italic opacity-60">No alternate traits match.</p>
           {/each}
@@ -286,7 +284,7 @@
 
   {#snippet footer()}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p class="min-w-48 flex-1 text-xs opacity-60">Applying copies the race onto the sheet. Limited-use traits go to Special Abilities, the rest to Traits. Bonuses that only apply sometimes stay in the trait text, as does everything an alternate grants.</p>
+      <p class="min-w-48 flex-1 text-xs opacity-60">Applying copies the race onto the sheet. Every trait goes in Traits; spell-like abilities and limited-use powers also get their own Special Abilities. Bonuses that only apply sometimes stay in the trait text, as does everything an alternate grants.</p>
       {#if r}
         <button type="button" class="btn-primary" disabled={!adding && !removing} onclick={confirmTraits}>{changeLabel}</button>
       {/if}

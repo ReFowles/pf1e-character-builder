@@ -719,6 +719,23 @@ await toggleEdit('classes');
   check('traits spans both columns under a collapsed portrait', await traitsWide());
   await p.locator('[data-section=portrait] .section-head > button').first().click();
 
+  console.log('— spell-like racial traits');
+  // Drow: the trait goes in Traits, and each of its spells becomes its own Special Ability with one use per day.
+  await p.goto(`${args.url}/#core`);
+  await race.fill('Drow');
+  await p.getByRole('option', { name: 'Drow', exact: true }).first().click();
+  const drow = p.getByRole('dialog', { name: 'Drow', exact: true });
+  await drow.waitFor();
+  check('a card says which Special Abilities it adds', (await drow.getByText('Also adds to Special Abilities: Dancing Lights, Darkness, Faerie Fire').count()) >= 1);
+  await drow.getByRole('button', { name: /^Add \d+ traits? to the sheet$/ }).click();
+  await drow.getByRole('button', { name: 'Close', exact: true }).click();
+  const specialValues = await p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('each spell is its own Special Ability', ['Dancing Lights', 'Darkness', 'Faerie Fire'].every((n) => specialValues.includes(n)), specialValues.filter((v) => v.length > 3).join(', '));
+  check('there is no combined spell-like Special Ability', !specialValues.some((v) => /^Spell-Like Abilit/i.test(v)));
+  await p.goto(`${args.url}/#character`);
+  const drowTraits = await p.locator('[data-section=traits] input[aria-label="Trait name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('the spell-like trait is in Traits too', drowTraits.includes('Spell-Like Abilities (Su)'), drowTraits.join(', '));
+
   console.log('— pick-one race callout');
   await p.goto(`${args.url}/#core`);
   await race.fill('Human');

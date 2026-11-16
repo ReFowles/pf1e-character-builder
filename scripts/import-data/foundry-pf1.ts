@@ -16,6 +16,7 @@ import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 import type { DbAltRaceTrait, DbArchetype, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
 import { ABILITIES, SAVES } from '../../src/lib/model/types.ts';
+import { parseSpellLikes } from '../../src/lib/rules/spellLikes.ts';
 import { slug } from '../../src/lib/slug.ts';
 import { archetypeFeatureName, baseName, boldParagraphs, extractTables, featureKey, featureLevels, prestigeTable, replacements, specialKey } from './progression.ts';
 
@@ -645,6 +646,14 @@ for (const d of opts.content ? load('pf-racial-traits', opts.content) : []) {
     alternatesByRace.set(race, list);
   }
 }
+/** Real spell names, so only genuine spells in racial trait text become spell-like abilities. */
+const spellNameSet = new Map(spells.map((sp) => [sp.name.toLowerCase(), sp.name]));
+const knownSpell = (name: string) => spellNameSet.get(name.toLowerCase());
+function withSpells<T extends { name: string; text: string; spells?: unknown }>(t: T): T {
+  if (!spellNameSet.size) return t;
+  const found = parseSpellLikes(t, knownSpell);
+  return found.length ? { ...t, spells: found } : t;
+}
 const races: DbRace[] = load('races').map((d) => {
   const s = d.system;
   const changes = Object.values(s.changes ?? {}) as { target: string; formula: string; type?: string; operator?: string }[];
@@ -666,7 +675,7 @@ const races: DbRace[] = load('races').map((d) => {
     }
   }
   const html = String(s.description?.value ?? '');
-  const traits = raceTraits(html);
+  const traits = raceTraits(html).map(withSpells);
   if (!traits.length) fallback('race without a trait list');
   for (const b of bonuses) {
     const words = bonusWords(b.key);
@@ -686,7 +695,7 @@ const races: DbRace[] = load('races').map((d) => {
   };
   const alternates = (alternatesByRace.get(d.name) ?? [])
     .filter((a) => !byKey.has(traitKey(a.name)))
-    .map((a) => ({ ...a, replaces: [...new Set(a.replaces.map(standard))] }))
+    .map((a) => withSpells({ ...a, replaces: [...new Set(a.replaces.map(standard))] }))
     .sort((a, b) => a.name.localeCompare(b.name));
   for (const a of alternates) for (const x of a.replaces) if (!traits.some((t) => t.name === x)) fallback('alternate racial trait replaces an unknown trait');
   // Descriptions open with age and height tables, so the summary is the flavour sentence of the ability score trait.

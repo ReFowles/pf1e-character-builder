@@ -3,6 +3,7 @@
 // at a time (or all at once) from the race dialog. Characters keep copies only;
 // they never reference the database.
 import type { DbAltRaceTrait, DbRace, DbRaceTrait } from '../db/types';
+import { usesPerDay, type SpellLike } from './spellLikes';
 import { make } from '../model/defaults';
 import { ABILITIES, type Ability, type BonusType, type Character, type SpecialAbility, type Trait, type UseCounter } from '../model/types';
 
@@ -43,23 +44,24 @@ export const takenAlternates = (c: Character, r: DbRace): DbAltRaceTrait[] =>
 /** Standard trait names given up for the `taken` alternates. */
 export const replacedTraits = (taken: DbAltRaceTrait[]): Set<string> => new Set(taken.flatMap((a) => a.replaces));
 
-/** Put an alternate on the sheet (Traits, or Special Abilities when it has uses) and take off the standard traits it replaces. Returns the names removed. */
+/** Put an alternate on the sheet (in Traits, with its spells in Special Abilities) and take off the standard traits it replaces. Returns the names removed. */
 export function takeAlternate(c: Character, r: DbRace, a: DbAltRaceTrait): string[] {
-  const t: DbRaceTrait = { name: a.name, group: 'Alternate Racial Traits', text: a.text };
-  if (isSpecialAbilityTrait(t)) c.specialAbilities.push(raceSpecialAbility(t, r.name));
-  else c.traits.push(raceTrait(t));
-  const gone = (name: string) => a.replaces.some((x) => sameName(x, name));
-  const removed = [...c.traits.filter((t) => t.kind === 'racial' && gone(t.name)), ...c.specialAbilities.filter((x) => gone(x.name))].map((x) => x.name);
-  c.traits = c.traits.filter((t) => !(t.kind === 'racial' && gone(t.name)));
-  c.specialAbilities = c.specialAbilities.filter((x) => !gone(x.name));
+  addRacialTrait(c, r.name, { name: a.name, group: 'Alternate Racial Traits', text: a.text, spells: a.spells });
+  const removed: string[] = [];
+  for (const name of a.replaces) {
+    // Listed standard traits come off with the spells they added; names the data doesn't list (or typed by hand) go by name.
+    const t = r.traits.find((x) => sameName(x.name, name)) ?? { name, text: '' };
+    if (onSheet(c, t) || c.specialAbilities.some((x) => sameName(x.name, t.name))) removed.push(t.name);
+    removeRacialTrait(c, r.name, t);
+  }
   return removed;
 }
 
 /** Take an alternate back off the sheet. */
-export function dropAlternate(c: Character, a: DbAltRaceTrait): void {
-  c.traits = c.traits.filter((t) => !(t.kind === 'racial' && sameName(t.name, a.name)));
-  c.specialAbilities = c.specialAbilities.filter((x) => !sameName(x.name, a.name));
+export function dropAlternate(c: Character, race: string, a: DbAltRaceTrait): void {
+  removeRacialTrait(c, race, a);
 }
+
 const sameSense = (a: { name: string }, b: { name: string }) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
 
 /**
@@ -97,22 +99,49 @@ export function applyRace(c: Character, r: DbRace, choice: Ability | null = null
 /** Standard traits the race dialog applies directly (ability modifiers, size, speed, languages, type). */
 export const isAppliedTrait = (t: DbRaceTrait) => /^(ability scores? modifiers?|type|size|base speed|languages)\b/i.test(t.name);
 
-const TIMES: Record<string, number> = { once: 1, twice: 2, thrice: 3 };
+export { usesPerDay };
 
-/** Uses per day a trait mentions ("once per day", "3/day"), or 0. */
-export function usesPerDay(text: string): number {
-  const m = /\b(once|twice|thrice|\d+)\s*(?:times\s*)?(?:\/|per\s+)day\b/i.exec(text);
-  if (!m) return 0;
-  return TIMES[m[1].toLowerCase()] ?? Number(m[1]);
-}
+/** The individual spells a racial trait grants (found when the data was imported). */
+export const spellLikes = (t: { spells?: SpellLike[] }): SpellLike[] => t.spells ?? [];
 
-/** Traits with limited uses (spell-like abilities, 1/day powers) belong in Special Abilities. */
+/** Traits with limited uses (spell-like abilities, 1/day powers) also get Special Abilities. */
 export const isSpecialAbilityTrait = (t: DbRaceTrait) => usesPerDay(t.text) > 0 || /\bspell-like\b/i.test(t.name);
 
 export const raceTrait = (t: DbRaceTrait): Trait => ({ ...make.trait('racial'), name: t.name, description: t.text });
 
-export function raceSpecialAbility(t: DbRaceTrait, race: string): SpecialAbility {
+export function raceSpecialAbility(t: { name: string; text: string }, race: string): SpecialAbility {
   const n = usesPerDay(t.text);
   const uses: UseCounter[] = n ? [{ ...make.useCounter(), max: n, per: 'day' }] : [];
   return { ...make.specialAbility(), name: t.name, source: race, notes: t.text, uses };
+}
+
+/** One Special Ability per spell a trait grants. */
+export function spellSpecialAbility(spell: SpellLike, trait: string, race: string): SpecialAbility {
+  const uses: UseCounter[] = spell.perDay ? [{ ...make.useCounter(), max: spell.perDay, per: 'day' }] : [];
+  const how = spell.mode === 'day' ? 'Spell-like ability' : `Spell-like ability, ${spell.mode}`;
+  return { ...make.specialAbility(), name: spell.name, source: race, notes: `${how} from ${trait}.`, uses };
+}
+
+/** The Special Abilities a trait adds: one per spell, else a single one for other limited-use powers. */
+export function traitSpecialAbilities(t: { name: string; text: string; spells?: SpellLike[] }, race: string): SpecialAbility[] {
+  const spells = spellLikes(t);
+  if (spells.length) return spells.map((sp) => spellSpecialAbility(sp, t.name, race));
+  return isSpecialAbilityTrait({ ...t, group: '' }) ? [raceSpecialAbility(t, race)] : [];
+}
+
+const onSheet = (c: Character, t: { name: string }) => c.traits.some((x) => x.kind === 'racial' && sameName(x.name, t.name));
+
+/** Put a racial trait on the sheet (always in Traits), with any spells or limited-use powers it grants in Special Abilities. */
+export function addRacialTrait(c: Character, race: string, t: DbRaceTrait): void {
+  if (!onSheet(c, t)) c.traits.push(raceTrait(t));
+  for (const sa of traitSpecialAbilities(t, race)) if (!c.specialAbilities.some((x) => sameName(x.name, sa.name))) c.specialAbilities.push(sa);
+}
+
+/** Take a racial trait off the sheet, along with the Special Abilities it added. */
+export function removeRacialTrait(c: Character, race: string, t: { name: string; text: string; spells?: SpellLike[] }): void {
+  const names = traitSpecialAbilities(t, race).map((x) => x.name);
+  // Older sheets kept limited-use traits only in Special Abilities, under the trait's own name.
+  names.push(t.name);
+  c.traits = c.traits.filter((x) => !(x.kind === 'racial' && sameName(x.name, t.name)));
+  c.specialAbilities = c.specialAbilities.filter((x) => !(names.some((n) => sameName(n, x.name)) && sameName(x.source, race)));
 }
