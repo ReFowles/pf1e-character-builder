@@ -76,12 +76,14 @@
   <EditMode>{#snippet children(editing)}
   <DynamicTable
     bind:items={c.armor}
-    cols={editing ? 13 : 10}
+    cols={editing ? 14 : 10}
     onadd={() => c.armor.push(make.armor(c.armor.some((a) => a.kind === 'armor') ? 'shield' : 'armor'))}
     addLabel="Armor / shield"
     empty="No armor or shield."
     detailPrints={(a) => !!a.notes.trim()}
     detailShows={(a) => editing || !!a.notes.trim()}
+    hidden={(a) => a.hidden}
+    toggleHidden={(a) => (a.hidden = !a.hidden)}
     cards
   >
     {#snippet head()}
@@ -95,6 +97,7 @@
       <th class="text-center">ASF%</th>
       <th>Category</th>
       <th class="text-center" title="Not proficient: armor check penalty also applies to attack rolls">NP</th>
+      {#if editing}<th class="text-center" title="Quantity">Qty</th>{/if}
       <th class="text-center">Wt</th>
       {#if editing}<th class="text-center">gp</th>{/if}
     {/snippet}
@@ -117,6 +120,7 @@
         <div class="flex items-center gap-1">
           {#if !editing && a.enhancement}<span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(a.enhancement)}</span>{:else if !editing && a.masterwork}<span class="text-xs font-semibold" title="Masterwork: armor check penalty 1 lower">Mwk</span>{/if}
           <input class="w-full" bind:value={a.name} aria-label="Name" />
+          {#if !editing && a.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{a.quantity}</span>{/if}
         </div>
       </td>
       <td data-label="Kind">
@@ -139,6 +143,7 @@
       <td data-label="ASF%" class="cell-fit w-11"><NumInput bind:value={a.spellFailure} aria-label="Arcane spell failure" /></td>
       <td data-label="Category" class="w-24"><input class="w-full" list="armor-categories" bind:value={a.category} aria-label="Category" /></td>
       <td data-label="NP" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.nonProficient} aria-label="Not proficient" title="Not proficient: armor check penalty also applies to attack rolls" /></td>
+      {#if editing}<td data-label="Qty" class="cell-fit w-10"><NumInput bind:value={a.quantity} aria-label="Quantity" title="How many you carry; weight and value count each" /></td>{/if}
       <td data-label="Wt" class="cell-fit w-12"><NumInput bind:value={a.weight} aria-label="Weight" /></td>
       {#if editing}<td data-label="gp" class="cell-fit w-14"><NumInput bind:value={() => d.armor[a.id]?.value ?? a.price, (v) => (a.price = plainPrice(v, a, 'armor'))} aria-label="Value in gp" title="Includes masterwork (+150) and enhancement (bonus² × 1,000)" /></td>{/if}
     {/snippet}

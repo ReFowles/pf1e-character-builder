@@ -111,6 +111,18 @@ check('armor gp shown in edit', (await gpHead.count()) === 1);
 await toggleEdit('defense');
 check('skill grips hidden outside edit', (await page.locator('[data-section=skills] [data-sort-handle]').count()) === 0);
 
+console.log('— hide armor outside edit mode');
+const acUnhidden = (await page.locator('.stat', { has: page.locator('.field-label', { hasText: /^AC/ }) }).first().locator('.stat-value').innerText()).trim();
+await toggleEdit('defense');
+await page.locator('[data-section=defense]').getByRole('button', { name: 'Hide outside edit mode' }).first().click();
+await toggleEdit('defense');
+check('hidden armor leaves the sheet', (await page.locator('[data-section=defense] input[aria-label="Name"]').count()) === 1);
+await expectStat('AC', acUnhidden);
+await toggleEdit('defense');
+await page.locator('[data-section=defense]').getByRole('button', { name: 'Show outside edit mode' }).click();
+await toggleEdit('defense');
+check('shown again', (await page.locator('[data-section=defense] input[aria-label="Name"]').count()) === 2);
+
 console.log('— gear weight → load');
 await page.goto(`${args.url}/#character`);
 await toggleEdit('equipment');

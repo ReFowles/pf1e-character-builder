@@ -88,7 +88,7 @@
         { label: 'Melee', total: d.attack.melee },
         { label: 'Ranged', total: d.attack.ranged },
         { label: 'CMB', total: d.cmb },
-        ...c.weapons.filter((w) => d.weapons[w.id]).map((w) => ({ label: `${w.name || 'Weapon'} attack`, total: d.weapons[w.id].attackBreakdown })),
+        ...c.weapons.filter((w) => d.weapons[w.id] && !w.hidden).map((w) => ({ label: `${w.name || 'Weapon'} attack`, total: d.weapons[w.id].attackBreakdown })),
       ]}
     />
     <p>Ranged weapons track ammunition: one row per kind (arrows, cold iron arrows…) with − to use one. Dashed chips are extra dice from active macros.</p>
@@ -109,7 +109,7 @@
       <span class="field-label flex gap-1">{#if i === 0 && editing}<span class="w-11 shrink-0 text-center">Enh</span>{/if}<span>{l}</span></span>
     {/each}
   </div>
-  <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet.">
+  <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)}>
     {#snippet item(w)}
       {@const wd = d.weapons[w.id]}
       <div class="weapon-grid">
@@ -131,6 +131,7 @@
                 <span class="text-xs font-semibold" title="Masterwork: +1 to attack rolls">Mwk</span>
               {/if}
               <input class="w-full min-w-0 font-semibold" bind:value={w.name} aria-label="Weapon name" />
+              {#if w.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{w.quantity}</span>{/if}
             </div>
           </Field>
         {/if}
@@ -229,7 +230,7 @@
         </div>
       {/if}
       {#if editing}
-        <div class="mt-1 grid grid-cols-3 items-end gap-2 border-t border-ink/10 pt-1 sm:grid-cols-10 print:hidden">
+        <div class="mt-1 grid grid-cols-3 items-end gap-2 border-t border-ink/10 pt-1 sm:grid-cols-11 print:hidden">
           <Field label="Kind">
             <Select bind:value={w.kind} options={opts(['melee', 'ranged'] as const)} />
           </Field>
@@ -262,8 +263,9 @@
             />
           </Field>
           <Field label="Dmg misc"><NumInput bind:value={w.damageMisc} signed /></Field>
-          <Field label="Weight"><NumInput bind:value={w.weight} /></Field>
-          <Field label="Value (gp)">
+          <Field label="Qty"><NumInput bind:value={w.quantity} aria-label="Quantity" title="How many you carry; weight and value count each" /></Field>
+          <Field label="Wt ea."><NumInput bind:value={w.weight} aria-label="Weight of one" /></Field>
+          <Field label="gp ea.">
             <!-- Shows the full value (masterwork and enhancement included); typing sets the plain price underneath. -->
             <NumInput bind:value={() => wd?.value ?? w.price, (v) => (w.price = plainPrice(v, w, 'weapon'))} aria-label="Value in gp" title="Includes masterwork (+300) and enhancement (bonus² × 2,000)" />
           </Field>

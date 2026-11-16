@@ -420,8 +420,8 @@ export function derive(c: Character): Derived {
   // --- Encumbrance --------------------------------------------------------
   const carried = carriedItems(c.items);
   const weight: GearTotals = {
-    weapons: c.weapons.reduce((s, w) => s + w.weight, 0),
-    armor: c.armor.reduce((s, a) => s + a.weight, 0),
+    weapons: c.weapons.reduce((s, w) => s + w.weight * w.quantity, 0),
+    armor: c.armor.reduce((s, a) => s + a.weight * a.quantity, 0),
     items: carried.reduce((s, i) => s + i.weight * i.quantity, 0),
     coins: coinWeight(c),
     total: 0,
@@ -430,8 +430,8 @@ export function derive(c: Character): Derived {
     weight.weapons + weight.armor + weight.items + weight.coins,
   );
   const wealth: GearTotals = {
-    weapons: c.weapons.reduce((s, w) => s + gearValue(w, 'weapon'), 0),
-    armor: c.armor.reduce((s, a) => s + gearValue(a, 'armor'), 0),
+    weapons: c.weapons.reduce((s, w) => s + gearValue(w, 'weapon') * w.quantity, 0),
+    armor: c.armor.reduce((s, a) => s + gearValue(a, 'armor') * a.quantity, 0),
     items: c.items.reduce((s, i) => s + i.price * i.quantity, 0),
     coins: coinsToGp(c.currency.carried) + c.currency.locations.reduce((s, l) => s + coinsToGp(l.coins), 0),
     total: 0,

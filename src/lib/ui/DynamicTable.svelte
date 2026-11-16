@@ -3,6 +3,7 @@
   import { moveItem } from '../arrays';
   import { sortable } from './sortable';
   import EditHint from './EditHint.svelte';
+  import EyeIcon from './EyeIcon.svelte';
   import { useSection } from './sectionContext';
 
   interface Props {
@@ -28,6 +29,10 @@
     addLabel?: string;
     empty?: string;
     class?: string;
+    /** Items left out outside edit mode (and so off the printed sheet); dimmed in edit mode. */
+    hidden?: (item: T) => boolean;
+    /** Adds an eye button to each row's edit-mode actions. */
+    toggleHidden?: (item: T) => void;
   }
   let {
     items = $bindable(),
@@ -45,7 +50,10 @@
     addLabel = 'Add',
     empty = 'Nothing yet.',
     class: cls = '',
+    hidden,
+    toggleHidden,
   }: Props = $props();
+  const off = (item: T) => hidden?.(item) ?? false;
 
   const section = useSection();
 </script>
@@ -65,6 +73,11 @@
           <div class="flex">
             {#if reorder}
               <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder" aria-hidden="true">⠿</span>
+            {/if}
+            {#if toggleHidden}
+              <button type="button" class="icon-btn" aria-pressed={off(item)} aria-label={off(item) ? 'Show outside edit mode' : 'Hide outside edit mode'} title={off(item) ? 'Hidden outside edit mode and in print; click to show' : 'Hide outside edit mode and in print'} onclick={() => toggleHidden(item)}><EyeIcon off={off(item)} /></button>
+            {/if}
+            {#if reorder}
               <button type="button" class="icon-btn" aria-label="Move up" disabled={i === 0} onclick={() => moveItem(items, i, i - 1)}>↑</button>
               <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>
             {/if}
@@ -76,9 +89,10 @@
     {#if detail}
       <!-- One tbody per item keeps a row and its detail line together across page breaks. -->
       {#each items as item, i (item.id)}
-        {#if cards && i}<tbody aria-hidden="true"><tr class="card-gap"><td colspan={cols + (section.editing ? 1 : 0)}></td></tr></tbody>{/if}
+        {#if cards && (section.editing || !off(item)) && items.slice(0, i).some((x) => section.editing || !off(x))}<tbody aria-hidden="true"><tr class="card-gap"><td colspan={cols + (section.editing ? 1 : 0)}></td></tr></tbody>{/if}
         {@const shows = !detailShows || detailShows(item)}
-        <tbody class="dyn-item" data-sort-index={reorder ? i : undefined}>
+        {#if section.editing || !off(item)}
+        <tbody class={['dyn-item', { 'item-hidden': off(item) }]} data-sort-index={reorder ? i : undefined}>
           <tr class={{ 'has-detail': shows }}>
             {@render row(item, i)}
             {@render actions(item, i)}
@@ -90,15 +104,18 @@
             </tr>
           {/if}
         </tbody>
+        {/if}
       {/each}
     {/if}
     <tbody>
       {#if !detail}
         {#each items as item, i (item.id)}
-          <tr data-sort-index={reorder ? i : undefined}>
+          {#if section.editing || !off(item)}
+          <tr class={{ 'item-hidden': off(item) }} data-sort-index={reorder ? i : undefined}>
             {@render row(item, i)}
             {@render actions(item, i)}
           </tr>
+          {/if}
         {/each}
       {/if}
       {#if !items.length}

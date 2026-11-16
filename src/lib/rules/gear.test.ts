@@ -54,3 +54,16 @@ describe('gear', () => {
     expect(d.armor[c.armor[0].id]).toEqual({ checkPenalty: -3, value: 350 });
   });
 });
+
+describe('quantity', () => {
+  it('counts each carried weapon and armor piece in weight and value', () => {
+    const c = newCharacter();
+    c.weapons = [{ ...make.weapon(), weight: 1, price: 2, quantity: 3 }];
+    c.armor = [{ ...make.armor('shield'), weight: 5, price: 3, quantity: 2 }];
+    const d = derive(c);
+    expect(d.weight.weapons).toBe(3);
+    expect(d.weight.armor).toBe(10);
+    expect(d.wealth.weapons).toBe(6);
+    expect(d.wealth.armor).toBe(6);
+  });
+});

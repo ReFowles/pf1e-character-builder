@@ -275,6 +275,11 @@
   .dyn-table.cards tbody.dyn-item > tr:last-child > td:last-child {
     @apply rounded-br-sm;
   }
+  /* Rows hidden outside edit mode (eye toggle) show dimmed while editing. */
+  .dyn-table tbody.item-hidden > tr > td:not(.row-actions),
+  .dyn-table tr.item-hidden > td:not(.row-actions) {
+    @apply opacity-50;
+  }
   .dyn-table.cards tr.card-gap > td {
     @apply h-2 border-0 p-0;
   }

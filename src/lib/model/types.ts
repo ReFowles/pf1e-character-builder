@@ -164,6 +164,10 @@ export interface Weapon extends Identified {
   range: string;
   type: string;
   weight: number;
+  /** How many are carried (daggers, javelins); weight and value count each. */
+  quantity: number;
+  /** Left off the sheet outside edit mode (and in print). */
+  hidden: boolean;
   /** Price of the plain weapon in gp; masterwork and enhancement costs are added on top (see rules/gear.ts). */
   price: number;
   /** Ammunition carried for this weapon, one row per kind (arrows, cold iron arrows…). */
@@ -194,6 +198,10 @@ export interface ArmorPiece extends Identified {
   /** Not proficient: the armor check penalty also applies to attack rolls. */
   nonProficient: boolean;
   acBonus: number;
+  /** How many are carried; weight and value count each. */
+  quantity: number;
+  /** Left off the sheet outside edit mode (and in print); still counts when equipped. */
+  hidden: boolean;
   /** Masterwork: armor check penalty 1 lower. Enhanced armor is always masterwork. */
   masterwork: boolean;
   enhancement: number;
