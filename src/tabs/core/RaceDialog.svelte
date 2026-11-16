@@ -86,45 +86,63 @@
     for (const t of r?.traits ?? []) out.set(t.group, [...(out.get(t.group) ?? []), t]);
     return [...out];
   });
-  /** "Add all" covers the trait groups below the standard ones (size, speed and so on are Sheet changes). */
-  const addable = $derived((r?.traits ?? []).filter((t) => t.group !== STANDARD && !isAppliedTrait(t) && !onSheet(t) && !replaced.has(t.name)));
-  function addAll() {
-    const n = addable.length;
-    for (const t of addable) (isSpecialAbilityTrait(t) ? addSpecial : addTrait)(t);
-    app.notify(`Added ${n} racial trait${n === 1 ? '' : 's'}`);
-  }
-
-  // --- Alternate racial traits ----------------------------------------------
-  // Cards toggle a selection; confirming swaps the sheet's alternates to match it.
+  /** Standard traits you can pick; size, speed and the rest are Sheet changes. */
+  const pickable = $derived((r?.traits ?? []).filter((t) => !isAppliedTrait(t)));
   const alternates = $derived(r?.alternates ?? []);
-  const selected = new SvelteSet<string>();
+  const isTaken = (a: DbAltRaceTrait) => taken.includes(a);
+
+  // Every trait is a card. Standard ones start selected, alternates start as the sheet has them;
+  // confirming makes the sheet's racial traits match.
+  const picked = new SvelteSet<string>();
   $effect(() => {
     if (!raceDialog.open || !r) return;
     const race = r;
     untrack(() => {
-      selected.clear();
-      for (const a of takenAlternates(c, race)) selected.add(a.name);
+      picked.clear();
+      const have = takenAlternates(c, race);
+      const gone = replacedTraits(have);
+      for (const t of race.traits.filter((t) => !isAppliedTrait(t))) if (!gone.has(t.name)) picked.add(t.name);
+      for (const a of have) picked.add(a.name);
     });
   });
-  const isTaken = (a: DbAltRaceTrait) => taken.includes(a);
-  /** Selected alternates that give up a trait this one also replaces. */
-  const clashes = (a: DbAltRaceTrait) => alternates.filter((x) => x !== a && selected.has(x.name) && x.replaces.some((n) => a.replaces.includes(n)));
-  function toggle(a: DbAltRaceTrait) {
-    if (selected.has(a.name)) return selected.delete(a.name);
-    // A trait can only be given up once: picking this one unpicks those it clashes with.
-    for (const x of clashes(a)) selected.delete(x.name);
-    selected.add(a.name);
+  const pickedAlts = () => alternates.filter((a) => picked.has(a.name));
+  /** Picked alternates that give up this standard trait. */
+  const replacedBy = (name: string) => pickedAlts().filter((a) => a.replaces.includes(name));
+  /** Picked alternates that give up a trait this one also replaces. */
+  const clashes = (a: DbAltRaceTrait) => pickedAlts().filter((x) => x !== a && x.replaces.some((n) => a.replaces.includes(n)));
+  function toggleStandard(t: DbRaceTrait) {
+    if (picked.has(t.name)) return picked.delete(t.name);
+    // A replaced trait comes back by unpicking whatever replaces it.
+    for (const a of replacedBy(t.name)) picked.delete(a.name);
+    picked.add(t.name);
   }
-  const toAdd = $derived(alternates.filter((a) => selected.has(a.name) && !isTaken(a)));
-  const toDrop = $derived(taken.filter((a) => !selected.has(a.name)));
-  /** Standard traits a selected alternate replaces, and by which. */
-  const replacedBy = (name: string) => alternates.filter((a) => selected.has(a.name) && a.replaces.includes(name));
-  function confirmAlternates() {
+  function toggleAlternate(a: DbAltRaceTrait) {
+    if (picked.has(a.name)) {
+      picked.delete(a.name);
+      // Traits it was replacing return, unless another pick still replaces them.
+      for (const t of pickable) if (a.replaces.includes(t.name) && !replacedBy(t.name).length) picked.add(t.name);
+      return;
+    }
+    for (const x of clashes(a)) picked.delete(x.name);
+    picked.add(a.name);
+    for (const n of a.replaces) picked.delete(n);
+  }
+  const addStandard = $derived(pickable.filter((t) => picked.has(t.name) && !onSheet(t)));
+  const dropStandard = $derived(pickable.filter((t) => !picked.has(t.name) && onSheet(t)));
+  const addAlts = $derived(alternates.filter((a) => picked.has(a.name) && !isTaken(a)));
+  const dropAlts = $derived(taken.filter((a) => !picked.has(a.name)));
+  const adding = $derived(addStandard.length + addAlts.length);
+  const removing = $derived(dropStandard.length + dropAlts.length);
+  const changeLabel = $derived(removing ? `Update the sheet (+${adding}, −${removing})` : `Add ${adding} trait${adding === 1 ? '' : 's'} to the sheet`);
+  function confirmTraits() {
     if (!r) return;
-    for (const a of toDrop) dropAlternate(c, a);
-    const removed = toAdd.flatMap((a) => takeAlternate(c, r, a));
-    const parts = [toAdd.length && `added ${toAdd.map((a) => a.name).join(', ')}`, (toDrop.length || removed.length) && `removed ${[...toDrop.map((a) => a.name), ...removed].join(', ')}`].filter(Boolean);
-    app.notify(`Alternate traits: ${parts.join('; ')}`);
+    for (const a of dropAlts) dropAlternate(c, a);
+    for (const a of addAlts) takeAlternate(c, r, a);
+    const gone = (name: string) => dropStandard.some((t) => same(t.name, name));
+    c.traits = c.traits.filter((t) => !(t.kind === 'racial' && gone(t.name)));
+    c.specialAbilities = c.specialAbilities.filter((x) => !gone(x.name));
+    for (const t of addStandard) (isSpecialAbilityTrait(t) ? addSpecial : addTrait)(t);
+    app.notify(`Racial traits: ${[adding && `added ${adding}`, removing && `removed ${removing}`].filter(Boolean).join(', ')}`);
   }
   let altFilter = $state('');
   $effect(() => {
@@ -132,7 +150,7 @@
   });
   const shownAlts = $derived.by(() => {
     const q = altFilter.trim().toLowerCase();
-    return q ? alternates.filter((a) => selected.has(a.name) || [a.name, ...a.replaces].some((x) => x.toLowerCase().includes(q))) : alternates;
+    return q ? alternates.filter((a) => picked.has(a.name) || [a.name, ...a.replaces].some((x) => x.toLowerCase().includes(q))) : alternates;
   });
 
   const RACE_OPTIONS = $derived([
@@ -140,6 +158,28 @@
     ...raceDialog.races.filter((x) => !x.core).map((x) => ({ value: x.name, group: 'Other races', title: x.summary })),
   ]);
 </script>
+
+<!-- A selectable trait: click to pick it for the sheet. `note` is a status on the right; `replaces` a line after the name. -->
+{#snippet card(name: string, text: string, source: string, on: boolean, toggle: () => void, onSheet: boolean, note: string, replaces: string)}
+  <button
+    type="button"
+    aria-pressed={on}
+    aria-label={name}
+    class={['rounded-sm border px-2 py-1 text-left text-sm transition-colors', on ? 'border-accent bg-accent/10 ring-1 ring-accent' : 'border-ink/15 hover:border-ink/40 hover:bg-ink/5']}
+    onclick={toggle}
+  >
+    <span class="flex flex-wrap items-baseline gap-2">
+      <span class={['inline-flex size-4 shrink-0 items-center justify-center self-center rounded-full border text-[0.65rem]', on ? 'border-accent bg-accent text-white' : 'border-ink/40']} aria-hidden="true">{on ? '✓' : ''}</span>
+      <strong>{name}</strong>
+      {#if replaces}<span class="text-xs opacity-70">{replaces}</span>{/if}
+      <span class="flex-1"></span>
+      {#if note}<span class="text-xs opacity-70">{note}</span>{/if}
+      {#if onSheet}<span class="text-xs opacity-70">On the sheet</span>{/if}
+    </span>
+    <span class={['block text-xs whitespace-pre-line', on ? 'opacity-80' : 'opacity-60']}>{text}</span>
+    {#if source}<span class="block text-[0.65rem] opacity-50">{source}</span>{/if}
+  </button>
+{/snippet}
 
 <Modal bind:open={raceDialog.open} title={r ? r.name : 'Race'} subtitle={r?.summary} width="max-w-3xl">
   <div class="flex flex-wrap items-end gap-2">
@@ -197,39 +237,30 @@
 
     <section class="flex flex-col gap-2">
       <h3 class="subhead">Racial traits</h3>
+      <p class="text-xs opacity-70">Select the traits to put on the sheet. Choosing an alternate takes the standard traits it replaces off the list.</p>
       {#each groups as [group, traits] (group)}
         <!-- The standard traits are mostly what Sheet changes already shows, so they start folded. -->
         <details class="flex flex-col gap-1" open={group !== STANDARD}>
-          <summary class="field-label mb-1">{group}{group === STANDARD ? ` (${traits.length}) · covered by Sheet changes` : ''}</summary>
+          <summary class="field-label mb-1">{group}{group === STANDARD ? ` (${traits.length})` : ''}</summary>
           <div class="flex flex-col gap-1">
             {#each traits as t (t.name)}
-              {@const by = replacedBy(t.name)}
-              {@const gone = by.some(isTaken)}
-              <div class="rounded-sm border border-ink/15 px-2 py-1 text-sm">
-                <div class="flex flex-wrap items-baseline gap-2">
-                  <strong class={{ 'line-through opacity-60': gone }}>{t.name}</strong>
-                  <span class="flex-1"></span>
-                  {#if by.length}
-                    <span class="text-xs text-accent">{gone ? 'Replaced' : 'To be replaced'} by {by.map((a) => a.name).join(', ')}</span>
-                  {:else if isAppliedTrait(t)}
+              {#if isAppliedTrait(t)}
+                <div class="rounded-sm border border-ink/15 px-2 py-1 text-sm">
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <strong>{t.name}</strong>
+                    <span class="flex-1"></span>
                     <span class="text-xs opacity-60">Covered by Sheet changes</span>
-                  {:else}
-                    {#if inTraits(t)}<span class="text-xs opacity-60">In Traits ✓</span>{:else}<button type="button" class="text-xs underline opacity-80 hover:opacity-100" onclick={() => addTrait(t)}>+ Traits</button>{/if}
-                    {#if inSpecial(t)}<span class="text-xs opacity-60">In Special Abilities ✓</span>{:else}<button type="button" class={['text-xs underline hover:opacity-100', isSpecialAbilityTrait(t) ? 'font-semibold opacity-100' : 'opacity-60']} title="Tracked with uses per day on the Core tab" onclick={() => addSpecial(t)}>+ Special Abilities</button>{/if}
-                  {/if}
+                  </div>
+                  <p class="whitespace-pre-line opacity-80">{t.text}</p>
                 </div>
-                <p class={['whitespace-pre-line', gone ? 'opacity-50' : 'opacity-80']}>{t.text}</p>
-              </div>
+              {:else}
+                {@const by = replacedBy(t.name)}
+                {@render card(t.name, t.text, '', picked.has(t.name), () => toggleStandard(t), onSheet(t), by.length ? `Replaced by ${by.map((a) => a.name).join(', ')}` : '', '')}
+              {/if}
             {/each}
           </div>
         </details>
       {/each}
-      {#if addable.length}
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          <span class="text-xs opacity-70">Limited-use abilities go to Special Abilities, the rest to Traits.</span>
-          <button type="button" class="btn" onclick={addAll}>Add {addable.length} trait{addable.length === 1 ? '' : 's'} to the sheet</button>
-        </div>
-      {/if}
     </section>
 
     {#if alternates.length}
@@ -241,48 +272,24 @@
             <input class="w-72 max-w-full text-sm" type="search" bind:value={altFilter} placeholder="Filter by name or what it replaces" aria-label="Filter alternate racial traits" />
           {/if}
         </div>
-        <p class="text-xs opacity-70">Select the ones you want, then confirm. Each replaces the standard traits it lists, which come off the sheet; Sheet changes then drops any bonuses or senses they gave.</p>
         <div class="flex flex-col gap-1">
-          {#each shownAlts as a, i (a.name)}
-            {@const on = selected.has(a.name)}
-            {@const clash = on ? [] : clashes(a)}
-            <button
-              type="button"
-              aria-pressed={on}
-              aria-label={a.name}
-              aria-describedby="alt-{i}-replaces alt-{i}-text"
-              class={['alt-card rounded-sm border px-2 py-1 text-left text-sm transition-colors', on ? 'border-accent bg-accent/10 ring-1 ring-accent' : 'border-ink/15 hover:border-ink/40 hover:bg-ink/5']}
-              onclick={() => toggle(a)}
-            >
-              <span class="flex flex-wrap items-baseline gap-2">
-                <span class={['inline-flex size-4 shrink-0 items-center justify-center self-center rounded-full border text-[0.65rem]', on ? 'border-accent bg-accent text-white' : 'border-ink/40']} aria-hidden="true">{on ? '✓' : ''}</span>
-                <strong>{a.name}</strong>
-                <span id="alt-{i}-replaces" class="text-xs opacity-70">Replaces {a.replaces.join(', ')}</span>
-                <span class="flex-1"></span>
-                {#if on && isTaken(a)}<span class="text-xs opacity-70">On the sheet</span>{/if}
-                {#if clash.length}<span class="text-xs opacity-60" title="Both give up the same standard trait; selecting this one deselects the other">Instead of {clash.map((x) => x.name).join(', ')}</span>{/if}
-              </span>
-              <span id="alt-{i}-text" class="block text-xs whitespace-pre-line opacity-80">{a.text}</span>
-              {#if a.source}<span class="block text-[0.65rem] opacity-50">{a.source}</span>{/if}
-            </button>
+          {#each shownAlts as a (a.name)}
+            {@const clash = picked.has(a.name) ? [] : clashes(a)}
+            {@render card(a.name, a.text, a.source, picked.has(a.name), () => toggleAlternate(a), isTaken(a), clash.length ? `Instead of ${clash.map((x) => x.name).join(', ')}` : '', `Replaces ${a.replaces.join(', ')}`)}
           {:else}
             <p class="text-sm italic opacity-60">No alternate traits match.</p>
           {/each}
         </div>
-        {#if toAdd.length || toDrop.length}
-          <div class="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-ink/20 bg-paper py-2">
-            <span class="text-sm">
-              {#if toAdd.length}Add {toAdd.map((a) => a.name).join(', ')}{/if}{#if toAdd.length && toDrop.length}; {/if}{#if toDrop.length}remove {toDrop.map((a) => a.name).join(', ')}{/if}
-            </span>
-            <button type="button" class="btn" onclick={() => { selected.clear(); for (const a of taken) selected.add(a.name); }}>Reset</button>
-            <button type="button" class="btn-primary" onclick={confirmAlternates}>Confirm alternate traits</button>
-          </div>
-        {/if}
       </section>
     {/if}
   {/if}
 
   {#snippet footer()}
-    <p class="text-xs opacity-60">Applying copies the race onto the sheet; edit anything afterwards as usual. Bonuses that only apply sometimes (against poison, giants or fear) stay in the trait text, as does everything an alternate trait grants.</p>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p class="min-w-48 flex-1 text-xs opacity-60">Applying copies the race onto the sheet. Limited-use traits go to Special Abilities, the rest to Traits. Bonuses that only apply sometimes stay in the trait text, as does everything an alternate grants.</p>
+      {#if r}
+        <button type="button" class="btn-primary" disabled={!adding && !removing} onclick={confirmTraits}>{changeLabel}</button>
+      {/if}
+    </div>
   {/snippet}
 </Modal>
