@@ -7,6 +7,7 @@
   import EditMode from '../../lib/ui/EditMode.svelte';
   import { POINT_BUY_MAX, POINT_BUY_MIN } from '../../lib/rules/pointBuy';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
+  import BonusList from '../../lib/ui/BonusList.svelte';
   import { isPickOneRace } from '../../lib/rules/race';
   import { raceDialog } from './raceDialogs.svelte';
 
@@ -69,4 +70,5 @@
     </div>
   {/if}
   {/snippet}</EditMode>
+  <BonusList keys={ABILITIES.map((a) => `ability.${a}`)} label="Ability bonuses" placeholder="Source (e.g. Belt of giant strength)" />
 </Section>

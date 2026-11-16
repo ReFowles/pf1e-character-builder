@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { fmt } from '../ui/format';
   import TrashIcon from '../ui/TrashIcon.svelte';
+  import { formatNotation, parseNotation } from './notation';
   import { roll, rolls } from './rolls.svelte';
   import type { RollResult } from './roll';
 
@@ -23,6 +24,24 @@
   /** Committed groups, in the order they were added with Add. */
   let groups = $state<Group[]>([]);
   let list: HTMLOListElement | undefined = $state();
+  let trayOpen = $state(true);
+  let typed = $state('');
+  /** The typed text as notation ("d8+2" and "1d8+2" are the same); null when blank or unreadable. */
+  const typedNotation = $derived.by(() => {
+    const n = parseNotation(typed);
+    return n ? formatNotation(n) : null;
+  });
+
+  function rollTyped() {
+    if (!typedNotation || rolls.busy) return;
+    void roll({ title: typedNotation, notation: typedNotation });
+    typed = '';
+  }
+  /** One die of this type, straight away; leaves the tray's picks alone. */
+  function quickRoll(sides: number) {
+    if (rolls.busy) return;
+    void roll({ title: `d${sides}`, notation: `1d${sides}` });
+  }
 
   /** Roll the same thing again: same notation, multiplier, sources and extra dice. */
   function reroll(r: RollResult) {
@@ -164,21 +183,48 @@
     </ol>
 
     <!-- Tray at the bottom: pick dice, add a modifier to each group, then roll them together. -->
-    <div class="flex flex-col gap-2 border-t border-ink/20 px-4 py-3" role="group" aria-label="Dice tray">
-      <div class="grid grid-cols-3 gap-2">
+    <div class="flex flex-col gap-2 border-t border-ink/20 px-4 py-2" role="group" aria-label="Dice tray">
+      <div class="flex items-center gap-2">
+        <button type="button" class="flex items-center gap-1 text-sm font-semibold" aria-expanded={trayOpen} onclick={() => (trayOpen = !trayOpen)}>
+          <span aria-hidden="true" class={['inline-block transition-transform', { '-rotate-90': !trayOpen }]}>▾</span>
+          Dice tray
+        </button>
+        {#if !trayOpen && expression}<span class="min-w-0 flex-1 truncate font-mono text-xs opacity-70">{expression}</span>{/if}
+      </div>
+      <form class="flex items-center gap-2" onsubmit={(e) => { e.preventDefault(); rollTyped(); }}>
+        <input
+          class="min-w-0 flex-1 font-mono text-sm"
+          type="text"
+          bind:value={typed}
+          placeholder="Type a roll: d20+5, 2d6+1d4+3"
+          aria-label="Type a roll"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-invalid={typed.trim() !== '' && !typedNotation}
+        />
+        <button type="submit" class="btn text-xs" aria-label="Roll typed dice" disabled={!typedNotation || rolls.busy}>Go</button>
+      </form>
+      <div class="grid grid-cols-3 gap-2" hidden={!trayOpen}>
         {#each DICE as sides (sides)}
           <div class="flex items-center overflow-hidden rounded-sm border border-ink/30">
             <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Remove a d{sides}" disabled={!counts[sides]} onclick={() => bump(sides, -1)}>−</button>
             <span class="min-w-5 text-center text-sm font-semibold tabular-nums" aria-label="{counts[sides] ?? 0} d{sides}">{counts[sides] ?? 0}</span>
             <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Add a d{sides}" disabled={(counts[sides] ?? 0) >= MAX_COUNT} onclick={() => bump(sides, 1)}>+</button>
-            <span class="border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold">d{sides}</span>
+            <button type="button" class="border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold hover:bg-ink/10 disabled:opacity-50" aria-label="Roll one d{sides}" title="Roll one d{sides}" disabled={rolls.busy} onclick={() => quickRoll(sides)}>d{sides}</button>
           </div>
         {/each}
         <div class="flex items-center overflow-hidden rounded-sm border border-ink/30" role="group" aria-label="Custom die">
           <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Remove a custom die" disabled={customCount <= 0} onclick={() => (customCount = Math.max(0, customCount - 1))}>−</button>
           <span class="min-w-5 text-center text-sm font-semibold tabular-nums" aria-label="{customCount} custom die">{customCount}</span>
           <button type="button" class="px-1.5 py-0.5 text-sm hover:bg-ink/10 disabled:opacity-30" aria-label="Add a custom die" disabled={customCount >= MAX_COUNT} onclick={() => (customCount = Math.min(MAX_COUNT, customCount + 1))}>+</button>
-          <span class="border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold">d</span>
+          <button
+            type="button"
+            class="border-l border-ink/30 px-1.5 py-0.5 text-sm font-bold hover:bg-ink/10 disabled:opacity-50"
+            aria-label="Roll one custom die"
+            title="Roll one die with the sides typed here"
+            disabled={rolls.busy || !customOk}
+            onclick={() => customSides && quickRoll(customSides)}>d</button>
           <input
             class="w-0 min-w-0 flex-1 border-0 border-l border-ink/30 bg-field px-1 py-0.5 text-sm font-bold tabular-nums placeholder:text-[0.65rem] placeholder:font-normal placeholder:opacity-60"
             type="number"
@@ -198,7 +244,7 @@
           <button type="button" class="btn text-xs" disabled={!hasPending} onclick={addModifier} title="Add these dice as a group with this modifier">Add</button>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2" hidden={!trayOpen}>
         <span class="min-w-0 flex-1 truncate font-mono text-xs opacity-70" title={expression}>{expression || 'Choose dice above'}</span>
         <button type="button" class="btn text-xs" disabled={!all.length && !modifierInput} onclick={resetTray}>Reset</button>
         <button type="button" class="btn-primary text-sm" disabled={!notation || rolls.busy} onclick={rollTray}>Roll</button>

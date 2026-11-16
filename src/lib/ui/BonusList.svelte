@@ -4,6 +4,7 @@
   import { app } from '../state.svelte';
   import { KEY_LABELS, keyShort } from '../rules/keys';
   import NumInput from './NumInput.svelte';
+  import { fmt } from './format';
   import { useSection } from './sectionContext';
   import Select, { opts } from './Select.svelte';
 
@@ -20,6 +21,8 @@
   const keyOptions = $derived(keys.map((k) => ({ value: k, label: labels[k] ?? keyShort(k), title: KEY_LABELS[k] ?? labels[k] })));
   const section = useSection();
   const rows = $derived(app.char.bonuses.filter((b) => keys.includes(b.key)));
+  /** Bonuses from worn items and active macros: shown here, changed where they come from. */
+  const sourced = $derived(app.d.sourcedBonuses.filter((b) => keys.includes(b.key)));
 
   function remove(id: string) {
     const i = app.char.bonuses.findIndex((b) => b.id === id);
@@ -27,14 +30,24 @@
   }
 </script>
 
-{#if rows.length || section.editing}
-  <div class={['flex flex-col gap-1 text-sm', { 'print:hidden': rows.length === 0 }]}>
+{#if rows.length || sourced.length || section.editing}
+  <div class={['flex flex-col gap-1 text-sm', { 'print:hidden': rows.length === 0 && sourced.length === 0 }]}>
     <div class="flex items-center gap-2">
       <span class="field-label">{label}</span>
       {#if section.editing}
         <button type="button" class="icon-btn print:hidden" aria-label="Add {label}" onclick={() => app.char.bonuses.push({ ...make.bonus(), key: keys[0] })}>＋</button>
       {/if}
     </div>
+    {#each sourced as b, i (i)}
+      <!-- Read-only: an item's effect (edit it in Equipment) or an active macro (switch it off in Macros). -->
+      <div class="flex flex-nowrap items-center gap-1 opacity-80" title={b.origin === 'item' ? 'From a worn item; change it in Equipment' : 'From an active macro; switch it off in Macros'}>
+        <span class="w-11 shrink-0 text-center font-bold tabular-nums">{fmt(b.value)}</span>
+        {#if keys.length > 1}<span class="w-24 shrink-0 truncate">{labels[b.key] ?? keyShort(b.key)}</span>{/if}
+        <span class="w-24 shrink-0 truncate capitalize">{b.type}</span>
+        <span class="min-w-0 flex-1 truncate">{b.source}</span>
+        <span class="chip shrink-0 text-[0.6rem] uppercase">{b.origin}</span>
+      </div>
+    {/each}
     {#each rows as b (b.id)}
       <!-- One row that never wraps: the source field gives way first, the ✕ stays at the end. -->
       <div class="flex flex-nowrap items-center gap-1">

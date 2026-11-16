@@ -7,6 +7,8 @@ export interface Bonus {
   source: string;
   /** From a macro or condition rather than a permanent source. */
   temp?: boolean;
+  /** What supplied it when it isn't a manual row: a worn item's effect or an active macro. */
+  origin?: 'item' | 'macro';
 }
 
 export interface Part extends Bonus {
@@ -55,6 +57,11 @@ export class BonusSet {
       list.push(b);
       this.byKey.set(b.key, list);
     }
+  }
+
+  /** Every bonus in the set. */
+  all(): Bonus[] {
+    return [...this.byKey.values()].flat();
   }
 
   list(keys: string[], filter?: (b: Bonus) => boolean): Bonus[] {

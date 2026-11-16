@@ -50,6 +50,7 @@ export const KEY_LABELS: Record<string, string> = Object.fromEntries(
 
 /** Short names for narrow pickers (bonus rows); falls back to KEY_LABELS. */
 export const KEY_SHORT: Record<string, string> = {
+  ...Object.fromEntries(ABILITIES.map((a) => [`ability.${a}`, a.toUpperCase()])),
   attack: 'Attack',
   'attack.melee': 'Melee attack',
   'attack.ranged': 'Ranged attack',

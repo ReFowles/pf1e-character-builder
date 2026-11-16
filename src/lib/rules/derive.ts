@@ -13,7 +13,7 @@ import { slug } from '../slug';
 import { hasFeat } from './featBonuses';
 import { pointBuy } from './pointBuy';
 import { gestaltConflicts, levelClassIds, classProgression } from './gestalt';
-import { BonusSet, bonus, stack, type Total } from './bonuses';
+import { BonusSet, bonus, stack, type Bonus, type Total } from './bonuses';
 import { findCondition } from './conditions';
 import { tryEvaluate, type Vars } from './expr';
 import { abilityMod, round2 } from './math';
@@ -187,6 +187,8 @@ export interface Derived {
   resources: Record<string, number>;
   /** Max uses per use-counter id. */
   uses: Record<string, number>;
+  /** Bonuses supplied by worn items and active macros (shown read-only under each bonus list). */
+  sourcedBonuses: Bonus[];
   vars: Vars;
   /** Macro effects and dice whose formula failed, by id. */
   macroErrors: Record<string, true>;
@@ -248,7 +250,7 @@ export function derive(c: Character): Derived {
   }
   set.add(...c.bonuses.map((b) => ({ ...b, source: b.source || 'Misc' })));
   // Worn items' fixed bonuses (belt of giant strength, ring of protection).
-  for (const it of wornItems(c.items)) set.add(...it.effects.map((e) => ({ key: e.key, value: e.value, type: e.type, source: it.name || 'Item' })));
+  for (const it of wornItems(c.items)) set.add(...it.effects.map((e) => ({ key: e.key, value: e.value, type: e.type, source: it.name || 'Item', origin: 'item' as const })));
   // Feats that scale with level are applied by name (fixed ones are bonus rows, see rules/featBonuses).
   if (hasFeat(c.feats, 'Toughness')) set.add({ key: 'hp.max', value: Math.max(3, level), type: 'untyped', source: 'Toughness' });
 
@@ -368,7 +370,7 @@ export function derive(c: Character): Derived {
         macroErrors[e.id] = true;
         continue;
       }
-      set.add({ key: e.key, value: Math.trunc(value), type: e.type, source: m.name, temp: true });
+      set.add({ key: e.key, value: Math.trunc(value), type: e.type, source: m.name, temp: true, origin: 'macro' });
     }
   }
   /** Macro dice whose target is one of `targets`, for a roll's extras. */
@@ -744,6 +746,7 @@ export function derive(c: Character): Derived {
     uses,
     vars,
     macroErrors,
+    sourcedBonuses: set.all().filter((b) => b.origin),
     conditionNotes,
   };
 }

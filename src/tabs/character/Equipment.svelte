@@ -5,6 +5,8 @@
   import { effectLabel, presetEffects } from '../../lib/rules/itemEffects';
   import { BONUS_KEYS, KEY_LABELS } from '../../lib/rules/keys';
   import { uid } from '../../lib/model/id';
+  import { moveItem } from '../../lib/arrays';
+  import { sortable } from '../../lib/ui/sortable';
   import { round2 } from '../../lib/rules/math';
   import { carriedItems, wornItems } from '../../lib/rules/derive';
   import { app } from '../../lib/state.svelte';
@@ -90,6 +92,15 @@
     const b = c.items.indexOf(other);
     [c.items[a], c.items[b]] = [c.items[b], c.items[a]];
   }
+  /** Drag: move the dragged item to where the one under the pointer sits, among items in the same container. Returns its new place in the list. */
+  function drag(from: number, to: number): number | void {
+    const a = tree[from]?.item;
+    const b = tree[to]?.item;
+    if (!a || !b || a === b || parentOf(a) !== parentOf(b)) return from;
+    moveItem(c.items, c.items.indexOf(a), c.items.indexOf(b));
+    // Containers carry their contents, so the list position isn't simply `to`.
+    return tree.findIndex((x) => x.item === a);
+  }
   const isEdge = (it: Item, dir: -1 | 1) => {
     const siblings = c.items.filter((x) => parentOf(x) === parentOf(it));
     return !siblings[siblings.indexOf(it) + dir];
@@ -136,9 +147,9 @@
             {/if}
           </tr>
         </thead>
-        <tbody>
-          {#each tree as { item: it, depth } (it.id)}
-            <tr class:opacity-50={!counted.has(it.id)}>
+        <tbody use:sortable={{ onmove: drag }}>
+          {#each tree as { item: it, depth }, ti (it.id)}
+            <tr class:opacity-50={!counted.has(it.id)} data-sort-index={editing ? ti : undefined}>
               <td data-label="Eqp" class="w-8 text-center align-middle">
                 <input type="checkbox" bind:checked={it.equipped} aria-label="{it.name || 'Item'} equipped" title="Equipped{it.slot ? ` (${it.slot})` : ''}" />
               </td>
@@ -187,6 +198,7 @@
                   </div>
                 </td>
                 <td class="row-actions align-middle whitespace-nowrap">
+                  <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder within its container" aria-hidden="true">⠿</span>
                   <button type="button" class="icon-btn" aria-label="Move {it.name} up" disabled={isEdge(it, -1)} onclick={() => move(it, -1)}>↑</button>
                   <button type="button" class="icon-btn" aria-label="Move {it.name} down" disabled={isEdge(it, 1)} onclick={() => move(it, 1)}>↓</button>
                   {#if it.isContainer}<button type="button" class="icon-btn" title="Add item inside" aria-label="Add item inside {it.name}" onclick={() => addItem(it.id)}>＋</button>{/if}

@@ -627,12 +627,33 @@ await toggleEdit('classes');
 }
 
 {
-  console.log('— race dialog');
-  // A fresh Valeros (human, +2 Str): picking Dwarf opens its traits; applying swaps the racial modifiers.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
   await seedCharacter(p, fixture);
+  console.log('— item and macro bonuses under their lists');
+  await p.goto(`${args.url}/#core`);
+  const defenseText = await p.locator('[data-section=defense]').innerText();
+  check('worn ring and cloak list under AC / save bonuses', /Ring of Protection \+1/.test(defenseText) && /Cloak of Resistance \+1/.test(defenseText), defenseText.replace(/\s+/g, ' ').slice(-160));
+  check('Strength has no sourced rows by default', (await p.locator('[data-section=abilities]').getByText('Ability bonuses').count()) === 0);
+
+  console.log('— drag items');
+  await p.goto(`${args.url}/#character`);
+  await p.locator('[data-section=equipment] .section-head').getByRole('button', { name: /^Edit / }).click();
+  const eqNames = () => p.locator('[data-section=equipment] input[aria-label="Item name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  const gripsAt = p.locator('[data-section=equipment] [data-sort-handle]');
+  const from = await eqNames();
+  const g0 = await gripsAt.nth(3).boundingBox();
+  const g1 = await gripsAt.nth(4).boundingBox();
+  await p.mouse.move(g0!.x + 5, g0!.y + 5);
+  await p.mouse.down();
+  await p.mouse.move(g1!.x + 5, g1!.y + 8, { steps: 8 });
+  await p.mouse.up();
+  const after = await eqNames();
+  check('dragging an item swaps it with the next', after[3] === from[4] && after[4] === from[3], `${from.slice(3, 5)} → ${after.slice(3, 5)}`);
+
+  console.log('— race dialog');
+  // A fresh Valeros (human, +2 Str): picking Dwarf opens its traits; applying swaps the racial modifiers.
   await p.goto(`${args.url}/#core`);
   const race = p.getByLabel('Race', { exact: true });
   await race.fill('dwar');

@@ -57,3 +57,22 @@ describe('item effects in derive', () => {
     expect(c.items[1].effects).toEqual([]);
   });
 });
+
+describe('sourced bonuses', () => {
+  it('lists worn item effects and active macro effects, not manual rows or off macros', () => {
+    const c = newCharacter();
+    c.items = [
+      { ...make.item(), name: 'Ring of Protection +1', equipped: true, effects: [{ id: 'a', key: 'ac', value: 1, type: 'deflection' }] },
+      { ...make.item(), name: 'Cloak', equipped: false, effects: [{ id: 'b', key: 'save', value: 1, type: 'resistance' }] },
+    ];
+    c.bonuses = [{ ...make.bonus(), key: 'ac', value: 2, type: 'dodge', source: 'Feat' }];
+    c.macros = [
+      { ...make.macro(), name: 'Shield of Faith', active: true, effects: [{ id: 'm', key: 'ac', value: '2', type: 'deflection' }] },
+      { ...make.macro(), name: 'Bless', active: false, effects: [{ id: 'n', key: 'attack', value: '1', type: 'morale' }] },
+    ];
+    expect(derive(c).sourcedBonuses.map((b) => [b.source, b.origin, b.value])).toEqual([
+      ['Ring of Protection +1', 'item', 1],
+      ['Shield of Faith', 'macro', 2],
+    ]);
+  });
+});

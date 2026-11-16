@@ -5,7 +5,8 @@
 // data-sort-index, and a handle inside each row carries data-sort-handle.
 
 export interface SortableOptions {
-  onmove: (from: number, to: number) => void;
+  /** Return the dragged row's new index when moving it isn't a plain jump to `to` (rows that carry others along). */
+  onmove: (from: number, to: number) => number | void;
 }
 
 export function sortable(node: HTMLElement, options: SortableOptions) {
@@ -35,8 +36,7 @@ export function sortable(node: HTMLElement, options: SortableOptions) {
     if (from < 0) return;
     const to = indexAt(e.clientX, e.clientY);
     if (to >= 0 && to !== from) {
-      opts.onmove(from, to);
-      from = to;
+      from = opts.onmove(from, to) ?? to;
     }
   }
 
