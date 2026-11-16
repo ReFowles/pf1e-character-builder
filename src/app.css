@@ -287,18 +287,22 @@
       @apply block max-w-full overflow-x-auto;
     }
   }
-  /* Weapon card top line: name, attack, damage, critical, range, type. Ammo sits on the notes line. */
+  /* Weapon card top line: name, attack, damage, critical, range, type. Ammo sits on the notes line.
+     Phones: the name takes its own line and the rest pack side by side, each only as wide as it needs. */
   .weapon-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    @apply flex flex-wrap gap-x-4 gap-y-1;
   }
-  @media (min-width: 640px) {
+  .weapon-grid > :first-child {
+    flex-basis: 100%;
+  }
+  @media (min-width: 640px), print {
     .weapon-grid {
+      @apply grid gap-x-2;
       grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.6fr);
     }
-  }
-  @media print {
-    .weapon-grid {
-      grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.6fr);
+    /* Outside edit mode the column labels sit once above the cards. */
+    .weapon-list:not(.editing) [role='listitem'] .weapon-grid .field-label {
+      display: none;
     }
   }
   /* Ability scores: no table rules; the temp cells are boxed write-in cells (see .write-box). */
@@ -492,6 +496,21 @@
   }
   .dyn-table.cards:not(.keep-table) tbody.dyn-item tr {
     border-bottom: 0;
+  }
+  /* Card actions (drag, ↑ ↓ ✕) float in a column at the top right, like the weapon cards. */
+  .dyn-table.cards:not(.keep-table) tbody.dyn-item {
+    position: relative;
+  }
+  .dyn-table.cards:not(.keep-table) tbody.dyn-item:has(td.row-actions) {
+    padding-right: 1.75rem;
+  }
+  .dyn-table.cards:not(.keep-table) tbody.dyn-item td.row-actions {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+  }
+  .dyn-table.cards:not(.keep-table) tbody.dyn-item td.row-actions > div {
+    flex-direction: column;
   }
   .dyn-table.cards:not(.keep-table) tr.card-gap {
     display: none;

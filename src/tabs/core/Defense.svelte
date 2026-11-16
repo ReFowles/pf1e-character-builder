@@ -99,7 +99,7 @@
     {/snippet}
     {#snippet row(a)}
       <td data-label="Eq" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} aria-label="Equipped" /></td>
-      {#if editing}<td data-label="Enh" class="w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>{/if}
+      {#if editing}<td data-label="Enh" class="cell-fit w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>{/if}
       <td data-label="Armor / shield" class="min-w-32">
         <div class="flex items-center gap-1">
           {#if !editing && a.enhancement}<span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(a.enhancement)}</span>{/if}
@@ -109,8 +109,8 @@
       <td data-label="Kind">
         <Select bind:value={a.kind} options={opts(['armor', 'shield'] as const)} aria-label="Kind" />
       </td>
-      <td data-label="AC" class="w-11"><NumInput bind:value={a.acBonus} signed aria-label="AC bonus" /></td>
-      <td data-label="Max Dex" class="w-12">
+      <td data-label="AC" class="cell-fit w-11"><NumInput bind:value={a.acBonus} signed aria-label="AC bonus" /></td>
+      <td data-label="Max Dex" class="cell-fit w-12">
         <input
           class="num"
           aria-label="Max Dex (blank for none)"
@@ -122,12 +122,12 @@
           }}
         />
       </td>
-      <td data-label="ACP" class="w-11"><NumInput bind:value={a.checkPenalty} aria-label="Armor check penalty" /></td>
-      <td data-label="ASF%" class="w-11"><NumInput bind:value={a.spellFailure} aria-label="Arcane spell failure" /></td>
+      <td data-label="ACP" class="cell-fit w-11"><NumInput bind:value={a.checkPenalty} aria-label="Armor check penalty" /></td>
+      <td data-label="ASF%" class="cell-fit w-11"><NumInput bind:value={a.spellFailure} aria-label="Arcane spell failure" /></td>
       <td data-label="Category" class="w-24"><input class="w-full" list="armor-categories" bind:value={a.category} aria-label="Category" /></td>
       <td data-label="NP" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.nonProficient} aria-label="Not proficient" title="Not proficient: armor check penalty also applies to attack rolls" /></td>
       <td data-label="Wt" class="cell-fit w-12"><NumInput bind:value={a.weight} aria-label="Weight" /></td>
-      {#if editing}<td data-label="gp" class="w-14"><NumInput bind:value={a.price} aria-label="Value in gp" /></td>{/if}
+      {#if editing}<td data-label="gp" class="cell-fit w-14"><NumInput bind:value={a.price} aria-label="Value in gp" /></td>{/if}
     {/snippet}
     {#snippet detail(a)}
       <textarea use:keepSize={`${a.id}:notes`} rows="1" class="w-full text-xs" bind:value={a.notes} placeholder="Notes (special materials, abilities…)" aria-label="{a.name || 'Armor'} notes"></textarea>

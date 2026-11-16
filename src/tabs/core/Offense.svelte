@@ -50,6 +50,7 @@
 
   const KEYS = ['attack', 'attack.melee', 'attack.ranged', 'damage', 'damage.melee', 'damage.ranged', 'cmb'];
 
+  const COLUMNS = ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'];
   const weaponName = (w: Weapon) => w.name || 'Weapon';
   /** Damage hover: dice (and their size before a size change), bonus sources and extra dice. */
   const damageTip = (w: Weapon, wd: WeaponDerived) =>
@@ -100,12 +101,17 @@
   </div>
 
   <EditMode>{#snippet children(editing)}
+  <div class={['weapon-list flex flex-col gap-2', { editing }]}>
+  <!-- Column labels once above the cards (wide screens and paper); phones and edit mode label each field. -->
+  <div class={['weapon-grid hidden border-x border-transparent px-1.5 print:grid', { 'sm:grid': !editing && c.weapons.length }]} aria-hidden="true">
+    {#each COLUMNS as l (l)}<span class="field-label">{l}</span>{/each}
+  </div>
   <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet.">
     {#snippet item(w)}
       {@const wd = d.weapons[w.id]}
-      <div class="weapon-grid grid gap-x-2 gap-y-1">
+      <div class="weapon-grid">
         {#if editing}
-          <div class="col-span-2 flex items-end gap-1 sm:col-span-1">
+          <div class="flex items-end gap-1">
             <Field label="Enh" class="w-11 shrink-0 text-center">
               <NumInput bind:value={w.enhancement} signed aria-label="Enhancement" title="Enhancement bonus" />
             </Field>
@@ -114,7 +120,7 @@
             </Field>
           </div>
         {:else}
-          <Field label="Weapon" class="col-span-2 sm:col-span-1">
+          <Field label="Weapon">
             <div class="flex items-center gap-1">
               {#if w.enhancement}
                 <span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(w.enhancement)}</span>
@@ -157,10 +163,10 @@
           {/if}
         </Field>
         <Field label="Range">
-          {#if editing}<input bind:value={w.range} aria-label="Range" />{:else}<div class="px-1 leading-7 whitespace-nowrap">{w.range || '—'}</div>{/if}
+          {#if editing}<input class="w-20 sm:w-full" bind:value={w.range} aria-label="Range" />{:else}<div class="px-1 leading-7 whitespace-nowrap">{w.range || '—'}</div>{/if}
         </Field>
         <Field label="Type">
-          {#if editing}<input bind:value={w.type} placeholder="S/P/B" aria-label="Type" />{:else}<div class="px-1 leading-7 whitespace-nowrap">{w.type}</div>{/if}
+          {#if editing}<input class="w-14 sm:w-full" bind:value={w.type} placeholder="S/P/B" aria-label="Type" />{:else}<div class="px-1 leading-7 whitespace-nowrap">{w.type}</div>{/if}
         </Field>
       </div>
       {#if editing}
@@ -247,10 +253,8 @@
       {/if}
     {/snippet}
     {#snippet blank()}
-      <div class="weapon-grid grid gap-2">
-        {#each ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'] as l (l)}
-          <div class="field"><div class="h-5 border-b border-ink/30"></div><span class="field-label">{l}</span></div>
-        {/each}
+      <div class="weapon-grid">
+        {#each COLUMNS as l (l)}<div class="h-5 border-b border-ink/30"></div>{/each}
       </div>
     {/snippet}
     {#snippet tools()}
@@ -259,6 +263,7 @@
       </DbPicker>
     {/snippet}
   </DynamicList>
+  </div>
   {/snippet}</EditMode>
   <div class="print:hidden"><BonusList keys={KEYS} label="Attack / damage bonuses" placeholder="Source (e.g. Weapon Focus)" /></div>
 </Section>
