@@ -6,25 +6,36 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ---
 
-## 1. Special Abilities: fill it in automatically
+## 1. Abilities & Consumables: fill it in automatically
 
-**Today.** Special Abilities is a hand-entered list. Each entry has a name, a source, use counters (max can be a formula, per round/day/…) and notes. Two things now feed it: the race dialog adds racial traits with uses per day (aasimar daylight 1/day), and the class progression dialog adds features to Class Abilities only.
+**Today.** Special Abilities is a hand-entered list. Each entry has a name, a source, use counters (max can be a formula, per round/day/…) and notes. Two things now feed it: the race dialog adds racial traits with uses per day (aasimar daylight 1/day), and the class progression dialog adds features to Class Abilities only. Separately, Readiness has **Resources**: named pools (grit, panache, arcane pool, ki) with a formula max and a used count.
 
 **Goal.** Players rarely type a limited-use ability or forget a consumable. The section becomes the one place to see "what can I still use today".
+
+**Pools and abilities stay separate.** A pool is a shared budget; an ability is something you do. Ki pool, arcane pool, grit, panache, phrenic pool, burn and the like are **Resources** (Readiness), never Special Abilities. The abilities that spend them (ki strike's extra attack, abundant step, magus arcana, deeds) are Special Abilities that *cost* points from a pool instead of carrying their own counter. Abilities with their own budget (rage rounds, channel energy, bombs, lay on hands, wild shape, Stunning Fist) keep their use counters as today. One pool, one count, many spenders.
+
+### 1.0 Rename the section and link abilities to pools
+
+- **Rename.** "Special Abilities" becomes **"Abilities & Consumables"** once consumables (1b) land, so the title covers both. Keep the section id `special` (saved mobile orders and anchors use it) and the `specialAbilities` field; only the title, help text and hints that name the section change (race dialog, Class Abilities help, CharacterInfo help, walkthrough).
+- **Model.** `SpecialAbility` gains `costs: { resourceId: string; amount: number }[]` (empty by default; `normalize()` fills it). An ability can have use counters, pool costs, both (quivering palm: 1/day *and* ki) or neither (at-will spell-like abilities).
+- **UI.** A cost row shows the pool's name and what's left ("2 ki · 5/9 left") with a "Use" button that adds `amount` to the resource's `used`; it's disabled when the pool can't cover it. Edit mode picks the pool from `c.resources` and sets the amount. A cost whose resource was deleted shows as "missing pool" rather than vanishing.
+- **Derive.** Nothing new to store: what's left is already `d.resources[id] − used`. "New day" in this section also refills pools (Readiness keeps its own "Refill all").
+- **Resource origin.** `Resource` gains the same `origin?` as `SpecialAbility` (1a), so an imported ki pool is recognised on re-add and removed with its class.
 
 ### 1a. Class features and feats with uses
 
 - **Data.** Foundry class features and feats carry `system.uses` (`maxFormula`, `per`). Extend the importer to copy them onto `DbClassFeature` / `DbFeat` as `uses?: { max: string; per: UsePeriod }`. Translate Foundry formula variables into ours: `@abilities.cha.mod` → `@cha.mod`, `@classes.<tag>.level` → `@class.<id>.level`. Drop (and count as a fallback) any formula that doesn't translate.
-- **UI.** The progression dialog's feature panel gets "+ Special Abilities" beside "Add to Class Abilities" when the feature has uses. The level-up checklist suggests new ones ("Rage: now 4 + Con mod + 2/level rounds"). The feat picker adds them too (Stunning Fist).
-- **Model.** `SpecialAbility` gains `origin?: { kind: 'class' | 'feat' | 'race' | 'item'; ref: string }` so a re-add is recognised ("On the sheet ✓") and a removed class can offer to remove its abilities.
-- **Check first.** How many base-class features actually have `uses` in the packs, and how many formulas translate cleanly. Sample rage, channel energy, bombs, ki pool, lay on hands and wild shape.
+- **Pools vs abilities in the data.** A feature is a pool when other features spend from it rather than when it merely has uses. Keep a curated list in the importer (`ki pool`, `arcane pool`, `grit`, `panache`, `phrenic pool`, `burn`, `luck pool`, `inspiration`, `mental focus`…) and tag those entries `pool: true`. Features that spend a pool get `cost?: { pool: string; amount: number }` where the text or Foundry's charge link makes it clear; otherwise leave the cost for the player to set.
+- **UI.** The progression dialog's feature panel gets "+ Resources" for pool features and "+ Special Abilities" for features with uses (or a pool cost), beside "Add to Class Abilities". Adding a spender whose pool is already on the sheet links the cost automatically; if the pool is missing, offer to add it too. The level-up checklist suggests new ones ("Rage: now 4 + Con mod + 2/level rounds", "Ki pool: now 7"). The feat picker adds them too (Stunning Fist; Extra Ki raises the pool via a note, not a second pool).
+- **Model.** `SpecialAbility` and `Resource` gain `origin?: { kind: 'class' | 'feat' | 'race' | 'item'; ref: string }` so a re-add is recognised ("On the sheet ✓") and a removed class can offer to remove its abilities and pools.
+- **Check first.** How many base-class features actually have `uses` in the packs, and how many formulas translate cleanly. Sample rage, channel energy, bombs, lay on hands and wild shape as abilities; ki pool, arcane pool and grit as pools; and see whether ki powers or deeds carry any machine-readable link to their pool (Foundry's `links.charges` is per actor, so the packs may not have it).
 
 ### 1b. Consumables (wands, scrolls, potions, flasks)
 
-- **Approach: a linked view, not a copy.** Consumables stay in Equipment, where quantity, value and weight live. Special Abilities gets a "Consumables" group that *derives* its rows from carried items. Using one there spends a charge (wand) or lowers the quantity (potion, scroll, alchemist's fire), so there is only ever one count to keep right.
+- **Approach: a linked view, not a copy.** Consumables stay in Equipment, where quantity, value and weight live. The section gets a "Consumables" group that *derives* its rows from carried items. Using one there spends a charge (wand) or lowers the quantity (potion, scroll, alchemist's fire), so there is only ever one count to keep right.
 - **Model.** `Item.consumable: '' | 'charges' | 'quantity'`, set when picked. Wands built from a spell are 'charges'; potions, scrolls and anything in the data's consumable/alchemical categories are 'quantity'. A checkbox in Equipment's edit mode lets players mark anything else.
 - **UI.** Each row shows the name, what's left (charges or count), a "Use" button, and the spell summary for potions, scrolls and wands. At zero quantity, a row offers "Remove from gear". At zero charges, a wand stays listed (empty wands are sellable) but is dimmed.
-- **Later.** "Use" on a potion of a buff spell can switch on its macro (see 4).
+- **Later.** "Use" on a potion of a buff spell can switch on its macro (see 3).
 
 ### 1c. Abilities granted by items (bag of tricks, key of the second vault)
 
@@ -119,7 +130,7 @@ Bonuses like "+2 vs fear", "+4 dodge vs giants" or "+2 Stealth in dim light" are
 ## Build order
 
 1. **Situational notes (1d).** Small, and races already have the data.
-2. **Consumables view (1b).** The most player-visible win, and it needs no new data.
+2. **Pool costs (1.0), then the consumables view (1b) with the section rename.** The most player-visible win, and it needs no new data.
 3. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
 4. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
 5. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
