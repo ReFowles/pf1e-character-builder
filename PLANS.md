@@ -28,11 +28,8 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 1b. Consumables (wands, scrolls, potions, flasks)
 
-- **Rename.** "Special Abilities" becomes **"Abilities & Consumables"** with this change, so the title covers both. Keep the section id `special` (saved mobile orders and anchors use it) and the `specialAbilities` field; only the title, help text and hints that name the section change (race dialog, Class Abilities help, CharacterInfo help, walkthrough).
+**Shipped.** The section is now **Abilities & Consumables** (id `special` and `specialAbilities` unchanged). `Item.consumable: '' | 'charges' | 'quantity'` is set when an item is picked (spell-built wands by charge, potions and scrolls by count, plus remedies and a curated list of alchemical gear in `rules/consumables.ts`), inferred for existing gear by migration 16, and editable as "Used up" in Equipment's edit mode. The gear picker now finds alchemical items the data files under weapons (alchemist's fire, acid, holy water). A Consumables group derives its rows from items on the character (bag of holding included, away items not); Use spends a charge or one from the stack on the item itself. An empty stack offers "Remove from gear"; an empty wand stays, dimmed.
 
-- **Approach: a linked view, not a copy.** Consumables stay in Equipment, where quantity, value and weight live. The section gets a "Consumables" group that *derives* its rows from carried items. Using one there spends a charge (wand) or lowers the quantity (potion, scroll, alchemist's fire), so there is only ever one count to keep right.
-- **Model.** `Item.consumable: '' | 'charges' | 'quantity'`, set when picked. Wands built from a spell are 'charges'; potions, scrolls and anything in the data's consumable/alchemical categories are 'quantity'. A checkbox in Equipment's edit mode lets players mark anything else.
-- **UI.** Each row shows the name, what's left (charges or count), a "Use" button, and the spell summary for potions, scrolls and wands. At zero quantity, a row offers "Remove from gear". At zero charges, a wand stays listed (empty wands are sellable) but is dimmed.
 - **Later.** "Use" on a potion of a buff spell can switch on its macro (see 3).
 
 ### 1c. Abilities granted by items (bag of tricks, key of the second vault)
@@ -125,10 +122,9 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Consumables view (1b), with the section rename.** The most player-visible win, and it needs no new data.
-2. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
-3. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
-4. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
-5. **Ammunition (2e).**
-6. **Special materials (2g), then hardness and hit points (2f).**
-7. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+1. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
+2. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
+3. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
+4. **Ammunition (2e).**
+5. **Special materials (2g), then hardness and hit points (2f).**
+6. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.

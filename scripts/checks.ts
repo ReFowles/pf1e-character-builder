@@ -370,8 +370,28 @@ const wandRow = page.locator('[data-section=equipment] tbody tr', { has: page.lo
 check('wand name', (await wandRow.locator('input[aria-label="Item name"]').inputValue()) === 'Wand of Cure Light Wounds (CL 1)', await wandRow.locator('input[aria-label="Item name"]').inputValue());
 check('wand price 750', (await wandRow.locator('input[aria-label="Value each in gp"]').inputValue()) === '750');
 check('wand charges 50', (await wandRow.locator('input[aria-label*="charges"]').inputValue()) === '50');
-await wandRow.getByLabel(/^Remove /).click();
 await toggleEdit('equipment');
+
+console.log('— consumables');
+// The wand lists under Abilities & Consumables; Use spends a charge from the item in Equipment.
+await goTab('Core');
+const consumables = page.getByRole('list', { name: 'Consumables' });
+const wandLine = consumables.locator('li', { hasText: 'Wand of Cure Light Wounds (CL 1)' });
+await expectText('wand listed with its charges', wandLine, /50 charges/);
+await wandLine.getByRole('button', { name: /^Use / }).click();
+await expectText('Use spends a charge', wandLine, /49 charges/);
+check('section is titled Abilities & Consumables', (await page.locator('[data-section=special] .section-head').getByText('Abilities & Consumables').count()) === 1);
+await goTab('Character');
+check('the charge comes off the item in Equipment', (await wandRow.locator('input[aria-label*="charges"]').inputValue()) === '49');
+// Switched to a stack and used up, it offers to leave your gear.
+await toggleEdit('equipment');
+await pick(wandRow.locator('xpath=following-sibling::tr[1]').getByLabel('Used up'), 'One at a time');
+await toggleEdit('equipment');
+await goTab('Core');
+await wandLine.getByRole('button', { name: /^Use / }).click();
+await consumables.getByRole('button', { name: 'Remove from gear' }).click();
+check('a used-up stack can be removed from gear', (await consumables.count()) === 0);
+await goTab('Character');
 
 console.log('— dice');
 await goTab('Core');
@@ -474,7 +494,7 @@ const top = async (id: string) => (await page.locator(`[data-section="${id}"]`).
 await goTab('Core');
 check('currency comes last on small screens', (await top('currency')) > (await top('special')));
 await openSettings();
-await page.getByRole('button', { name: 'Move Special Abilities (small-screen order)' }).press('ArrowUp');
+await page.getByRole('button', { name: 'Move Abilities & Consumables (small-screen order)' }).press('ArrowUp');
 await goTab('Core');
 check('reordered section moves up', (await top('special')) < (await top('defense')));
 await openSettings();
@@ -758,7 +778,7 @@ await toggleEdit('classes');
   await p.getByRole('option', { name: 'Drow', exact: true }).first().click();
   const drow = p.getByRole('dialog', { name: 'Drow', exact: true });
   await drow.waitFor();
-  check('a card says which Special Abilities it adds', (await drow.getByText('Also adds to Special Abilities: Dancing Lights, Darkness, Faerie Fire').count()) >= 1);
+  check('a card says which abilities it adds', (await drow.getByText('Also adds to Abilities & Consumables: Dancing Lights, Darkness, Faerie Fire').count()) >= 1);
   await drow.getByRole('button', { name: /^Add \d+ traits? to the sheet$/ }).click();
   await drow.getByRole('button', { name: 'Close', exact: true }).click();
   const specialValues = await p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));

@@ -349,6 +349,8 @@ export interface Item extends Identified {
   slot: MagicSlot | '';
   /** Charges left (wands, staves); 0 = not charged. */
   charges: number;
+  /** Used up as it's used: by charge (wands) or one from the stack (potions, scrolls, alchemist's fire). Listed under Abilities & Consumables. */
+  consumable: '' | 'charges' | 'quantity';
   notes: string;
   /** Bonuses the item gives while equipped and on the character (belt +4 Str, ring +1 deflection). */
   effects: ItemEffect[];

@@ -12,6 +12,9 @@
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import { payCost, poolState, refillPools } from '../../lib/rules/pools';
+  import { consumableRows, useConsumable } from '../../lib/rules/consumables';
+  import { removeItem } from '../../lib/rules/items';
+  import type { Item } from '../../lib/model/types';
   import type { PoolCost, SpecialAbility } from '../../lib/model/types';
 
   const c = $derived(app.char);
@@ -27,6 +30,18 @@
   const poolOptions = $derived(c.resources.map((r) => ({ value: r.id, label: r.name.trim() || 'Unnamed pool' })));
   const pool = (k: PoolCost) => poolState(c, app.d.resources, k.resourceId);
 
+  const consumables = $derived(consumableRows(c.items));
+  const leftText = (kind: 'charges' | 'quantity', n: number) => (kind === 'charges' ? `${n} charge${n === 1 ? '' : 's'}` : `×${n}`);
+  function spend(it: Item) {
+    if (!useConsumable(it)) return;
+    const left = it.consumable === 'charges' ? it.charges : it.quantity;
+    app.notify(`Used ${it.name || 'item'}: ${it.consumable === 'charges' ? `${left} charge${left === 1 ? '' : 's'}` : left} left.`);
+  }
+  function removeFromGear(it: Item) {
+    removeItem(c.items, it);
+    app.notify(`Removed ${it.name || 'the item'} from Equipment.`);
+  }
+
   function use(a: SpecialAbility, k: PoolCost) {
     const p = pool(k);
     if (!p) return;
@@ -38,11 +53,12 @@
 <Section id="special" editable>
   {#snippet info()}
     <p>Track limited-use abilities from classes, feats, racial traits and items. Each can have several counters (e.g. 3/day and 5 rounds).</p>
+    <p><strong>Consumables</strong> are listed from Equipment: gear marked "Used up" (potions, scrolls, wands, alchemist's fire) that's on you. Use spends a charge or one from the stack in Equipment, so there's one count. An empty wand stays (it still sells); a stack used up can be removed from your gear.</p>
     <p>Maximums can be formulas, e.g. <code>3 + @cha.mod</code>. "Reset rounds" and "New day" clear per-round and per-day counters; "New day" also refills Resources.</p>
     <p><strong>Pool costs</strong>: an ability that spends from a shared pool (abundant step: 2 ki, a deed: 1 grit) gets a cost instead of its own counter. Pools are Resources under Readiness; "Use" spends from the pool, so every ability that draws on it shares one count.</p>
   {/snippet}
   {#snippet actions()}
-    <button type="button" class="head-btn" onclick={() => reset('round')}>Reset rounds</button>
+    <button type="button" class="head-btn" aria-label="Reset rounds" title="Reset per-round uses" onclick={() => reset('round')}><span class="max-sm:hidden">Reset rounds</span><span class="sm:hidden">Rounds ↺</span></button>
     <button type="button" class="head-btn" onclick={() => reset('day')}>New day</button>
   {/snippet}
   <EditMode>{#snippet children(editing)}
@@ -103,4 +119,26 @@
     {#snippet blank()}<div class="h-14"></div>{/snippet}
   </DynamicList>
   {/snippet}</EditMode>
+
+  {#if consumables.length}
+    <div class="subhead mt-1">Consumables</div>
+    <ul class="grid grid-cols-1 gap-x-4 text-sm @2xl:grid-cols-2 @5xl:grid-cols-3" aria-label="Consumables">
+      {#each consumables as { item: it, kind, left } (it.id)}
+        <li class={['flex items-center gap-2 border-b border-ink/10 py-0.5', { 'opacity-50': kind === 'charges' && left === 0 }]}>
+          <div class="min-w-0 flex-1">
+            <div class="truncate font-semibold" title={it.name}>{it.name || 'Unnamed item'}</div>
+            {#if it.notes.trim()}<div class="truncate text-xs opacity-70" title={it.notes}>{it.notes}</div>{/if}
+          </div>
+          <span class="shrink-0 tabular-nums" title={kind === 'charges' ? 'Charges left' : 'How many you have'}>{leftText(kind, left)}</span>
+          {#if left > 0}
+            <button type="button" class="btn shrink-0 py-0 text-xs print:hidden" aria-label="Use {it.name}" title={kind === 'charges' ? 'Spend a charge' : 'Use one'} onclick={() => spend(it)}>Use</button>
+          {:else if kind === 'quantity'}
+            <button type="button" class="shrink-0 text-xs underline opacity-70 print:hidden" onclick={() => removeFromGear(it)}>Remove from gear</button>
+          {:else}
+            <span class="shrink-0 text-xs opacity-70" title="An empty wand is still worth selling">empty</span>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </Section>

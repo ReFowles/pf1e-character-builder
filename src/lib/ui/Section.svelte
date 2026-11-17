@@ -69,7 +69,7 @@
         onclick={() => app.setSection(id, { collapsed: !ui.collapsed })}
       >
         <Chevron open={!ui.collapsed} class="size-5 print:hidden" />
-        <h2 class="truncate">{title}</h2>
+        <h2 class="truncate max-sm:line-clamp-2 max-sm:whitespace-normal">{title}</h2>
       </button>
       <div class="flex items-center gap-1 print:hidden">
         {#if actions}{@render actions()}{/if}

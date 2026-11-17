@@ -8,7 +8,7 @@
   import { moveItem } from '../../lib/arrays';
   import { sortable } from '../../lib/ui/sortable';
   import { round2 } from '../../lib/rules/math';
-  import { carriedItems, wornItems } from '../../lib/rules/derive';
+  import { carriedItems, removeItem, wornItems } from '../../lib/rules/items';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -17,7 +17,7 @@
   import EditHint from '../../lib/ui/EditHint.svelte';
   import { gp, lb } from '../../lib/ui/format';
   import Select, { opts } from '../../lib/ui/Select.svelte';
-  import { CONSUMABLE_CHARGES, CONSUMABLE_MAX_LEVEL, consumableName, consumablePrice, consumableSpec, type ConsumableKind } from '../../lib/rules/consumables';
+  import { CONSUMABLE_CHARGES, CONSUMABLE_MAX_LEVEL, consumableKindOf, consumableName, consumablePrice, consumableSpec, isAlchemicalGear, type ConsumableKind } from '../../lib/rules/consumables';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
@@ -77,11 +77,7 @@
     c.items.push({ ...make.item(), containerId });
   }
 
-  function remove(it: Item) {
-    // Contents fall out to wherever the container was.
-    for (const ch of c.items.filter((i) => i.containerId === it.id)) ch.containerId = it.containerId;
-    c.items.splice(c.items.indexOf(it), 1);
-  }
+  const remove = (it: Item) => removeItem(c.items, it);
 
   /** Swap with the previous/next item in the same container. */
   function move(it: Item, dir: -1 | 1) {
@@ -116,7 +112,7 @@
   {#snippet info()}
     <p>Carried weight counts weapons, armor, gear and coins. Items in a weightless container (bag of holding) or marked away (on a mount, at home) don't count, nor do their contents.</p>
     <p>Value counts everything you own, carried or not, including stashed coins (1 pp = 10 gp, 1 sp = 0.1 gp, 1 cp = 0.01 gp).</p>
-    <p>In Edit, the search can build potions, scrolls and wands from any spell at the standard price (level × caster level × 50, 25 or 750 gp; wands start with 50 charges, tracked in Ch.). Tick Eqp for worn or wielded gear; equipped items with a slot (set in Edit) are listed under Magic Items. Load: {d.load} (light up to {d.capacity.light} lb, medium up to {d.capacity.medium} lb, heavy up to {d.capacity.heavy} lb).</p>
+    <p>In Edit, the search can build potions, scrolls and wands from any spell at the standard price (level × caster level × 50, 25 or 750 gp; wands start with 50 charges, tracked in Ch.). Potions, scrolls, wands and alchemical gear are marked "Used up" and listed under Abilities & Consumables on the Core tab, where Use spends one. Tick Eqp for worn or wielded gear; equipped items with a slot (set in Edit) are listed under Magic Items. Load: {d.load} (light up to {d.capacity.light} lb, medium up to {d.capacity.medium} lb, heavy up to {d.capacity.heavy} lb).</p>
   {/snippet}
   <div class="grid grid-cols-3 gap-1 text-center text-sm sm:grid-cols-6">
     <div class="stat"><div class="font-bold">{d.capacity.light}</div><div class="field-label">Light load</div></div>
@@ -209,6 +205,19 @@
                       <label class="inline-flex items-center gap-1" title="Contents weigh nothing (bag of holding)"><input type="checkbox" bind:checked={it.weightless} />Weightless</label>
                     {/if}
                     <label class="inline-flex items-center gap-1" title="Not on the character (mount, camp, home)"><input type="checkbox" bind:checked={it.notCarried} />Away</label>
+                    <label class="inline-flex items-center gap-1" title="Used up as it's used: listed under Abilities & Consumables with a Use button">
+                      <span class="field-label">Used up</span>
+                      <Select
+                        class="h-6 w-28 text-xs"
+                        bind:value={it.consumable}
+                        options={[
+                          { value: '' as const, label: '—' },
+                          { value: 'quantity' as const, label: 'One at a time' },
+                          { value: 'charges' as const, label: 'By charge' },
+                        ]}
+                        aria-label="Used up"
+                      />
+                    </label>
                     <label class="inline-flex items-center gap-1" title="A magic item: set its slot and effects"><input type="checkbox" bind:checked={it.magic} />Magic</label>
                     {#if it.magic}
                       <Select class="h-6 w-24 text-xs" bind:value={it.slot} options={[{ value: '' as const, label: 'No slot' }, ...opts(MAGIC_SLOTS)]} aria-label="Magic item slot" />
@@ -265,12 +274,12 @@
             <DbPicker
               kind="items"
               label="Find gear or magic item"
-              filter={(it) => !it.weapon && !it.armor}
+              filter={(it) => (!it.weapon || isAlchemicalGear(it.name)) && !it.armor}
               onpick={(it) => {
                 const slot = it.category === 'magic' ? toSlot(it.slot) || 'slotless' : '';
                 // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
                 const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic: it.category === 'magic', slot, equipped: !!slot, effects });
+                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic: it.category === 'magic', slot, equipped: !!slot, effects, consumable: consumableKindOf(it) });
               }}
             >
               {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''} · {it.weight} lb · {it.price}{/snippet}
@@ -298,6 +307,7 @@
                   price: consumablePrice(kind, spec.level, spec.casterLevel),
                   magic: true,
                   charges: CONSUMABLE_CHARGES[kind],
+                  consumable: kind === 'wand' ? 'charges' : 'quantity',
                   notes: sp.summary,
                 });
               }}

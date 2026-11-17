@@ -25,7 +25,7 @@
 <Section id="classAbilities" editable>
   {#snippet info()}
     <p>Record class features as you gain them, with the class level they arrived at. Sort groups them by class, then level.</p>
-    <p>Abilities with limited uses also belong in Special Abilities on the Core tab, where uses can be tracked.</p>
+    <p>Abilities with limited uses also belong in Abilities & Consumables on the Core tab, where uses can be tracked.</p>
   {/snippet}
   {#snippet actions()}
     <EditMode>{#snippet children(editing)}{#if editing}<button type="button" class="head-btn" onclick={sort}>Sort</button>{/if}{/snippet}</EditMode>

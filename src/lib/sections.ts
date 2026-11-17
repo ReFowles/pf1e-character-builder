@@ -38,7 +38,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'macros', title: 'Macros', tab: 'core' },
   { id: 'offense', title: 'Offense', tab: 'core' },
   { id: 'defense', title: 'Defense', tab: 'core' },
-  { id: 'special', title: 'Special Abilities', tab: 'core' },
+  { id: 'special', title: 'Abilities & Consumables', tab: 'core' },
   { id: 'currency', title: 'Currency', tab: 'core' },
   { id: 'bio', title: 'Character Bio', tab: 'character' },
   { id: 'portrait', title: 'Portrait', tab: 'character' },

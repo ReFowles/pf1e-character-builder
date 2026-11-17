@@ -2,6 +2,8 @@
 // (Core Rulebook): the item's spell level is the lowest level any class casts
 // it at, and its caster level is the minimum for that class.
 import type { DbSpell } from '../db/types';
+import type { Item } from '../model/types';
+import { itemsOnCharacter } from './items';
 import { PRESET_SPELL_TABLE, SPELL_TABLE_BY_ID } from './spellTables';
 
 export type ConsumableKind = 'potion' | 'scroll' | 'wand';
@@ -50,3 +52,49 @@ export function consumableName(kind: ConsumableKind, spell: string, spec: Consum
 }
 
 export const CONSUMABLE_CHARGES: Record<ConsumableKind, number> = { potion: 0, scroll: 0, wand: 50 };
+
+// --- Consumables on the sheet -------------------------------------------------
+// Consumables live in Equipment; the Abilities & Consumables section lists the
+// ones on the character and spends from the item itself (one count to keep right).
+
+/** Mundane gear used up one at a time: alchemical splash weapons and tools, remedies. */
+const USED_UP = /^(acid|alchemist's fire|antitoxin|holy water|unholy water|tanglefoot bag|thunderstone|smokestick|sunrod|tindertwig|alchemist's kindness|bladeguard|antiplague|air crystals|alchemical grease|ambrosia|pedzahr|oil of\b|potion of\b|elixir of\b|scroll of\b|salve of\b|dust of\b)\b/i;
+
+/** How a picked or existing item is spent: wands and staves by charge, potions, scrolls and alchemical gear by count. */
+export function consumableKindOf(it: { name: string; category?: string; charges?: number }): Item['consumable'] {
+  const name = it.name.trim();
+  if (/^(wand|staff)\b/i.test(name) || (it.charges ?? 0) > 0) return 'charges';
+  if (USED_UP.test(name) || it.category === 'remedy' || it.category === 'herb') return 'quantity';
+  return '';
+}
+
+/** Alchemical items the data files under weapons (thrown splash weapons) but that are bought and used up as gear. */
+export const isAlchemicalGear = (name: string) => USED_UP.test(name.trim());
+
+export interface ConsumableRow {
+  item: Item;
+  /** Charges or quantity left. */
+  left: number;
+  kind: 'charges' | 'quantity';
+}
+
+/** Consumables on the character (not away, nor in something away), in Equipment order. */
+export const consumableRows = (items: Item[]): ConsumableRow[] =>
+  itemsOnCharacter(items)
+    .filter((it) => it.consumable)
+    .map((it) => ({ item: it, kind: it.consumable as ConsumableRow['kind'], left: it.consumable === 'charges' ? it.charges : it.quantity }));
+
+/** Use one: a charge from a wand, or one from the stack. False when there's none left. */
+export function useConsumable(it: Item): boolean {
+  if (it.consumable === 'charges') {
+    if (it.charges <= 0) return false;
+    it.charges -= 1;
+    return true;
+  }
+  if (it.consumable === 'quantity') {
+    if (it.quantity <= 0) return false;
+    it.quantity -= 1;
+    return true;
+  }
+  return false;
+}

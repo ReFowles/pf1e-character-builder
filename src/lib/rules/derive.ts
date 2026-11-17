@@ -24,6 +24,7 @@ import { scaleDice } from './dice';
 import { formatNotation, parseNotation } from '../dice/notation';
 import { ABILITY_INCREASE_TIERS, PATH_HP, mythicPowerMax, surgeDie } from './mythic';
 import { addFractions, formatFraction, parseFraction } from './fraction';
+import { carriedItems, wornItems } from './items';
 import {
   COINS_PER_LB,
   LOAD_PENALTIES,
@@ -797,37 +798,6 @@ export function derive(c: Character): Derived {
 export const macroSlug = (m: { libraryId?: string; name: string }) => m.libraryId || slug(m.name);
 
 const fmtSigned = (n: number) => (n < 0 ? `${n}` : `+${n}`);
-
-/** Items whose weight counts: not inside a weightless or uncarried container. */
-/** Equipped magic items that are on the character (not away, nor inside something away). */
-export function wornItems(items: Item[]): Item[] {
-  const byId = new Map(items.map((i) => [i.id, i]));
-  return items.filter((item) => {
-    if (!item.equipped || !item.magic) return false;
-    const seen = new Set<string>();
-    for (let x: Item | undefined = item; x && !seen.has(x.id); x = x.containerId ? byId.get(x.containerId) : undefined) {
-      if (x.notCarried) return false;
-      seen.add(x.id);
-    }
-    return true;
-  });
-}
-
-export function carriedItems(items: Item[]): Item[] {
-  const byId = new Map(items.map((i) => [i.id, i]));
-  const counts = (item: Item): boolean => {
-    if (item.notCarried) return false;
-    const seen = new Set<string>([item.id]);
-    let parent = item.containerId ? byId.get(item.containerId) : undefined;
-    while (parent && !seen.has(parent.id)) {
-      if (parent.weightless || parent.notCarried) return false;
-      seen.add(parent.id);
-      parent = parent.containerId ? byId.get(parent.containerId) : undefined;
-    }
-    return true;
-  };
-  return items.filter(counts);
-}
 
 function coinWeight(c: Character): number {
   const coins = coinCount(c.currency.carried) + c.currency.locations.filter((l) => !l.weightless).reduce((s, l) => s + coinCount(l.coins), 0);

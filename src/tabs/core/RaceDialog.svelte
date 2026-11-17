@@ -81,7 +81,7 @@
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   // Racial traits always go in Traits; their spells and limited-use powers also get Special Abilities.
   const onSheet = (t: DbRaceTrait) => c.traits.some((x) => x.kind === 'racial' && same(x.name, t.name));
-  /** What a trait adds to Special Abilities, for the card hint. */
+  /** What a trait adds to Abilities & Consumables, for the card hint. */
   const specialsOf = (t: { name: string; text: string; spells?: DbRaceTrait['spells'] }) => (r ? traitSpecialAbilities(t, r.name) : []);
 
   const STANDARD = 'Standard Racial Traits';
@@ -179,7 +179,7 @@
       {#if onSheet}<span class="text-xs opacity-70">On the sheet</span>{/if}
     </span>
     <span class={['block text-xs whitespace-pre-line', on ? 'opacity-80' : 'opacity-60']}>{text}</span>
-    {#if adds.length}<span class="block text-xs opacity-70">Also adds to Special Abilities: {adds.join(', ')}</span>{/if}
+    {#if adds.length}<span class="block text-xs opacity-70">Also adds to Abilities & Consumables: {adds.join(', ')}</span>{/if}
     {#if source}<span class="block text-[0.65rem] opacity-50">{source}</span>{/if}
   </button>
 {/snippet}
@@ -289,7 +289,7 @@
 
   {#snippet footer()}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p class="min-w-48 flex-1 text-xs opacity-60">Applying copies the race onto the sheet. Every trait goes in Traits; spell-like abilities and limited-use powers also get their own Special Abilities. Bonuses that only apply sometimes ("+4 dodge vs giants") become situational notes beside their stat, never added to it. Everything an alternate grants stays in its trait text.</p>
+      <p class="min-w-48 flex-1 text-xs opacity-60">Applying copies the race onto the sheet. Every trait goes in Traits; spell-like abilities and limited-use powers also get their own entries in Abilities & Consumables. Bonuses that only apply sometimes ("+4 dodge vs giants") become situational notes beside their stat, never added to it. Everything an alternate grants stays in its trait text.</p>
       {#if r}
         <button type="button" class="btn-primary" disabled={!adding && !removing} onclick={confirmTraits}>{changeLabel}</button>
       {/if}

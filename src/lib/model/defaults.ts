@@ -45,7 +45,7 @@ import type {
   EidolonEvolution,
 } from './types';
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 const ability = (): AbilityScore => ({
   base: 10,
@@ -198,6 +198,7 @@ export const make = {
     magic: false,
     slot: '',
     charges: 0,
+    consumable: '',
     notes: '',
     effects: [],
   }),

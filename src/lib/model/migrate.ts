@@ -6,6 +6,7 @@ import { round2 } from '../rules/math';
 import { enchantCost } from '../rules/gear';
 import { presetEffects } from '../rules/itemEffects';
 import { coinsToGp } from '../rules/tables';
+import { consumableKindOf } from '../rules/consumables';
 
 type Plain = Record<string, any>;
 
@@ -248,6 +249,12 @@ STEPS[15] = (d) => {
   }
   return { ...d, abilities, abilityColumns: columns };
 };
+
+STEPS[16] = (d) => ({
+  ...d,
+  // Items say how they're used up, so wands, potions and alchemist's fire list under Abilities & Consumables.
+  items: arr(d.items).map((it) => ('consumable' in it ? it : { ...it, consumable: consumableKindOf({ name: String(it.name ?? ''), charges: Number(it.charges) || 0 }) })),
+});
 
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
