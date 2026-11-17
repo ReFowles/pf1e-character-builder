@@ -852,8 +852,28 @@ await toggleEdit('classes');
   check('half a gold piece comes as 5 sp', (await p.locator('[data-section=equipment]').getByLabel('sp carried', { exact: true }).inputValue()) === '23');
   await editEq();
 
+  console.log('— weapons and armor in Equipment');
+  const gearRow = (name: string) => p.locator('[data-section=equipment] tbody tr', { has: p.getByRole('button', { name, exact: true }) });
+  check('weapons and armor are listed under the gear', (await gearRow('Longsword').count()) === 1 && (await gearRow('Breastplate').count()) === 1);
+  const gpBeforeSword = Number(await carriedGp());
+  await gearRow('Longsword').getByRole('button', { name: /^Actions for / }).click();
+  await p.getByRole('menuitem', { name: 'Sell…' }).click();
+  await p.getByRole('dialog', { name: 'Sell Longsword' }).getByRole('button', { name: 'Sell', exact: true }).click();
+  check('a sold weapon leaves Offense and pays into coins', (await gearRow('Longsword').count()) === 0 && Number(await carriedGp()) > gpBeforeSword, `${gpBeforeSword} → ${await carriedGp()}`);
+  await gearRow('Breastplate').getByRole('button', { name: /^Actions for / }).click();
+  await p.getByRole('menuitem', { name: 'Leave it behind (away)' }).click();
+  check('armor left behind is marked away', (await gearRow('Breastplate').getByText('away').count()) === 1);
+  await gearRow('Breastplate').getByRole('button', { name: 'Breastplate', exact: true }).click();
+  await p.waitForTimeout(400);
+  check('clicking a name goes to Defense', p.url().endsWith('#core') && (await p.locator('[data-section=defense]').isVisible()));
+  await p.goto(`${args.url}/#character`);
+  await gearRow('Breastplate').getByRole('button', { name: /^Actions for / }).click();
+  await p.getByRole('menuitem', { name: 'Bring it along' }).click();
+
   console.log('— stashing armor');
   await p.goto(`${args.url}/#core`);
+  // Bringing armor back doesn't put it on again: wear it first.
+  await p.locator('[data-section=defense]').getByLabel('Equipped').first().check();
   const acBefore = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
   await p.locator('[data-section=defense] .section-head').getByRole('button', { name: /^Edit / }).click();
   await p.locator('[data-section=defense]').getByLabel('Away').first().check();

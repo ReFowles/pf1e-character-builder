@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { tick } from 'svelte';
   import { make } from '../../lib/model/defaults';
   import { ABILITIES, ABILITY_NAMES, SAVES, SAVE_NAMES, type Ability, type ClassDef } from '../../lib/model/types';
   import { classData } from '../../lib/db/classData.svelte';
@@ -8,7 +7,7 @@
   import { prestigeLevelOf } from '../../lib/rules/prestige';
   import { archetypesFor, findDbClass, isFeature, progression, spellGains, spellTableFor, universalGains, type ProgressionFeature } from '../../lib/rules/progression';
   import { roll } from '../../lib/dice/rolls.svelte';
-  import { SECTION_BY_ID } from '../../lib/sections';
+  import { goToSection } from '../../lib/ui/goToSection';
   import { app } from '../../lib/state.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -114,12 +113,7 @@
     ticked = {};
   });
 
-  async function goTo(section: string) {
-    const tab = SECTION_BY_ID[section]?.tab;
-    if (tab && app.tab !== tab) app.setTab(tab);
-    await tick();
-    document.querySelector(`[data-section="${section}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  const goTo = goToSection;
   function addFeat() {
     c.feats.push(make.feat(level));
     void goTo('feats');

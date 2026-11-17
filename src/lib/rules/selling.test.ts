@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { make, newCharacter } from '../model/defaults';
 import type { Item } from '../model/types';
-import { addGp, saleTotal, sellItem, sellValue } from './selling';
+import { addGp, gearSaleValue, saleTotal, sellGear, sellItem, sellValue } from './selling';
 
 const item = (name: string, extra: Partial<Item> = {}): Item => ({ ...make.item(), name, ...extra });
 
@@ -45,5 +45,20 @@ describe('selling', () => {
     sellItem(c, pouch, { withContents: true });
     expect(c.items).toEqual([]);
     expect(c.currency.carried).toMatchObject({ gp: 101, sp: 5 });
+  });
+
+  it('sells weapons and armor at half their full value', () => {
+    const c = newCharacter();
+    const sword = { ...make.weapon(), name: 'Longsword +1', price: 15, enhancement: 1 };
+    const daggers = { ...make.weapon(), name: 'Dagger', price: 2, quantity: 4 };
+    c.weapons.push(sword, daggers);
+    // 15 + 300 masterwork + 2,000 enhancement.
+    expect(gearSaleValue(sword, 'weapon')).toBe(1157.5);
+    expect(sellGear(c, daggers, 'weapon', 3)).toBe(3);
+    expect(daggers.quantity).toBe(1);
+    sellGear(c, sword, 'weapon');
+    expect(c.weapons.map((w) => w.name)).toEqual(['Dagger']);
+    expect(c.currency.carried.gp).toBe(1160);
+    expect(c.currency.carried.sp).toBe(5);
   });
 });

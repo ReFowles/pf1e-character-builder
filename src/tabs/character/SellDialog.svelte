@@ -1,50 +1,64 @@
+<script lang="ts" module>
+  import type { ArmorPiece, Item, Weapon } from '../../lib/model/types';
+
+  /** What's being sold: gear from Equipment, or a weapon or armor piece. */
+  export type SaleTarget = { kind: 'item'; item: Item } | { kind: 'weapon'; piece: Weapon } | { kind: 'armor'; piece: ArmorPiece };
+</script>
+
 <script lang="ts">
-  import type { Item } from '../../lib/model/types';
-  import { contentsOf, saleTotal, sellItem } from '../../lib/rules/selling';
+  import { contentsOf, gearSaleValue, saleTotal, sellGear, sellItem } from '../../lib/rules/selling';
   import { app } from '../../lib/state.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import { gp } from '../../lib/ui/format';
 
-  // Sell an item from Equipment: how many (for a stack) and whether a container's
-  // contents go too. The gp lands in carried coins; the toast offers Undo.
+  // Sell from Equipment: how many (for a stack) and whether a container's contents go
+  // too. The gp lands in carried coins; the toast offers Undo.
   interface Props {
-    item: Item | null;
+    target: SaleTarget | null;
   }
-  let { item = $bindable() }: Props = $props();
+  let { target = $bindable() }: Props = $props();
 
   let count = $state(1);
   let withContents = $state(false);
   let open = $state(false);
 
+  const c = $derived(app.char);
+  const thing = $derived(target ? (target.kind === 'item' ? target.item : target.piece) : null);
+  const quantity = $derived(thing?.quantity ?? 0);
+
   $effect(() => {
-    if (!item) return;
-    count = item.quantity;
+    if (!thing) return;
+    count = thing.quantity;
     withContents = false;
     open = true;
   });
   $effect(() => {
-    if (!open) item = null;
+    if (!open) target = null;
   });
 
-  const c = $derived(app.char);
+  const item = $derived(target?.kind === 'item' ? target.item : null);
   const contents = $derived(item ? contentsOf(c.items, item.id) : []);
-  const total = $derived(item ? saleTotal(c.items, item, { count, withContents }) : 0);
-  const name = $derived(item?.name.trim() || 'this item');
-  const partial = $derived(!!item && count < item.quantity);
+  const total = $derived.by(() => {
+    if (!target) return 0;
+    return target.kind === 'item' ? saleTotal(c.items, target.item, { count, withContents }) : gearSaleValue(target.piece, target.kind, count);
+  });
+  const name = $derived(thing?.name.trim() || (target?.kind === 'weapon' ? 'this weapon' : target?.kind === 'armor' ? 'this armor' : 'this item'));
+  const partial = $derived(count < quantity);
+  const isWand = $derived(!!item && item.consumable === 'charges' && /^wand\b/i.test(item.name.trim()));
 
   function sell() {
-    if (!item || count <= 0) return;
+    if (!target || count <= 0) return;
     const charId = c.id;
-    const before = $state.snapshot({ items: c.items, coins: c.currency.carried });
-    const sold = item.quantity > 1 ? `${count}× ${name}` : name;
-    const earned = sellItem(c, item, { count, withContents });
+    const before = $state.snapshot({ items: c.items, weapons: c.weapons, armor: c.armor, coins: c.currency.carried });
+    const sold = quantity > 1 ? `${count}× ${name}` : name;
+    const earned = target.kind === 'item' ? sellItem(c, target.item, { count, withContents }) : sellGear(c, target.piece, target.kind, count);
     open = false;
     app.notify(`Sold ${sold} for ${gp(earned)}.`, {
       label: 'Undo',
       run: () => {
         if (app.char.id !== charId) return;
-        app.char.items = before.items;
+        Object.assign(app.char, { items: before.items, weapons: before.weapons, armor: before.armor });
         app.char.currency.carried = before.coins;
       },
     });
@@ -52,17 +66,17 @@
 </script>
 
 <Modal bind:open title="Sell {name}" width="max-w-md">
-  {#if item}
+  {#if thing}
     <div class="flex flex-col gap-3 p-3 text-sm">
       <p class="opacity-80">
-        {#if item.tradeGood}Trade goods sell for their full value.{:else}Items sell for half their value{item.consumable === 'charges' && /^wand\b/i.test(item.name.trim()) ? ', a wand in proportion to its charges left' : ''}.{/if}
+        {#if item?.tradeGood}Trade goods sell for their full value.{:else}Items sell for half their value{isWand ? ', a wand in proportion to its charges left' : target?.kind !== 'item' ? ', masterwork and enhancement included' : ''}.{/if}
         The gold goes into your carried coins.
       </p>
-      {#if item.quantity > 1}
+      {#if quantity > 1}
         <label class="flex items-center gap-2">
           <span class="field-label">How many</span>
-          <NumInput class="w-16" bind:value={() => count, (v) => (count = Math.max(1, Math.min(item!.quantity, v)))} aria-label="How many to sell" />
-          <span class="opacity-70">of {item.quantity}</span>
+          <NumInput class="w-16" bind:value={() => count, (v) => (count = Math.max(1, Math.min(quantity, v)))} aria-label="How many to sell" />
+          <span class="opacity-70">of {quantity}</span>
         </label>
       {/if}
       {#if contents.length}

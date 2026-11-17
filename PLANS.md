@@ -60,8 +60,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 2c. Weapons and armor in Equipment
 
-- Equipment shows weapons and armor as read-only rows. They are derived from `c.weapons` and `c.armor` and link to Offense / Defense for editing. Their actions are Sell, Stash and Hide, so the gear list and totals show everything owned in one place.
-- Weight and value totals already include them. This plan only adds the rows and actions.
+**Shipped.** Equipment lists weapons and armor under the gear as read-only rows (derived from `c.weapons` and `c.armor`, full value shown). A name jumps to Offense or Defense for editing (`ui/goToSection.ts`); the row's ⋯ menu sells (half the full value, via `sellGear`), stashes and hides them.
 
 ### 2d. Effects that become macros
 
@@ -117,9 +116,8 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
-2. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
-3. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
-4. **Ammunition (2e).**
-5. **Special materials (2g), then hardness and hit points (2f).**
-6. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+1. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
+2. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
+3. **Ammunition (2e).**
+4. **Special materials (2g), then hardness and hit points (2f).**
+5. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.

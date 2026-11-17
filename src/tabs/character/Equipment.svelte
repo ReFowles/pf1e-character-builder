@@ -18,15 +18,36 @@
   import { gp, lb } from '../../lib/ui/format';
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import RowMenu from '../../lib/ui/RowMenu.svelte';
-  import SellDialog from './SellDialog.svelte';
+  import SellDialog, { type SaleTarget } from './SellDialog.svelte';
+  import { goToSection } from '../../lib/ui/goToSection';
+  import type { ArmorPiece, Weapon } from '../../lib/model/types';
   import { CONSUMABLE_CHARGES, CONSUMABLE_MAX_LEVEL, consumableKindOf, consumableName, consumablePrice, consumableSpec, isAlchemicalGear, type ConsumableKind } from '../../lib/rules/consumables';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
   /** The item in the Sell dialog. */
-  let selling = $state<Item | null>(null);
+  let selling = $state<SaleTarget | null>(null);
+  type GearRow = { kind: 'weapon'; piece: Weapon; section: 'offense'; value: number } | { kind: 'armor'; piece: ArmorPiece; section: 'defense'; value: number };
+  /** Weapons and armor, listed read-only under the gear. */
+  const gear = $derived<GearRow[]>([
+    ...c.weapons.map((w) => ({ kind: 'weapon' as const, piece: w, section: 'offense' as const, value: d.weapons[w.id]?.value ?? w.price })),
+    ...c.armor.map((a) => ({ kind: 'armor' as const, piece: a, section: 'defense' as const, value: d.armor[a.id]?.value ?? a.price })),
+  ]);
+  const gearMenu = (g: GearRow) => [
+    { label: 'Sell…', title: 'Sell for half its full value; the gold goes into carried coins', run: () => (selling = g.kind === 'weapon' ? { kind: 'weapon', piece: g.piece } : { kind: 'armor', piece: g.piece }) },
+    {
+      label: g.piece.notCarried ? 'Bring it along' : 'Leave it behind (away)',
+      title: 'Away weapons and armor don’t count toward carried weight; armor left behind comes off',
+      run: () => {
+        g.piece.notCarried = !g.piece.notCarried;
+        if (g.kind === 'armor' && g.piece.notCarried) g.piece.equipped = false;
+      },
+    },
+    { label: g.piece.hidden ? 'Show on the sheet' : 'Hide from the sheet', title: 'Hidden pieces stay owned but are left off Offense / Defense outside edit mode (and print)', run: () => (g.piece.hidden = !g.piece.hidden) },
+    { label: `Edit in ${g.section === 'offense' ? 'Offense' : 'Defense'}`, run: () => goToSection(g.section) },
+  ];
   const rowMenu = (it: Item) => [
-    { label: 'Sell…', title: 'Sell for half its value (trade goods: full value); the gold goes into carried coins', run: () => (selling = it) },
+    { label: 'Sell…', title: 'Sell for half its value (trade goods: full value); the gold goes into carried coins', run: () => (selling = { kind: 'item', item: it }) },
     { label: it.notCarried ? 'Bring it along' : 'Leave it behind (away)', title: 'Away gear (at camp, on a mount) doesn’t count toward carried weight', run: () => (it.notCarried = !it.notCarried) },
   ];
 
@@ -120,6 +141,7 @@
   {#snippet info()}
     <p>Carried weight counts weapons, armor, gear and coins. Items in a weightless container (bag of holding) or marked away (on a mount, at home) don't count, nor do their contents.</p>
     <p>Value counts everything you own, carried or not, including stashed coins (1 pp = 10 gp, 1 sp = 0.1 gp, 1 cp = 0.01 gp).</p>
+    <p>Weapons and armor are listed under your gear so everything you own is in one place; edit them in Offense and Defense (click a name). Their ⋯ menu sells, stashes or hides them. Gear sells for half its value (trade goods for full value) into your carried coins, with Undo on the toast.</p>
     <p>In Edit, the search can build potions, scrolls and wands from any spell at the standard price (level × caster level × 50, 25 or 750 gp; wands start with 50 charges, tracked in Ch.). Potions, scrolls, wands and alchemical gear are marked "Used up" and listed under Abilities & Consumables on the Core tab, where Use spends one. Tick Eqp for worn or wielded gear; equipped items with a slot (set in Edit) are listed under Magic Items. Load: {d.load} (light up to {d.capacity.light} lb, medium up to {d.capacity.medium} lb, heavy up to {d.capacity.heavy} lb).</p>
   {/snippet}
   <div class="grid grid-cols-3 gap-1 text-center text-sm sm:grid-cols-6">
@@ -186,7 +208,7 @@
                     <button type="button" class="icon-btn" aria-label="Move {it.name} up" disabled={isEdge(it, -1)} onclick={() => move(it, -1)}>↑</button>
                     <button type="button" class="icon-btn" aria-label="Move {it.name} down" disabled={isEdge(it, 1)} onclick={() => move(it, 1)}>↓</button>
                     {#if it.isContainer}<button type="button" class="icon-btn" title="Add item inside" aria-label="Add item inside {it.name}" onclick={() => addItem(it.id)}>＋</button>{/if}
-                    <button type="button" class="icon-btn text-[0.6rem] font-bold" title="Sell…" aria-label="Sell {it.name}" onclick={() => (selling = it)}>gp</button>
+                    <button type="button" class="icon-btn text-[0.6rem] font-bold" title="Sell…" aria-label="Sell {it.name}" onclick={() => (selling = { kind: 'item', item: it })}>gp</button>
                     <button type="button" class="icon-btn text-accent" aria-label="Remove {it.name}" onclick={() => remove(it)}>✕</button>
                   </div>
                 </td>
@@ -268,6 +290,32 @@
             <tr><td colspan="10" class="py-2 text-center text-sm italic opacity-60">No gear yet.<EditHint /></td></tr>
           {/each}
         </tbody>
+        {#if gear.length}
+          <!-- Weapons and armor are edited in Offense and Defense; here they're listed so everything owned is in one place. -->
+          <tbody>
+            <tr><td colspan="10" class="pt-2"><span class="subhead block border-0">Weapons & armor</span></td></tr>
+            {#each gear as g (g.piece.id)}
+              {@const p = g.piece}
+              <tr class={[{ 'opacity-50': p.notCarried }]}>
+                <td data-label="Eqp" class="w-8 text-center align-middle">{#if g.kind === 'armor' && (p as ArmorPiece).equipped && !p.notCarried}<span title="Worn">✓</span>{/if}</td>
+                <td data-label="Qty" class="w-12 text-center align-middle tabular-nums">{p.quantity}</td>
+                <td data-label="Item" class="min-w-36 align-middle">
+                  <button type="button" class="w-full truncate px-1 text-left underline decoration-ink/30 underline-offset-2 hover:decoration-ink" title="Edit in {g.section === 'offense' ? 'Offense' : 'Defense'}" onclick={() => goToSection(g.section)}>{p.name || (g.kind === 'weapon' ? 'Weapon' : 'Armor')}</button>
+                </td>
+                {#if editing}<td data-label="Wt ea." class="w-12 text-center align-middle tabular-nums">{round2(p.weight)}</td>{/if}
+                <td data-label={editing ? 'Total' : 'Wt'} class="w-14 text-center align-middle text-xs tabular-nums">{round2(p.weight * p.quantity)}</td>
+                <td data-label="gp ea." class="w-16 text-center align-middle tabular-nums" title="Full value: masterwork and enhancement included">{g.value.toLocaleString()}</td>
+                {#if anyCharges && !editing}<td></td>{/if}
+                <td data-label="Notes" class="align-middle text-xs">
+                  <span class="opacity-70">{g.kind === 'weapon' ? 'Weapon' : (p as ArmorPiece).kind === 'shield' ? 'Shield' : 'Armor'}</span>
+                  {#if p.notCarried}<span class="chip ml-1 py-0 text-[0.6rem] uppercase">away</span>{/if}
+                  {#if p.hidden}<span class="chip ml-1 py-0 text-[0.6rem] uppercase" title="Left off the sheet outside edit mode">hidden</span>{/if}
+                </td>
+                <td class="w-6 align-middle"><RowMenu label={p.name || g.kind} items={gearMenu(g)} /></td>
+              </tr>
+            {/each}
+          </tbody>
+        {/if}
       </table>
 
       <datalist id="aura-schools">
@@ -414,5 +462,5 @@
       </div>
     {/snippet}
   </EditMode>
-  <SellDialog bind:item={selling} />
+  <SellDialog bind:target={selling} />
 </Section>

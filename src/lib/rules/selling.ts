@@ -1,6 +1,7 @@
 // Selling gear (Core Rulebook): items sell for half their value, trade goods for
 // full value. A partly used wand is worth its share of 50 charges.
-import type { Character, Coins, Item } from '../model/types';
+import type { ArmorPiece, Character, Coins, Item, Weapon } from '../model/types';
+import { gearValue } from './gear';
 import { round2 } from './math';
 import { removeItem } from './items';
 
@@ -63,6 +64,24 @@ export function sellItem(c: Character, it: Item, opts: SaleOptions = {}): number
     if (opts.withContents) for (const x of contentsOf(c.items, it.id)) c.items.splice(c.items.indexOf(x), 1);
     removeItem(c.items, it);
   }
+  addGp(c.currency.carried, gp);
+  return gp;
+}
+
+// --- Weapons and armor ----------------------------------------------------------
+
+/** What `count` of a weapon or armor piece sells for: half its full value (masterwork and enhancement included). */
+export const gearSaleValue = (piece: Weapon | ArmorPiece, kind: 'weapon' | 'armor', count = piece.quantity) =>
+  round2((gearValue(piece, kind) / 2) * Math.max(0, Math.min(count, piece.quantity)));
+
+/** Sell weapons or armor: the gp goes into carried coins; the piece (or some of several) leaves. Returns the gp earned. */
+export function sellGear(c: Character, piece: Weapon | ArmorPiece, kind: 'weapon' | 'armor', count = piece.quantity): number {
+  const n = Math.max(0, Math.min(count, piece.quantity));
+  if (!n) return 0;
+  const gp = gearSaleValue(piece, kind, n);
+  if (n < piece.quantity) piece.quantity -= n;
+  else if (kind === 'weapon') c.weapons = c.weapons.filter((w) => w.id !== piece.id);
+  else c.armor = c.armor.filter((a) => a.id !== piece.id);
   addGp(c.currency.carried, gp);
   return gp;
 }
