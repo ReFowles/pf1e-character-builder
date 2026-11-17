@@ -17,6 +17,7 @@ import { parse } from 'yaml';
 import type { DbAltRaceTrait, DbArchetype, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
 import { ABILITIES, SAVES } from '../../src/lib/model/types.ts';
 import { parseSpellLikes } from '../../src/lib/rules/spellLikes.ts';
+import { POOL_FEATURES, translateFormula, usePeriod } from '../../src/lib/rules/usesFormula.ts';
 import { slug } from '../../src/lib/slug.ts';
 import { archetypeFeatureName, baseName, boldParagraphs, extractTables, featureKey, featureLevels, prestigeTable, replacements, specialKey } from './progression.ts';
 
@@ -138,6 +139,24 @@ const spells: DbSpell[] = load('spells').map((d) => {
 });
 
 // --- Feats -------------------------------------------------------------------
+/** Limited uses from Foundry's `system.uses`, with the formula in our terms; undefined when there are none or the formula won't translate. */
+function usesOf(s: Record<string, any>, what: string): DbFeat['uses'] {
+  const per = usePeriod(s.uses?.per);
+  if (!per) return undefined;
+  const raw = String(s.uses?.maxFormula ?? '').trim() || (Number(s.uses?.max) > 0 ? String(s.uses.max) : '');
+  const max = translateFormula(raw);
+  if (!max) {
+    fallback(`${what} uses formula not translated`);
+    return undefined;
+  }
+  return { max, per };
+}
+/** Feats whose uses the data leaves out. */
+const FEAT_USES: Record<string, NonNullable<DbFeat['uses']>> = {
+  // Once per day per four character levels (monks use the class feature instead).
+  'Stunning Fist': { max: 'floor(@level / 4)', per: 'day' },
+};
+
 function feat(d: Doc): DbFeat {
   const description = text(d.system.description?.value);
   let summary = text(d.system.description?.summary, 200);
@@ -146,7 +165,8 @@ function feat(d: Doc): DbFeat {
     const benefit = description.match(/Benefits?:\s*([^\n]+)/)?.[1];
     summary = text(firstSentence(benefit ?? ''), 200);
   }
-  return { name: d.name, tags: d.system.tags ?? [], summary, description, source: source(d.system) };
+  const uses = FEAT_USES[d.name] ?? usesOf(d.system, 'feat');
+  return { name: d.name, tags: d.system.tags ?? [], summary, description, source: source(d.system), ...(uses ? { uses } : {}) };
 }
 
 // The system pack goes first so the by-name dedupe below keeps its entries (they carry sources).
@@ -273,7 +293,9 @@ function linkedFeature(f: Doc, level: number, max: number, archetype = false): D
   const name = archetype ? archetypeFeatureName(f.name) : baseName(f.name);
   const { html, tables } = extractTables(String(f.system.description?.value ?? ''));
   const description = text(html, FEATURE_TEXT);
-  return { id: f._id, name, ...featureLevels(name, f.system, description, level, max), summary: text(firstSentence(description), 200), description, ...(tables.length ? { tables } : {}) };
+  const uses = usesOf(f.system, 'class feature');
+  const pool = uses && POOL_FEATURES.test(name) ? { pool: true as const } : {};
+  return { id: f._id, name, ...featureLevels(name, f.system, description, level, max), summary: text(firstSentence(description), 200), description, ...(tables.length ? { tables } : {}), ...(uses ? { uses } : {}), ...pool };
 }
 
 function baseFeatures(d: Doc): (DbClassFeature & { id?: string })[] {

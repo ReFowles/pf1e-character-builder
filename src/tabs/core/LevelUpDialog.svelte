@@ -8,6 +8,7 @@
   import { archetypesFor, findDbClass, isFeature, progression, spellGains, spellTableFor, universalGains, type ProgressionFeature } from '../../lib/rules/progression';
   import { roll } from '../../lib/dice/rolls.svelte';
   import { goToSection } from '../../lib/ui/goToSection';
+  import { addFeatureUses, featureOnSheet, usesText } from '../../lib/rules/featureUses';
   import { app } from '../../lib/state.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -247,13 +248,26 @@
               <span class="opacity-70">No new features at this level.</span>
             {:else}
               {#each s.features as f, i (i)}
-                <label class="flex items-start gap-2" title={f.summary}>
-                  <input type="checkbox" class="mt-1" checked={onSheet(s.k, f.name)} onchange={() => toggleFeature(s.k, f)} />
-                  <span>
-                    <span class={{ 'text-accent': f.archetype }}>{f.label}</span>
-                    <span class="text-xs opacity-60">{f.first ? 'new' : 'improves'}{f.archetype ? ` · ${f.archetype}` : ''}</span>
-                  </span>
-                </label>
+                <div class="flex flex-wrap items-start gap-x-2">
+                  <label class="flex items-start gap-2" title={f.summary}>
+                    <input type="checkbox" class="mt-1" checked={onSheet(s.k, f.name)} onchange={() => toggleFeature(s.k, f)} />
+                    <span>
+                      <span class={{ 'text-accent': f.archetype }}>{f.label}</span>
+                      <span class="text-xs opacity-60">{f.first ? 'new' : 'improves'}{f.archetype ? ` · ${f.archetype}` : ''}</span>
+                    </span>
+                  </label>
+                  {#if f.uses}
+                    {@const now = usesText(f.uses, s.k, app.d.vars)}
+                    <span class="text-xs">
+                      {#if now}<span class="opacity-70">{f.pool ? 'pool' : 'uses'} now {now}</span>{/if}
+                      {#if featureOnSheet(c, s.k, f.name)}
+                        <span class="opacity-60">· tracked ✓</span>
+                      {:else}
+                        <button type="button" class="underline opacity-80 hover:opacity-100" title={f.pool ? 'Add it to Resources (Readiness)' : 'Track its uses under Abilities & Consumables'} onclick={() => addFeatureUses(c, s.k, f)}>{f.pool ? '+ Resources' : '+ track uses'}</button>
+                      {/if}
+                    </span>
+                  {/if}
+                </div>
               {/each}
               <span class="text-xs opacity-60">Ticked features are on the Class Abilities list.</span>
             {/if}

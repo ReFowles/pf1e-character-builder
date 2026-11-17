@@ -247,6 +247,7 @@ export interface Resource extends Identified {
   /** Uses spent; what's left is the max minus this. */
   used: number;
   notes: string;
+  origin?: Origin;
 }
 
 export type UsePeriod = 'round' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year' | 'other';
@@ -256,6 +257,13 @@ export interface UseCounter extends Identified {
   maxExpr: string;
   per: UsePeriod;
   used: number;
+}
+
+/** Where an ability or pool came from, so re-adding is recognised and removing the class (or item) can take it too. */
+export interface Origin {
+  kind: 'class' | 'feat' | 'race' | 'item';
+  /** Class id on the sheet, feat name, race name or item id. */
+  ref: string;
 }
 
 /** Points an ability spends from a Readiness resource each time it's used (abundant step: 2 ki). */
@@ -273,6 +281,7 @@ export interface SpecialAbility extends Identified {
   /** Points it spends from shared pools instead of (or as well as) its own uses. */
   costs: PoolCost[];
   notes: string;
+  origin?: Origin;
 }
 
 export interface MacroEffect extends Identified {

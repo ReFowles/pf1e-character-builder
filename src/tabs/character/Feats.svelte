@@ -3,6 +3,7 @@
   import { make } from '../../lib/model/defaults';
   import { uid } from '../../lib/model/id';
   import { bonusRowsFor, featKey } from '../../lib/rules/featBonuses';
+  import { addFeatUses, usesText } from '../../lib/rules/featureUses';
   import type { Feat } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
@@ -37,7 +38,7 @@
 <Section id="feats" editable>
   {#snippet info()}
     <p>Characters gain a feat at 1st level and every odd level after ({expected} at level {app.d.level}). Bonus feats from race or class don't count toward that; mark them in Source (e.g. "Fighter bonus").</p>
-    <p>Always-on feats such as Improved Initiative, Iron Will or Dodge add a row to that section's bonus list when picked (Weapon Focus adds +1 to all attacks: move it to the weapon's Atk misc if you carry several). Toughness is applied by name. Conditional feats (Power Attack, Deadly Aim…) are macros.</p>
+    <p>Always-on feats such as Improved Initiative, Iron Will or Dodge add a row to that section's bonus list when picked (Weapon Focus adds +1 to all attacks: move it to the weapon's Atk misc if you carry several). Toughness is applied by name. Conditional feats (Power Attack, Deadly Aim…) are macros. Feats with limited uses (Stunning Fist, Combat Reflexes) also add a tracker under Abilities & Consumables.</p>
   {/snippet}
   {#snippet actions()}
     <span class="text-xs" title="Feats from character level (excludes bonus feats)">{general}/{expected} level feats</span>
@@ -64,9 +65,11 @@
         onpick={(f) => {
           c.feats.push({ ...make.feat(Math.max(1, app.d.level)), name: f.name, source: 'Level', description: f.summary });
           applyBonuses(f.name);
+          // Feats with limited uses (Stunning Fist, Combat Reflexes) are tracked under Abilities & Consumables too.
+          if (addFeatUses(c, f)) app.notify(`${f.name}: uses added to Abilities & Consumables`);
         }}
       >
-        {#snippet detail(f)}{f.tags.join(', ')}{f.summary ? ` — ${f.summary}` : ''}{/snippet}
+        {#snippet detail(f)}{f.tags.join(', ')}{f.uses ? ` · ${usesText(f.uses, null, app.d.vars) || 'limited uses'}` : ''}{f.summary ? ` — ${f.summary}` : ''}{/snippet}
       </DbPicker>
     {/snippet}
   </DynamicTable>

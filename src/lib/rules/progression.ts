@@ -1,7 +1,7 @@
 // A class's progression table from the bundled class data: BAB, saves,
 // features and spells per day at each class level, with archetypes swapped
 // in. Also the universal level-up rewards by character level.
-import type { DbArchetype, DbClass, DbFeatureTable } from '../db/types';
+import type { DbArchetype, DbClass, DbFeatureTable, DbUses } from '../db/types';
 import type { BabProgression, Character, ClassDef, Save } from '../model/types';
 import { SAVES } from '../model/types';
 import { slug } from '../slug';
@@ -22,6 +22,9 @@ export interface ProgressionFeature {
   summary: string;
   description: string;
   tables?: DbFeatureTable[];
+  /** Limited uses from the data (formula with `@class.level`), and whether it's a shared pool. */
+  uses?: DbUses;
+  pool?: true;
 }
 
 export interface ProgressionRow {
@@ -109,6 +112,8 @@ export function progression(
         summary: f.summary,
         description: f.description,
         tables: f.tables,
+        ...(f.uses ? { uses: f.uses } : {}),
+        ...(f.pool ? { pool: f.pool } : {}),
       });
     };
     for (const f of k.features) add(f);

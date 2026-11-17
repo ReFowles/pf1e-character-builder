@@ -880,6 +880,30 @@ await toggleEdit('classes');
   check('stashed armor is unequipped and can’t be worn', !(await p.locator('[data-section=defense]').getByLabel('Equipped').first().isChecked()) && (await p.locator('[data-section=defense]').getByLabel('Equipped').first().isDisabled()));
   const acAfter = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
   check('AC drops without it', parseInt(acAfter) < parseInt(acBefore), `${acBefore} → ${acAfter}`);
+
+  console.log('— class features with uses');
+  // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
+  const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
+  await classesEdit.click();
+  await p.getByRole('button', { name: '+ Class' }).click();
+  await p.getByLabel('Class name').last().fill('Monk');
+  await p.getByLabel('Class name').last().blur();
+  const monk = p.getByRole('dialog', { name: 'Monk progression' });
+  await monk.locator('tbody tr').first().waitFor();
+  await monk.locator('tbody tr').nth(3).getByRole('button', { name: 'Ki Pool', exact: true }).click();
+  await monk.getByRole('button', { name: '+ Resources' }).click();
+  check('Ki Pool is in Resources, not a special ability', (await monk.getByText('In Resources ✓').count()) === 1);
+  await monk.locator('tbody tr').first().getByRole('button', { name: 'Stunning Fist', exact: true }).click();
+  await monk.getByRole('button', { name: '+ Abilities & Consumables' }).click();
+  await monk.getByRole('button', { name: 'Close' }).click();
+  const poolNames = await p.locator('[data-section=readiness] input[aria-label="Pool name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  const abilityNames = await p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('pool and ability are on the sheet', poolNames.includes('Ki Pool') && abilityNames.includes('Stunning Fist') && !abilityNames.includes('Ki Pool'), `${poolNames} / ${abilityNames.filter((n) => n.length > 2)}`);
+  await p.getByLabel('Remove class').last().click();
+  await p.getByRole('status').getByRole('button', { name: 'Remove all 2' }).click();
+  const poolsAfter = await p.locator('[data-section=readiness] input[aria-label="Pool name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('removing the class can take its pool and ability too', !poolsAfter.includes('Ki Pool') && (await p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))).every((v) => v !== 'Stunning Fist'));
+  await classesEdit.click();
   await ctx.close();
 }
 

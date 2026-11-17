@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromClass, removeClassUses } from '../../lib/rules/featureUses';
   import { classKnowledges, make } from '../../lib/model/defaults';
   import { toggle } from '../../lib/arrays';
   import type { ClassDef, LevelEntry } from '../../lib/model/types';
@@ -121,6 +122,13 @@
     c.levels = c.levels.filter((l) => l.classId !== k.id);
     c.classes.splice(i, 1);
     c.favoredClassIds = c.favoredClassIds.filter((id) => id !== k.id);
+    // Its tracked abilities and pools (Rage, Ki Pool) stay unless you say so.
+    const left = fromClass(c, k.id);
+    const n = left.abilities.length + left.pools.length;
+    if (n) {
+      const names = [...left.abilities, ...left.pools].map((x) => x.name).join(', ');
+      app.notify(`${k.name || 'The class'} removed. Its tracked abilities stay: ${names}.`, { label: `Remove ${n === 1 ? 'it' : `all ${n}`}`, run: () => removeClassUses(app.char, k.id) });
+    }
   }
 
   function addLevel() {

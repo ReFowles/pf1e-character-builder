@@ -6,6 +6,7 @@
   import Modal from '../../lib/ui/Modal.svelte';
   import Combobox from '../../lib/ui/Combobox.svelte';
   import { classLabel } from '../../lib/ui/options';
+  import { addFeatureUses, featureOnSheet, usesText } from '../../lib/rules/featureUses';
 
   interface Props {
     open: boolean;
@@ -55,6 +56,11 @@
     // The Class Abilities level is the character level the feature arrives at, not the class level.
     c.classAbilities.push({ ...make.classAbility(k.id, charLevels[level - 1] ?? level), name: f.name, description: f.summary || f.description });
     app.notify(`${f.name} added to Class Abilities`);
+  }
+  function trackUses(f: ProgressionFeature) {
+    if (!k) return;
+    const where = addFeatureUses(c, k, f);
+    if (where) app.notify(`${f.name} added to ${where === 'pool' ? 'Resources (Readiness)' : 'Abilities & Consumables'}`);
   }
 </script>
 
@@ -149,6 +155,15 @@
           <span class="opacity-60">{ordinal(picked.level)} level{f.archetype ? ` · ${f.archetype}` : ''}{f.first ? '' : ' · improves'}</span>
           {#if f.replacedBy}<span class="text-accent">Replaced by {f.replacedBy}</span>{/if}
           <span class="flex-1"></span>
+          {#if f.uses && !f.replacedBy}
+            {@const now = usesText(f.uses, k ?? null, app.d.vars)}
+            {#if now}<span class="text-xs opacity-70" title="At your current level and ability scores">{f.pool ? 'Pool' : 'Uses'}: {now}</span>{/if}
+            {#if k && featureOnSheet(c, k, f.name)}
+              <span class="text-xs opacity-60">{f.pool ? 'In Resources ✓' : 'Tracked ✓'}</span>
+            {:else}
+              <button type="button" class="btn" title={f.pool ? 'A shared pool: abilities spend from it (Readiness → Resources)' : 'Track its uses under Abilities & Consumables'} onclick={() => trackUses(f)}>{f.pool ? '+ Resources' : '+ Abilities & Consumables'}</button>
+            {/if}
+          {/if}
           {#if onSheet(f.name)}
             <span class="text-xs opacity-60">On the sheet ✓</span>
           {:else if !f.replacedBy}

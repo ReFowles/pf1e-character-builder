@@ -1,7 +1,7 @@
 // Shapes of the bundled rules data in public/data/*.json (built by
 // scripts/import-data). Entries are copied into a character when picked;
 // characters never reference the database at runtime.
-
+import type { UsePeriod } from '../model/types';
 import type { SpellLike } from '../rules/spellLikes';
 
 export interface DbSpell {
@@ -21,12 +21,20 @@ export interface DbSpell {
   source: string;
 }
 
+/** Limited uses from the rules data: a max formula (ours; `@class.level` is the owning class's level) and how often it refreshes. */
+export interface DbUses {
+  max: string;
+  per: UsePeriod;
+}
+
 export interface DbFeat {
   name: string;
   tags: string[];
   summary: string;
   description: string;
   source: string;
+  /** Limited uses (Combat Reflexes 1 + Dex/round); missing in older data. */
+  uses?: DbUses;
 }
 
 export interface DbWeapon {
@@ -99,6 +107,10 @@ export interface DbClassFeature {
   description: string;
   /** Tables in the feature's text (unarmed damage by size), kept out of `description`. */
   tables?: DbFeatureTable[];
+  /** Limited uses (Rage: 4 + Con mod + 2/level rounds per day); missing in older data. */
+  uses?: DbUses;
+  /** A shared pool other abilities spend from (ki, grit): goes in Resources. */
+  pool?: true;
 }
 
 export interface DbFeatureTable {

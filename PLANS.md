@@ -20,11 +20,9 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 1a. Class features and feats with uses
 
-- **Data.** Foundry class features and feats carry `system.uses` (`maxFormula`, `per`). Extend the importer to copy them onto `DbClassFeature` / `DbFeat` as `uses?: { max: string; per: UsePeriod }`. Translate Foundry formula variables into ours: `@abilities.cha.mod` → `@cha.mod`, `@classes.<tag>.level` → `@class.<id>.level`. Drop (and count as a fallback) any formula that doesn't translate.
-- **Pools vs abilities in the data.** A feature is a pool when other features spend from it rather than when it merely has uses. Keep a curated list in the importer (`ki pool`, `arcane pool`, `grit`, `panache`, `phrenic pool`, `burn`, `luck pool`, `inspiration`, `mental focus`…) and tag those entries `pool: true`. Features that spend a pool get `cost?: { pool: string; amount: number }` where the text or Foundry's charge link makes it clear; otherwise leave the cost for the player to set.
-- **UI.** The progression dialog's feature panel gets "+ Resources" for pool features and "+ Special Abilities" for features with uses (or a pool cost), beside "Add to Class Abilities". Adding a spender whose pool is already on the sheet links the cost automatically; if the pool is missing, offer to add it too. The level-up checklist suggests new ones ("Rage: now 4 + Con mod + 2/level rounds", "Ki pool: now 7"). The feat picker adds them too (Stunning Fist; Extra Ki raises the pool via a note, not a second pool).
-- **Model.** `SpecialAbility` and `Resource` gain `origin?: { kind: 'class' | 'feat' | 'race' | 'item'; ref: string }` so a re-add is recognised ("On the sheet ✓") and a removed class can offer to remove its abilities and pools.
-- **Check first.** How many base-class features actually have `uses` in the packs, and how many formulas translate cleanly. Sample rage, channel energy, bombs, lay on hands and wild shape as abilities; ki pool, arcane pool and grit as pools; and see whether ki powers or deeds carry any machine-readable link to their pool (Foundry's `links.charges` is per actor, so the packs may not have it).
+**Shipped.** The importer copies Foundry's `system.uses` onto `DbClassFeature.uses` / `DbFeat.uses` (`rules/usesFormula.ts` translates `@class.unlevel` to a `@class.level` placeholder, `@abilities.x.mod` to `@x.mod`, `@attributes.hd.total` to `@level`; 5 formulas didn't translate and were dropped). Pool features (ki pool, arcane pool, grit, panache, inspiration…) are tagged `pool` and go to Resources. Coverage: 70 base-class features (11 pools), 6 archetype features, 13 feats (Stunning Fist curated). `SpecialAbility.origin` / `Resource.origin` record where they came from. The progression dialog shows the current uses with "+ Resources" or "+ Abilities & Consumables"; the level-up checklist shows "uses now …" with "+ track uses"; picking a feat with uses adds its tracker; removing a class offers (in the toast) to remove its abilities and pools.
+
+- **Not done.** Spenders aren't linked to their pool automatically: the packs carry no machine-readable link from ki powers or deeds to the pool, so the player adds the cost (1.0).
 
 ### 1b. Consumables (wands, scrolls, potions, flasks)
 
@@ -116,8 +114,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
-2. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
-3. **Ammunition (2e).**
-4. **Special materials (2g), then hardness and hit points (2f).**
-5. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+1. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
+2. **Ammunition (2e).**
+3. **Special materials (2g), then hardness and hit points (2f).**
+4. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
