@@ -206,7 +206,7 @@ export const make = {
     notes: '',
     effects: [],
   }),
-  itemEffect: (): ItemEffect => ({ id: uid(), key: 'ability.str', value: 0, type: 'enhancement' }),
+  itemEffect: (): ItemEffect => ({ id: uid(), key: 'ability.str', value: 0, type: 'enhancement', activated: false }),
   sense: (name = '', range = 0): Sense => ({ id: uid(), name, range }),
   otherSpeed: (mode = 'fly'): OtherSpeed => ({ id: uid(), mode, value: 0, maneuverability: '' }),
   mythicEntry: (tier = 1): MythicEntry => ({ id: uid(), name: '', tier, notes: '' }),

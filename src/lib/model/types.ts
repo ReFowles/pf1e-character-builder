@@ -301,6 +301,8 @@ export interface Macro extends Identified {
   effects: MacroEffect[];
   /** Damage dice added to matching weapons' damage rolls while active (sneak attack). */
   damageDice: MacroDice[];
+  /** Set for a macro linked to an item's activated effects: it reads them from the item and only applies while the item is worn. */
+  origin?: Origin;
   /** Situational notes shown while the macro is on (bless: +1 morale vs fear). */
   situational: SituationalNote[];
   notes: string;
@@ -378,6 +380,8 @@ export interface ItemEffect extends Identified {
   key: string;
   value: number;
   type: BonusType;
+  /** Only while switched on (boots of speed): applied through the item's linked macro instead of always. */
+  activated?: boolean;
 }
 
 export const MAGIC_SLOTS = [

@@ -25,6 +25,7 @@ import { formatNotation, parseNotation } from '../dice/notation';
 import { ABILITY_INCREASE_TIERS, PATH_HP, mythicPowerMax, surgeDie } from './mythic';
 import { addFractions, formatFraction, parseFraction } from './fraction';
 import { carriedItems, wornItems } from './items';
+import { macroAvailable, macroEffects } from './itemMacros';
 import {
   COINS_PER_LB,
   LOAD_PENALTIES,
@@ -275,7 +276,8 @@ export function derive(c: Character): Derived {
   }
   set.add(...c.bonuses.map((b) => ({ ...b, source: b.source || 'Misc' })));
   // Worn items' fixed bonuses (belt of giant strength, ring of protection).
-  for (const it of wornItems(c.items)) set.add(...it.effects.map((e) => ({ key: e.key, value: e.value, type: e.type, source: it.name || 'Item', origin: 'item' as const })));
+  // Activated effects (boots of speed) apply only through the item's macro.
+  for (const it of wornItems(c.items)) set.add(...it.effects.filter((e) => !e.activated).map((e) => ({ key: e.key, value: e.value, type: e.type, source: it.name || 'Item', origin: 'item' as const })));
   // Feats that scale with level are applied by name (fixed ones are bonus rows, see rules/featBonuses).
   if (hasFeat(c.feats, 'Toughness')) set.add({ key: 'hp.max', value: Math.max(3, level), type: 'untyped', source: 'Toughness' });
 
@@ -362,7 +364,8 @@ export function derive(c: Character): Derived {
   const firstBlock = c.spellcasting[0];
   if (firstBlock) preVars.cl = (firstBlock.classId ? (castingLevels[firstBlock.classId] ?? 0) : firstBlock.casterLevel) + firstBlock.casterLevelMisc;
   const macroErrors: Record<string, true> = {};
-  const activeMacros = c.macros.filter((m) => m.active);
+  // A macro linked to an item only counts while the item is worn and not used up.
+  const activeMacros = c.macros.filter((m) => m.active && macroAvailable(c, m));
   // Pass 1: each macro's dice count as @macro.<slug>.dice (0 while off), so a
   // macro can build on another's dice (+1 damage per sneak attack die).
   const macroVars: Vars = {};
@@ -390,7 +393,7 @@ export function derive(c: Character): Derived {
       if (!dice.length && !flat) continue;
       macroDice.push({ notation: formatNotation({ dice, modifier: flat }), type: x.type.trim(), label: m.name, applies: x.applies });
     }
-    for (const e of m.effects) {
+    for (const e of macroEffects(c, m)) {
       const value = tryEvaluate(e.value, preVars, NaN);
       if (Number.isNaN(value)) {
         macroErrors[e.id] = true;

@@ -912,6 +912,19 @@ await toggleEdit('classes');
   check('Use + on spends the potion and switches on its macro', (await p.getByLabel("Activate Bull's Strength", { exact: true }).isChecked()) && /\b21\b/.test(strAfter) && !/\b21\b/.test(strBefore), `${strBefore.replace(/\s+/g, ' ')} → ${strAfter.replace(/\s+/g, ' ')}`);
   check('the potion is used up', (await p.getByRole('list', { name: 'Consumables' }).getByText('×0').count()) === 1);
 
+  console.log('— switched item effects');
+  const fort = async () => Number((await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^Fortitude/ }) }).locator('.stat-value').innerText()).replace(/[^\d+-]/g, ''));
+  const fortBefore = await fort();
+  await p.goto(`${args.url}/#character`);
+  await editEq();
+  const cloakDetail = (await row('Cloak of Resistance +1')).locator('xpath=following-sibling::tr[1]');
+  await cloakDetail.getByLabel('Switched on and off').check();
+  await editEq();
+  await p.goto(`${args.url}/#core`);
+  check('a switched effect stops applying on its own', (await fort()) === fortBefore - 1, `${fortBefore} → ${await fort()}`);
+  await p.getByLabel('Activate Cloak of Resistance +1', { exact: true }).check({ force: true });
+  check('its macro switches it on', (await fort()) === fortBefore, String(await fort()));
+
   console.log('— class features with uses');
   // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
   const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });

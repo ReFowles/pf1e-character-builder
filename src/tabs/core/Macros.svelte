@@ -16,6 +16,7 @@
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import DbPicker from '../../lib/ui/DbPicker.svelte';
   import { macroFromBuff } from '../../lib/rules/buffMacros';
+  import { linkedItem, macroAvailable, macroEffects } from '../../lib/rules/itemMacros';
   import type { DbBuff } from '../../lib/db/types';
 
   const c = $derived(app.char);
@@ -46,7 +47,7 @@
 
   function summary(m: Macro) {
     return [
-      ...m.effects.map((e) => {
+      ...macroEffects(c, m).map((e) => {
         const v = Math.trunc(tryEvaluate(e.value, app.d.vars, NaN));
         if (e.key === 'concealment') return `${Number.isNaN(v) ? '?' : v}% miss chance`;
         const label = KEY_LABELS[e.key] ?? e.key;
@@ -85,9 +86,11 @@
 
   <DynamicList bind:items={c.macros} empty="Toggle situational bonuses like Power Attack, Flanking or Heroism. Add one from the library." class="grid grid-cols-1 gap-1 sm:grid-cols-2">
     {#snippet item(m)}
+      {@const item = linkedItem(c, m)}
+      {@const available = macroAvailable(c, m)}
       <div class="flex items-start gap-2">
-        <label class="mt-0.5 inline-flex cursor-pointer items-center">
-          <input type="checkbox" class="peer sr-only" bind:checked={m.active} aria-label="Activate {m.name}" />
+        <label class={['mt-0.5 inline-flex items-center', available ? 'cursor-pointer' : 'cursor-not-allowed opacity-40']} title={available ? undefined : item ? `Equip ${item.name || 'the item'} (and keep it on you) to switch it on` : 'Its item is gone'}>
+          <input type="checkbox" class="peer sr-only" checked={m.active && available} disabled={!available} onchange={(e) => (m.active = e.currentTarget.checked)} aria-label="Activate {m.name}" />
           <span class="h-5 w-9 rounded-full bg-ink/20 transition peer-checked:bg-accent after:block after:size-4 after:translate-x-0.5 after:translate-y-0.5 after:rounded-full after:bg-paper after:transition peer-checked:after:translate-x-4.5"></span>
         </label>
         <div class="min-w-0 flex-1">
@@ -112,7 +115,10 @@
               <Select bind:value={m.category} options={opts(['feat', 'class', 'spell', 'item', 'condition', 'custom'] as const)} />
             </Field>
           </div>
-          {#each m.effects as e, i (e.id)}
+          {#if m.origin?.kind === 'item'}
+            <p class="text-xs opacity-70">Its effects are the switched effects of {item?.name || 'its item'}; change them in Equipment's edit mode.</p>
+          {/if}
+          {#each m.origin?.kind === 'item' ? [] : m.effects as e, i (e.id)}
             <div class="flex flex-wrap gap-1">
               <input class="w-32" list="bonus-keys" bind:value={e.key} placeholder="key" aria-label="Applies to" title={KEY_LABELS[e.key] ?? 'Unknown key'} class:text-accent={!KEY_LABELS[e.key]} />
               <input class="min-w-40 flex-1 font-mono text-xs" bind:value={e.value} aria-label="Value or formula" class:text-accent={!!app.d.macroErrors[e.id]} title="Number or formula. Refs: {FORMULA_REFS.join(' ')}" />
@@ -145,7 +151,7 @@
             </div>
           {/each}
           <div class="flex gap-3">
-            <button type="button" class="text-xs underline opacity-70" onclick={() => m.effects.push(make.macroEffect())}>+ effect</button>
+            {#if m.origin?.kind !== 'item'}<button type="button" class="text-xs underline opacity-70" onclick={() => m.effects.push(make.macroEffect())}>+ effect</button>{/if}
             <button type="button" class="text-xs underline opacity-70" title="Dice added to weapon damage (never multiplied on a critical), attack rolls, saves or skill checks" onclick={() => m.damageDice.push(make.macroDice())}>+ extra dice</button>
             <button type="button" class="text-xs underline opacity-70" title="A bonus that only applies sometimes (+1 morale vs fear): shown beside its stat while the macro is on, never added" onclick={() => m.situational.push(make.situationalNote())}>+ situational</button>
           </div>

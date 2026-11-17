@@ -8,7 +8,8 @@
   import { moveItem } from '../../lib/arrays';
   import { sortable } from '../../lib/ui/sortable';
   import { round2 } from '../../lib/rules/math';
-  import { AURA_SCHOOLS, auraStrength, auraText, carriedItems, removeItem, wornItems } from '../../lib/rules/items';
+  import { AURA_SCHOOLS, auraStrength, auraText, carriedItems, wornItems } from '../../lib/rules/items';
+  import { discardItem, syncItemMacro } from '../../lib/rules/itemMacros';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -106,7 +107,9 @@
     c.items.push({ ...make.item(), containerId });
   }
 
-  const remove = (it: Item) => removeItem(c.items, it);
+  const remove = (it: Item) => discardItem(c, it);
+  /** Whether an item's switched effects are on (its linked macro is active). */
+  const switchedOn = (it: Item) => c.macros.some((m) => m.origin?.kind === 'item' && m.origin.ref === it.id && m.active);
 
   /** Swap with the previous/next item in the same container. */
   function move(it: Item, dir: -1 | 1) {
@@ -193,7 +196,7 @@
                 {#if !editing && it.magic && it.effects.length}
                   <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
                   <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1" title={worn.has(it.id) ? 'Effects apply while equipped' : 'Effects not applied: equip it (and keep it on you) to apply'}>
-                    {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) }]}>{effectLabel(e)}</span>{/each}
+                    {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) || (e.activated && !switchedOn(it)), 'border-dashed': e.activated }]} title={e.activated ? 'Switched on and off in Macros' : undefined}>{effectLabel(e)}</span>{/each}
                     <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
                   </div>
                 {:else}
@@ -277,7 +280,26 @@
                           <NumInput class="h-6 w-11" bind:value={e.value} signed aria-label="Effect value" />
                           <Select class="h-6 w-28 text-xs" bind:value={e.type} options={opts(BONUS_TYPES)} aria-label="Bonus type" />
                           <input class="h-6 w-32 text-xs" list="item-effect-keys" bind:value={e.key} aria-label="Applies to" title={KEY_LABELS[e.key] ?? 'Unknown key'} class:text-accent={!KEY_LABELS[e.key]} />
-                          <button type="button" class="icon-btn size-5 text-accent" aria-label="Remove effect" onclick={() => it.effects.splice(i, 1)}>✕</button>
+                          <label class="inline-flex items-center gap-0.5" title="Only while switched on (boots of speed): a macro for this item toggles it, instead of it always applying while worn">
+                            <input
+                              type="checkbox"
+                              checked={!!e.activated}
+                              onchange={(ev) => {
+                                e.activated = ev.currentTarget.checked;
+                                syncItemMacro(c, it);
+                              }}
+                              aria-label="Switched on and off"
+                            />switched
+                          </label>
+                          <button
+                            type="button"
+                            class="icon-btn size-5 text-accent"
+                            aria-label="Remove effect"
+                            onclick={() => {
+                              it.effects.splice(i, 1);
+                              syncItemMacro(c, it);
+                            }}>✕</button
+                          >
                         </div>
                       {/each}
                       <button type="button" class="underline opacity-70 hover:opacity-100" title="A bonus this item gives while equipped (applied through the usual stacking rules)" onclick={() => it.effects.push(make.itemEffect())}>+ Effect</button>

@@ -3,7 +3,7 @@
 import type { ArmorPiece, Character, Coins, Item, Weapon } from '../model/types';
 import { gearValue } from './gear';
 import { round2 } from './math';
-import { removeItem } from './items';
+import { discardItem } from './itemMacros';
 
 const WAND_CHARGES = 50;
 
@@ -62,7 +62,7 @@ export function sellItem(c: Character, it: Item, opts: SaleOptions = {}): number
   if (count < it.quantity) it.quantity -= count;
   else {
     if (opts.withContents) for (const x of contentsOf(c.items, it.id)) c.items.splice(c.items.indexOf(x), 1);
-    removeItem(c.items, it);
+    discardItem(c, it);
   }
   addGp(c.currency.carried, gp);
   return gp;

@@ -54,7 +54,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 **Shipped.** `rules/selling.ts` prices a sale (half value; full for `Item.tradeGood`, set when a trade good is picked or ticked in edit mode; a wand by its share of 50 charges) and adds the gp to carried coins as gp/sp/cp. The Sell dialog asks how many from a stack and whether a container's contents go too (otherwise they fall out and stay). It's reached from the row's "gp" button in edit mode or its ⋯ menu outside it (which also toggles Away), and the toast offers Undo. Weapons and armor have `notCarried` (Away in edit mode): their weight stops counting, and stashing armor unequips it and keeps it off.
 
-- **Still to do.** Removing an item-linked macro or special ability with a sold item waits on those links (2d, 1c).
+- **Still to do.** Removing an item-granted special ability with a sold item waits on 1c (linked macros already go with it).
 
 ### 2c. Weapons and armor in Equipment
 
@@ -62,9 +62,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 2d. Effects that become macros
 
-- Item effects (shipped) are always-on while equipped. Activated items (boots of speed, a potion of bull's strength) need on/off.
-- Give an item effect an `activated` flag. Activated effects create a linked macro (`Macro.origin = { kind: 'item', ref }`) in the Macros section, where it's toggled as usual. It switches off when the item is unequipped or used up, and is removed with the item.
-- The macro compendium (4) supplies the effects for potion and wand spells.
+**Shipped.** `ItemEffect.activated` ("switched" in Equipment's edit mode) takes an effect out of the always-on set and gives the item a linked macro (`Macro.origin = { kind: 'item', ref }`, `rules/itemMacros.ts`). The macro reads its effects from the item (so edits there carry over), only applies while the item is worn, on you and not used up (its toggle is disabled otherwise), and is removed with the item when it's removed or sold. Switched effects show as dashed chips in Equipment.
 
 ### 2e. Ammunition cost and weight
 
@@ -104,7 +102,6 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Item effects becoming macros (2d).**
-2. **Ammunition (2e).**
-3. **Special materials (2g), then hardness and hit points (2f).**
-4. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+1. **Ammunition (2e).**
+2. **Special materials (2g), then hardness and hit points (2f).**
+3. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.

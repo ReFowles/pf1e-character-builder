@@ -16,7 +16,7 @@
   import { loadDb } from '../../lib/db';
   import type { DbBuff } from '../../lib/db/types';
   import { findBuff, switchOnBuff } from '../../lib/rules/buffMacros';
-  import { removeItem } from '../../lib/rules/items';
+  import { discardItem } from '../../lib/rules/itemMacros';
   import type { Item } from '../../lib/model/types';
   import type { PoolCost, SpecialAbility } from '../../lib/model/types';
 
@@ -52,7 +52,7 @@
     app.notify(`Used ${it.name || 'item'}: ${it.consumable === 'charges' ? `${left} charge${left === 1 ? '' : 's'}` : left} left.`);
   }
   function removeFromGear(it: Item) {
-    removeItem(c.items, it);
+    discardItem(c, it);
     app.notify(`Removed ${it.name || 'the item'} from Equipment.`);
   }
 
