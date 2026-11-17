@@ -197,6 +197,7 @@ export const make = {
     equipped: false,
     magic: false,
     slot: '',
+    aura: { school: '', cl: 0 },
     charges: 0,
     consumable: '',
     notes: '',

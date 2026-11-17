@@ -369,7 +369,12 @@ await page.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: 
 const wandRow = page.locator('[data-section=equipment] tbody tr', { has: page.locator('input[aria-label="Item name"]') }).last();
 check('wand name', (await wandRow.locator('input[aria-label="Item name"]').inputValue()) === 'Wand of Cure Light Wounds (CL 1)', await wandRow.locator('input[aria-label="Item name"]').inputValue());
 check('wand price 750', (await wandRow.locator('input[aria-label="Value each in gp"]').inputValue()) === '750');
-check('wand charges 50', (await wandRow.locator('input[aria-label*="charges"]').inputValue()) === '50');
+const wandDetail = wandRow.locator('xpath=following-sibling::tr[1]');
+check('wand charges 50 (on the Magic line in edit mode)', (await wandDetail.locator('input[aria-label*="charges"]').inputValue()) === '50');
+check('wand aura from its spell', (await wandDetail.getByLabel('Aura school').inputValue()) === 'conjuration' && (await wandDetail.getByLabel('Caster level').inputValue()) === '1');
+const auras = page.getByRole('definition').filter({ hasText: 'Wand of Cure Light Wounds' });
+await expectText('Magic Items groups the wand under its school', page.locator('[aria-label="Auras by school"] div', { has: auras }).locator('dt'), /^conjuration$/i);
+await expectText('aura strength follows caster level', auras, /\(faint\)/);
 await toggleEdit('equipment');
 
 console.log('— consumables');

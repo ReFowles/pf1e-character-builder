@@ -167,6 +167,14 @@ const ARMOR_CAT: Record<string, string> = { lightArmor: 'light', mediumArmor: 'm
 /** "sizeRoll(1, 6, @size)" → "1d6". */
 const dice = (formula: unknown) => String(formula ?? '').replace(/sizeRoll\((\d+),\s*(\d+).*\)/, '$1d$2');
 
+/** A magic item's aura: Foundry abbreviates single schools; "misc" and blanks become ''. */
+function aura(s: Record<string, any>): DbItem['aura'] {
+  const cl = Number(s.cl) || 0;
+  const raw = String(s.aura?.school ?? '').trim().toLowerCase();
+  const school = SCHOOLS[raw] ?? (raw === 'misc' ? '' : raw);
+  return cl > 0 || school ? { school, cl } : undefined;
+}
+
 function item(d: Doc): DbItem | null {
   const s = d.system;
   const base: DbItem = {
@@ -179,6 +187,8 @@ function item(d: Doc): DbItem | null {
     description: text(s.description?.value ?? s.description?.unidentified, 800),
     source: source(s),
   };
+  const a = aura(s);
+  if (a) base.aura = a;
   if (d.type === 'weapon') {
     const a = firstAction(s) ?? {};
     base.weapon = {

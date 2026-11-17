@@ -8,7 +8,7 @@
   import { moveItem } from '../../lib/arrays';
   import { sortable } from '../../lib/ui/sortable';
   import { round2 } from '../../lib/rules/math';
-  import { carriedItems, removeItem, wornItems } from '../../lib/rules/items';
+  import { AURA_SCHOOLS, auraStrength, auraText, carriedItems, removeItem, wornItems } from '../../lib/rules/items';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -134,7 +134,7 @@
             {#if editing}<th class="text-center" title="Weight of one">Wt ea.</th>{/if}
             <th class="text-center" title="Quantity × weight, plus contents">{editing ? 'Total' : 'Wt'}</th>
             <th class="text-center" title="Value of one, in gp">gp ea.</th>
-            {#if anyCharges || editing}<th class="text-center" title="Charges left (wands)">Ch.</th>{/if}
+            {#if anyCharges && !editing}<th class="text-center" title="Charges left (wands)">Ch.</th>{/if}
             <th>Notes</th>
             {#if editing}<th><span class="sr-only">Actions</span></th>{/if}
           </tr>
@@ -158,7 +158,7 @@
                 {#if it.isContainer}<div class="opacity-60" title="Contents">+{round2(contentsWeight(it.id))}</div>{/if}
               </td>
               <td data-label="gp ea." class="w-16 align-middle"><NumInput bind:value={it.price} aria-label="Value each in gp" /></td>
-              {#if anyCharges || editing}<td data-label="Ch." class="w-12 align-middle"><NumInput bind:value={it.charges} aria-label="{it.name || 'Item'} charges" /></td>{/if}
+              {#if anyCharges && !editing}<td data-label="Ch." class="w-12 align-middle"><NumInput bind:value={it.charges} aria-label="{it.name || 'Item'} charges" /></td>{/if}
               <td data-label="Notes" class="align-middle">
                 {#if !editing && it.magic && it.effects.length}
                   <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
@@ -186,7 +186,7 @@
             {#if editing}
               <!-- Container, flags and (for magic items) slot and effects sit on their own indented line. -->
               <tr class="detail-row">
-                <td colspan="8" class="pb-1" style:padding-left="{depth * 1.1 + 2.5}rem">
+                <td colspan="7" class="pb-1" style:padding-left="{depth * 1.1 + 2.5}rem">
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                     <label class="inline-flex items-center gap-1">
                       <span class="field-label">In</span>
@@ -219,7 +219,24 @@
                       />
                     </label>
                     <label class="inline-flex items-center gap-1" title="A magic item: set its slot and effects"><input type="checkbox" bind:checked={it.magic} />Magic</label>
+                    {#if it.magic || it.consumable === 'charges'}
+                      <label class="inline-flex items-center gap-1" title="Charges left (wands, staves)">
+                        <span class="field-label">Ch.</span>
+                        <NumInput class="h-6 w-12" bind:value={it.charges} aria-label="{it.name || 'Item'} charges" />
+                      </label>
+                    {/if}
                     {#if it.magic}
+                      <span class="inline-flex items-center gap-x-3">
+                      <label class="inline-flex items-center gap-1" title="Aura school, as detect magic reads it">
+                        <span class="field-label">Aura</span>
+                        <input class="h-6 w-28 text-xs" list="aura-schools" bind:value={it.aura.school} placeholder="school" aria-label="Aura school" />
+                      </label>
+                      <label class="inline-flex items-center gap-1" title="Caster level; the aura's strength follows from it{auraText(it.aura) ? ` (${auraText(it.aura)})` : ''}">
+                        <span class="field-label">CL</span>
+                        <NumInput class="h-6 w-10" bind:value={it.aura.cl} aria-label="Caster level" />
+                        {#if auraStrength(it.aura.cl)}<span class="opacity-70">{auraStrength(it.aura.cl)}</span>{/if}
+                      </label>
+                      </span>
                       <Select class="h-6 w-24 text-xs" bind:value={it.slot} options={[{ value: '' as const, label: 'No slot' }, ...opts(MAGIC_SLOTS)]} aria-label="Magic item slot" />
                       {#each it.effects as e, i (e.id)}
                         <div class="flex items-center gap-1">
@@ -241,6 +258,9 @@
         </tbody>
       </table>
 
+      <datalist id="aura-schools">
+        {#each AURA_SCHOOLS as school (school)}<option value={school}></option>{/each}
+      </datalist>
       <datalist id="item-effect-keys">
         {#each BONUS_KEYS as k (k.key)}<option value={k.key}>{k.label}</option>{/each}
       </datalist>
@@ -279,10 +299,11 @@
                 const slot = it.category === 'magic' ? toSlot(it.slot) || 'slotless' : '';
                 // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
                 const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic: it.category === 'magic', slot, equipped: !!slot, effects, consumable: consumableKindOf(it) });
+                const magic = it.category === 'magic' || !!it.aura;
+                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: consumableKindOf(it), aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
               }}
             >
-              {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''} · {it.weight} lb · {it.price}{/snippet}
+              {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''}{it.aura ? ` · ${auraText(it.aura)}` : ''} · {it.weight} lb · {it.price}{/snippet}
             </DbPicker>
           {:else}
             {@const kind = pickerMode}
@@ -308,6 +329,7 @@
                   magic: true,
                   charges: CONSUMABLE_CHARGES[kind],
                   consumable: kind === 'wand' ? 'charges' : 'quantity',
+                  aura: { school: sp.school, cl: spec.casterLevel },
                   notes: sp.summary,
                 });
               }}

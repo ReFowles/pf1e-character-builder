@@ -50,11 +50,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 2a. Magical items and auras
 
-- **Model.** `Item.magic: boolean` (shipped: it gates Slot and Effects in Equipment's edit mode, and items must be magic to count as worn, effect-giving or listed under Magic Items). Still to do: when it's on, the item gains `aura: { school: string; cl: number }`.
-  - Aura *strength* is derived from the caster level: faint 5th or lower, moderate 6th–11th, strong 12th–20th, overwhelming 21st+. It isn't stored.
-- **Data.** Foundry items carry aura school and caster level. Import them so a picked item arrives filled in.
-- **Magic Items section.** Lists each item's aura ("moderate transmutation, CL 8"). An "Auras" summary at the bottom groups them by school for detect magic.
-- Charges move under the Magic checkbox too (slot and effects already have), and the aura fields join them.
+**Shipped.** `Item.aura: { school, cl }` (shown while `magic`); strength is derived from the caster level in `rules/items.ts` (faint 5th or lower, moderate 6th–11th, strong 12th–20th, overwhelming 21st+). The importer copies Foundry's aura school and caster level onto `DbItem.aura` (251 items), and spell-built potions, scrolls and wands take the spell's school and caster level. Equipment's edit mode has Ch., Aura and CL on the Magic line. Magic Items shows each item's aura and an Auras list by school of every magic item on the character.
 
 ### 2b. Selling and stashing
 

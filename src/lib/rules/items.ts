@@ -33,3 +33,39 @@ export function removeItem(items: Item[], it: Item): void {
   const i = items.indexOf(it);
   if (i >= 0) items.splice(i, 1);
 }
+
+// --- Auras --------------------------------------------------------------------
+
+export type AuraStrength = 'faint' | 'moderate' | 'strong' | 'overwhelming';
+
+/** Aura strength of a magic item by caster level (Core Rulebook, detect magic); null without a caster level. */
+export function auraStrength(cl: number): AuraStrength | null {
+  if (!(cl > 0)) return null;
+  if (cl <= 5) return 'faint';
+  if (cl <= 11) return 'moderate';
+  if (cl <= 20) return 'strong';
+  return 'overwhelming';
+}
+
+/** "moderate transmutation, CL 8"; '' when the item has no aura filled in. */
+export function auraText(aura: { school: string; cl: number }): string {
+  const strength = auraStrength(aura.cl);
+  const what = [strength, aura.school.trim()].filter(Boolean).join(' ');
+  return [what, aura.cl > 0 ? `CL ${aura.cl}` : ''].filter(Boolean).join(', ');
+}
+
+/** Magic items on the character grouped by aura school (as detect magic reads them), schools in alphabetical order; unknown schools last. */
+export function aurasBySchool(items: Item[]): { school: string; items: Item[] }[] {
+  const groups = new Map<string, Item[]>();
+  for (const it of itemsOnCharacter(items)) {
+    if (!it.magic) continue;
+    const school = it.aura.school.trim().toLowerCase();
+    groups.set(school, [...(groups.get(school) ?? []), it]);
+  }
+  return [...groups]
+    .sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : -1) : 1))
+    .map(([school, items]) => ({ school, items }));
+}
+
+/** The schools of magic, for the aura picker. */
+export const AURA_SCHOOLS = ['abjuration', 'conjuration', 'divination', 'enchantment', 'evocation', 'illusion', 'necromancy', 'transmutation', 'universal'] as const;

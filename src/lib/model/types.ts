@@ -347,6 +347,8 @@ export interface Item extends Identified {
   magic: boolean;
   /** Magic item body slot ('' = not a slotted item). */
   slot: MagicSlot | '';
+  /** Magic aura (used while `magic`): school and caster level. Its strength is derived from the caster level. */
+  aura: { school: string; cl: number };
   /** Charges left (wands, staves); 0 = not charged. */
   charges: number;
   /** Used up as it's used: by charge (wands) or one from the stack (potions, scrolls, alchemist's fire). Listed under Abilities & Consumables. */

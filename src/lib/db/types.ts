@@ -60,6 +60,8 @@ export interface DbItem {
   source: string;
   weapon?: DbWeapon;
   armor?: DbArmor;
+  /** Magic aura: school ("transmutation", "conjuration and abjuration") and caster level. Missing in older data. */
+  aura?: { school: string; cl: number };
 }
 
 export interface DbClass {
