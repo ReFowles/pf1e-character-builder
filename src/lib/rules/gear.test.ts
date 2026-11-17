@@ -51,7 +51,7 @@ describe('gear', () => {
     const d = derive(c);
     expect(d.wealth.armor).toBe(350);
     expect(d.acp).toBe(-3);
-    expect(d.armor[c.armor[0].id]).toEqual({ checkPenalty: -3, value: 350 });
+    expect(d.armor[c.armor[0].id]).toMatchObject({ checkPenalty: -3, value: 350 });
   });
 });
 

@@ -79,13 +79,9 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 2g. Special materials
 
-- `material: string` on weapons and armor, from a curated table in `rules/materials.ts`:
-  - Mithral, adamantine, darkwood, cold iron, alchemical silver and dragonhide.
-  - Each lists its effects: weight multiplier; armor check penalty, Max Dex and spell failure changes; armor category step; hardness and hp; and tags that overcome damage reduction.
-  - Each lists its costs by item type: flat, per category, or per pound.
-- `derive()` computes the effective values (weight, Max Dex, check penalty, spell failure, the armor category used for speed) and adds the material cost to `gearValue()`.
-- "Custom" leaves everything manual, with notes as the escape hatch.
-- **Check first.** Every cost and effect against the SRD before writing the table, and add a unit test per material.
+**Shipped.** `rules/materials.ts` holds adamantine, cold iron, darkwood, dragonhide, mithral and alchemical silver, checked against the SRD (costs by item type with masterwork counted once where it's included, weight, check penalty, max Dex, spell failure, category step, hardness and hp per inch, DR overcome), with a unit test per material. `material` is on weapons, armor and ammunition (and weapons gained `handedness`, set when picked, which silver is priced by). Items keep their ordinary stats; `derive()` applies the material (weight, Max Dex, check penalty, spell failure, the armor category used for speed, adamantine armor's DR, silver's −1 damage) and `gearValue()` prices it. `plainPrice` inverts doubling materials too.
+
+- **Notes.** The SRD gives no adamantine shield price, so those are priced as masterwork only. Darkwood's "2 lower" shield penalty and mithral's "3 lower" are read as the total reduction (they replace masterwork's 1, not add to it). "Custom" materials stay manual through notes.
 
 ---
 
@@ -99,5 +95,5 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Special materials (2g), then hardness and hit points (2f).**
+1. **Hardness and hit points (2f).** Material hardness and hp per inch are in `rules/materials.ts`; the item-type table and broken effects are in the plan above.
 2. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.

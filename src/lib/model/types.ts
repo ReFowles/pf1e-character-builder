@@ -1,5 +1,6 @@
 // Character data holds inputs only. Everything displayed as a computed
 // number comes from `derive()` in src/lib/rules.
+import type { Handedness, MaterialId } from '../rules/materials';
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 export type Ability = (typeof ABILITIES)[number];
@@ -185,6 +186,10 @@ export interface Weapon extends Identified {
   hidden: boolean;
   /** Stashed: not on the character (at camp, on a mount), so its weight doesn't count. */
   notCarried: boolean;
+  /** Special material (rules/materials.ts); '' for ordinary steel or wood. */
+  material: MaterialId;
+  /** Light, one-handed, two-handed or ranged: alchemical silver is priced by it. '' when unknown. */
+  handedness: Handedness;
   /** Price of the plain weapon in gp; masterwork and enhancement costs are added on top (see rules/gear.ts). */
   price: number;
   /** Ammunition carried for this weapon, one row per kind (arrows, cold iron arrows…). */
@@ -202,6 +207,7 @@ export interface AmmoEntry extends Identified {
   weight: number;
   masterwork: boolean;
   enhancement: number;
+  material: MaterialId;
 }
 
 /** Dice rolled along with a weapon's damage (Flaming 1d6 fire, sneak attack 3d6 precision). Never multiplied on a critical. */
@@ -227,6 +233,8 @@ export interface ArmorPiece extends Identified {
   hidden: boolean;
   /** Stashed: not on the character, so it can't be worn and its weight doesn't count. */
   notCarried: boolean;
+  /** Special material (rules/materials.ts): weight, check penalty, max Dex, spell failure and category follow from it. */
+  material: MaterialId;
   /** Masterwork: armor check penalty 1 lower. Enhanced armor is always masterwork. */
   masterwork: boolean;
   enhancement: number;

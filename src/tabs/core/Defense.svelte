@@ -5,6 +5,7 @@
   import { SAVES, SAVE_NAMES, type ArmorPiece } from '../../lib/model/types';
   import { parseGp } from '../../lib/model/migrate';
   import { isMasterwork, plainPrice, storedAcp } from '../../lib/rules/gear';
+  import { MATERIALS, materialOptions } from '../../lib/rules/materials';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import EditHint from '../../lib/ui/EditHint.svelte';
@@ -24,6 +25,20 @@
   const d = $derived(app.d);
   const KEYS = ['ac', 'ac.armor', 'ac.shield', 'ac.natural', 'save', 'save.fort', 'save.ref', 'save.will', 'cmd', 'concealment'];
   const NOTE_KEYS = ['save', 'save.fort', 'save.ref', 'save.will', 'ac', 'cmd'];
+  /** What a piece's material does to it, from the derived values. */
+  const materialEffects = (a: ArmorPiece) => {
+    const x = d.armor[a.id];
+    if (!x || !a.material) return '';
+    const effects = [
+      x.weight !== a.weight && `${x.weight} lb`,
+      x.category !== a.category && `counts as ${x.category}`,
+      x.maxDex !== a.maxDex && x.maxDex !== null && `max Dex ${x.maxDex}`,
+      `ACP ${x.checkPenalty}`,
+      x.spellFailure !== a.spellFailure && `spell failure ${x.spellFailure}%`,
+      x.dr && `DR ${x.dr}/—`,
+    ].filter(Boolean);
+    return `${MATERIALS[a.material].name}: ${effects.join(' · ')}`;
+  };
   /** Stashing armor takes it off: it can't be worn while away. */
   function stash(a: ArmorPiece, away: boolean) {
     a.notCarried = away;
@@ -117,7 +132,7 @@
           <input
             type="checkbox"
             class="mx-auto block"
-            disabled={a.enhancement > 0}
+            disabled={a.enhancement > 0 || !!(a.material && MATERIALS[a.material].masterwork)}
             bind:checked={() => isMasterwork(a), (v) => (a.masterwork = v)}
             aria-label="Masterwork"
             title={a.enhancement > 0 ? 'Enhanced armor is always masterwork' : 'Masterwork: armor check penalty 1 lower, +150 gp'}
@@ -129,6 +144,7 @@
           {#if !editing && a.enhancement}<span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(a.enhancement)}</span>{:else if !editing && a.masterwork}<span class="text-xs font-semibold" title="Masterwork: armor check penalty 1 lower">Mwk</span>{/if}
           <input class="w-full" bind:value={a.name} aria-label="Name" />
           {#if !editing && a.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{a.quantity}</span>{/if}
+          {#if !editing && a.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title={materialEffects(a)}>{MATERIALS[a.material].name.toLowerCase()}</span>{/if}
         </div>
       </td>
       <td data-label="Kind">
@@ -157,9 +173,16 @@
     {/snippet}
     {#snippet detail(a)}
       {#if editing}
-        <label class="mb-0.5 inline-flex items-center gap-1 text-xs" title="Stashed (at camp, on a mount): can't be worn and its weight doesn't count">
-          <input type="checkbox" checked={a.notCarried} onchange={(e) => stash(a, e.currentTarget.checked)} />Away
-        </label>
+        <div class="mb-0.5 flex flex-wrap items-center gap-3 text-xs">
+          <label class="inline-flex items-center gap-1" title="Stashed (at camp, on a mount): can't be worn and its weight doesn't count">
+            <input type="checkbox" checked={a.notCarried} onchange={(e) => stash(a, e.currentTarget.checked)} />Away
+          </label>
+          <label class="inline-flex items-center gap-1">
+            <span class="field-label">Material</span>
+            <Select class="h-6 w-32 text-xs" bind:value={a.material} options={materialOptions(a.kind)} aria-label="{a.name || 'Armor'} material" title={a.material ? MATERIALS[a.material].summary : 'Special material (mithral, adamantine, darkwood, dragonhide)'} />
+          </label>
+          {#if a.material}<span class="opacity-70">{materialEffects(a)}</span>{/if}
+        </div>
       {/if}
       <textarea use:keepSize={`${a.id}:notes`} rows="1" class="w-full text-xs" bind:value={a.notes} placeholder="Notes (special materials, abilities…)" aria-label="{a.name || 'Armor'} notes"></textarea>
     {/snippet}
@@ -203,7 +226,7 @@
     </div>
     <div class="stat">
       <input class="stat-value h-8 w-24 text-center text-2xl" bind:value={c.damageReduction} placeholder="—" aria-label="Damage reduction" />
-      <div class="field-label">DR</div>
+      <div class="field-label">DR{#if d.armorDr}<span class="normal-case" title="From adamantine armor; stacks with nothing, so enter the higher DR/— if you have another"> (armor {d.armorDr}/—)</span>{/if}</div>
     </div>
   </div>
 

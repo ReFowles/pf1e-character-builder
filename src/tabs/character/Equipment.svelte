@@ -28,11 +28,11 @@
   const d = $derived(app.d);
   /** The item in the Sell dialog. */
   let selling = $state<SaleTarget | null>(null);
-  type GearRow = { kind: 'weapon'; piece: Weapon; section: 'offense'; value: number } | { kind: 'armor'; piece: ArmorPiece; section: 'defense'; value: number };
+  type GearRow = ({ kind: 'weapon'; piece: Weapon; section: 'offense' } | { kind: 'armor'; piece: ArmorPiece; section: 'defense' }) & { value: number; weight: number };
   /** Weapons and armor, listed read-only under the gear. */
   const gear = $derived<GearRow[]>([
-    ...c.weapons.map((w) => ({ kind: 'weapon' as const, piece: w, section: 'offense' as const, value: d.weapons[w.id]?.value ?? w.price })),
-    ...c.armor.map((a) => ({ kind: 'armor' as const, piece: a, section: 'defense' as const, value: d.armor[a.id]?.value ?? a.price })),
+    ...c.weapons.map((w) => ({ kind: 'weapon' as const, piece: w, section: 'offense' as const, value: d.weapons[w.id]?.value ?? w.price, weight: d.weapons[w.id]?.weight ?? w.weight })),
+    ...c.armor.map((a) => ({ kind: 'armor' as const, piece: a, section: 'defense' as const, value: d.armor[a.id]?.value ?? a.price, weight: d.armor[a.id]?.weight ?? a.weight })),
   ]);
   const gearMenu = (g: GearRow) => [
     { label: 'Sell…', title: 'Sell for half its full value; the gold goes into carried coins', run: () => (selling = g.kind === 'weapon' ? { kind: 'weapon', piece: g.piece } : { kind: 'armor', piece: g.piece }) },
@@ -324,8 +324,8 @@
                 <td data-label="Item" class="min-w-36 align-middle">
                   <button type="button" class="w-full truncate px-1 text-left underline decoration-ink/30 underline-offset-2 hover:decoration-ink" title="Edit in {g.section === 'offense' ? 'Offense' : 'Defense'}" onclick={() => goToSection(g.section)}>{p.name || (g.kind === 'weapon' ? 'Weapon' : 'Armor')}</button>
                 </td>
-                {#if editing}<td data-label="Wt ea." class="w-12 text-center align-middle tabular-nums">{round2(p.weight)}</td>{/if}
-                <td data-label={editing ? 'Total' : 'Wt'} class="w-14 text-center align-middle text-xs tabular-nums">{round2(p.weight * p.quantity)}</td>
+                {#if editing}<td data-label="Wt ea." class="w-12 text-center align-middle tabular-nums">{round2(g.weight)}</td>{/if}
+                <td data-label={editing ? 'Total' : 'Wt'} class="w-14 text-center align-middle text-xs tabular-nums">{round2(g.weight * p.quantity)}</td>
                 <td data-label="gp ea." class="w-16 text-center align-middle tabular-nums" title="Full value: masterwork and enhancement included">{g.value.toLocaleString()}</td>
                 {#if anyCharges && !editing}<td></td>{/if}
                 <td data-label="Notes" class="align-middle text-xs">

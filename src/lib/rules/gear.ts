@@ -1,41 +1,52 @@
-// Masterwork and enhancement effects on weapons, armor and shields (PF1 core rules).
+// Masterwork, enhancement and special material effects on weapons, armor, shields
+// and ammunition (PF1 core rules). Material rules live in rules/materials.ts.
+import type { ArmorPiece, Weapon } from '../model/types';
 import { round2 } from './math';
+import { ENHANCEMENT_COST, MWK_COST, acpReduction, isMasterwork, itemValue, plainPriceFor, type GearKind, type MaterialId, type Priced } from './materials';
+
+export { isMasterwork, type GearKind };
 
 interface Enchantable {
   masterwork: boolean;
   enhancement: number;
   /** Price of the plain item in gp. */
   price: number;
+  material?: MaterialId;
 }
 
-/** Magic gear is always masterwork, so any enhancement implies it. */
-export const isMasterwork = (g: Pick<Enchantable, 'masterwork' | 'enhancement'>) => g.masterwork || g.enhancement > 0;
-
-export type GearKind = 'weapon' | 'armor' | 'ammo';
-/** Masterwork surcharge: +300 gp on a weapon, +150 gp on armor or a shield, +6 gp per piece of ammunition. */
-const MWK_COST: Record<GearKind, number> = { weapon: 300, armor: 150, ammo: 6 };
-/** Enhancement surcharge: bonus² × this (weapons 2,000 gp; armor and shields 1,000 gp; ammunition per piece, the weapon cost for 50). */
-const ENHANCEMENT_COST: Record<GearKind, number> = { weapon: 2000, armor: 1000, ammo: 2000 / 50 };
-
-/** What the masterwork quality and enhancement add to the plain item's price. */
+/** What masterwork and enhancement alone add to the plain price (no material). Older migrations rely on this. */
 export function enchantCost(g: Pick<Enchantable, 'masterwork' | 'enhancement'>, kind: GearKind): number {
   const enh = Math.max(0, g.enhancement);
-  return (isMasterwork(g) ? MWK_COST[kind] : 0) + enh * enh * ENHANCEMENT_COST[kind];
+  return (g.masterwork || enh > 0 ? MWK_COST[kind] : 0) + enh * enh * ENHANCEMENT_COST[kind];
 }
 
-/** Full value in gp: the plain item's price plus masterwork and enhancement. */
-export const gearValue = (g: Enchantable, kind: GearKind) => round2(g.price + enchantCost(g, kind));
+/** A weapon, armor piece or ammo row as pricing sees it. */
+function priced(g: Enchantable & Partial<Pick<Weapon, 'weight' | 'handedness'>> & { kind?: string; category?: string }, kind: GearKind): Priced {
+  return {
+    price: g.price,
+    masterwork: g.masterwork,
+    enhancement: g.enhancement,
+    material: g.material,
+    weight: g.weight,
+    handedness: g.handedness,
+    category: g.category,
+    armorKind: kind === 'armor' ? ((g.kind as ArmorPiece['kind']) ?? 'armor') : undefined,
+  };
+}
 
-/** Armor check penalty (a number ≤ 0): masterwork armor and shields are 1 easier. */
-export const effectiveAcp = (a: { masterwork: boolean; enhancement: number; checkPenalty: number }) =>
-  0 - Math.max(0, Math.abs(a.checkPenalty) - (isMasterwork(a) ? 1 : 0));
+/** Full value in gp: the plain item's price plus masterwork, enhancement and special material. */
+export const gearValue = (g: Enchantable & { weight?: number; handedness?: Weapon['handedness']; kind?: string; category?: string }, kind: GearKind) => round2(itemValue(priced(g, kind), kind));
 
-/** The plain price that makes the full value `total` once masterwork and enhancement are added (typing a total into the gp field). */
-export const plainPrice = (total: number, g: Pick<Enchantable, 'masterwork' | 'enhancement'>, kind: GearKind) =>
-  Math.max(0, round2(total - enchantCost(g, kind)));
+/** Armor check penalty (a number ≤ 0): masterwork armor and shields are 1 easier, mithral 3, a darkwood shield 2. */
+export const effectiveAcp = (a: { masterwork: boolean; enhancement: number; checkPenalty: number; material?: MaterialId; kind?: 'armor' | 'shield' }) =>
+  0 - Math.max(0, Math.abs(a.checkPenalty) - acpReduction(a));
 
-/** The stored check penalty that gives the typed (already eased) penalty once masterwork is applied. */
-export const storedAcp = (typed: number, g: Pick<Enchantable, 'masterwork' | 'enhancement'>) => {
-  const n = Math.abs(typed) + (isMasterwork(g) ? 1 : 0);
+/** The plain price that makes the full value `total` once masterwork, enhancement and material are added (typing a total into the gp field). */
+export const plainPrice = (total: number, g: Enchantable & { weight?: number; handedness?: Weapon['handedness']; kind?: string; category?: string }, kind: GearKind) =>
+  plainPriceFor(total, priced(g, kind), kind);
+
+/** The stored check penalty that gives the typed (already eased) penalty once masterwork or the material is applied. */
+export const storedAcp = (typed: number, g: { masterwork: boolean; enhancement: number; material?: MaterialId; kind?: 'armor' | 'shield' }) => {
+  const n = Math.abs(typed) + acpReduction(g);
   return n ? -n : 0;
 };

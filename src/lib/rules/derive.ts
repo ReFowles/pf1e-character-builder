@@ -18,6 +18,7 @@ import { findCondition } from './conditions';
 import { tryEvaluate, type Vars } from './expr';
 import { abilityMod, round2 } from './math';
 import { effectiveAcp, gearValue, isMasterwork } from './gear';
+import { MATERIALS, armorAfterMaterial, materialDamage, materialWeight } from './materials';
 import { SKILL_BY_KEY, isClassSkill, subtypeKey, type SkillDef } from './skills';
 import { SPELL_TABLE_BY_ID } from './spellTables';
 import { scaleDice } from './dice';
@@ -95,15 +96,27 @@ export interface WeaponDerived {
   extraDamage: { notation: string; type: string; macro?: string }[];
   /** Macro dice rolled along with each attack roll. */
   attackDice: RollExtra[];
-  /** Full value in gp: plain price plus masterwork and enhancement. */
+  /** Full value in gp: plain price plus masterwork, enhancement and material. */
   value: number;
+  /** Weight of one after its material. */
+  weight: number;
+  /** Damage reduction it overcomes because of its material ('' for none). */
+  overcomes: string;
 }
 
 export interface ArmorDerived {
-  /** Armor check penalty after the masterwork reduction (0 or negative). */
+  /** Armor check penalty after masterwork and material (0 or negative). */
   checkPenalty: number;
-  /** Full value in gp: plain price plus masterwork and enhancement. */
+  /** Full value in gp: plain price plus masterwork, enhancement and material. */
   value: number;
+  /** Weight of one after its material. */
+  weight: number;
+  /** After the material: mithral +2 max Dex, −10% spell failure, one category lighter for speed. */
+  maxDex: number | null;
+  spellFailure: number;
+  category: string;
+  /** Adamantine armor's DR/— (0 for none). */
+  dr: number;
 }
 
 /** Per-category sums for carried weight (lb) or owned value (gp). */
@@ -206,6 +219,8 @@ export interface Derived {
   /** Macro effects and dice whose formula failed, by id. */
   macroErrors: Record<string, true>;
   conditionNotes: string[];
+  /** DR/— from worn adamantine armor (0 for none). */
+  armorDr: number;
   /** Every situational note: the sheet's and active macros'. */
   situational: NoteDerived[];
   /** Situational notes by the stat they show under. */
@@ -460,9 +475,9 @@ export function derive(c: Character): Derived {
   // --- Encumbrance --------------------------------------------------------
   const carried = carriedItems(c.items);
   const weight: GearTotals = {
-    // Ammunition rides with its weapon: spending it lowers the weight.
-    weapons: c.weapons.filter((w) => !w.notCarried).reduce((s, w) => s + w.weight * w.quantity + w.ammo.reduce((t, a) => t + a.weight * a.count, 0), 0),
-    armor: c.armor.filter((a) => !a.notCarried).reduce((s, a) => s + a.weight * a.quantity, 0),
+    // Ammunition rides with its weapon: spending it lowers the weight. Mithral and darkwood weigh half.
+    weapons: c.weapons.filter((w) => !w.notCarried).reduce((s, w) => s + materialWeight(w) * w.quantity + w.ammo.reduce((t, a) => t + materialWeight(a) * a.count, 0), 0),
+    armor: c.armor.filter((a) => !a.notCarried).reduce((s, a) => s + materialWeight(a) * a.quantity, 0),
     items: carried.reduce((s, i) => s + i.weight * i.quantity, 0),
     coins: coinWeight(c),
     total: 0,
@@ -484,16 +499,18 @@ export function derive(c: Character): Derived {
   const load = loadFor(weight.total, capacity);
   const loadPen = LOAD_PENALTIES[load];
 
+  // Each piece after its material (mithral: +2 max Dex, −10% spell failure, one category lighter).
+  const afterMaterial = new Map(equipped.map((a) => [a.id, armorAfterMaterial(a)]));
   const armorMaxDex = equipped
-    .map((a) => a.maxDex)
+    .map((a) => afterMaterial.get(a.id)!.maxDex)
     .filter((d): d is number => d !== null && Number.isFinite(d));
   if (loadPen.maxDex !== null) armorMaxDex.push(loadPen.maxDex);
   const maxDex = armorMaxDex.length ? Math.min(...armorMaxDex) : null;
   const armorAcp = equipped.reduce((s, a) => s + effectiveAcp(a), 0);
   const acp = Math.min(armorAcp, loadPen.acp);
-  const spellFailure = equipped.reduce((s, a) => s + a.spellFailure, 0);
+  const spellFailure = equipped.reduce((s, a) => s + afterMaterial.get(a.id)!.spellFailure, 0);
 
-  const heavyArmor = equipped.filter((a) => a.kind === 'armor' && isEncumberingArmor(a.category));
+  const heavyArmor = equipped.filter((a) => a.kind === 'armor' && isEncumberingArmor(afterMaterial.get(a.id)!.category));
   const encumbered = load !== 'light' || heavyArmor.length > 0;
   const speedBonus = set.total(['speed']).total;
   const speedBase = c.speeds.base + speedBonus;
@@ -600,6 +617,7 @@ export function derive(c: Character): Derived {
       bonus('damage', dmgMod, w.damageAbility === 'none' ? 'No ability' : `${w.damageAbility.toUpperCase()}${w.damageMultiplier !== 1 ? ` (×${w.damageMultiplier})` : ''}`),
       { key: 'damage', value: w.enhancement, type: 'enhancement', source: 'Enhancement' },
       bonus('damage', w.damageMisc, 'Misc'),
+      bonus('damage', materialDamage(w.material), 'Alchemical silver'),
       ...set.list(['damage', `damage.${w.kind}`]),
     ]);
     const damageBonus = damageBreakdown.total;
@@ -620,10 +638,13 @@ export function derive(c: Character): Derived {
       ],
       attackDice: diceFor(['attack', `attack.${w.kind}`]),
       value: gearValue(w, 'weapon'),
+      weight: materialWeight(w),
+      overcomes: (w.material && MATERIALS[w.material]?.overcomes) || '',
     };
   }
   const armor: Record<string, ArmorDerived> = {};
-  for (const a of c.armor) armor[a.id] = { checkPenalty: effectiveAcp(a), value: gearValue(a, 'armor') };
+  for (const a of c.armor) armor[a.id] = { checkPenalty: effectiveAcp(a), value: gearValue(a, 'armor'), weight: materialWeight(a), ...armorAfterMaterial(a) };
+  const armorDr = Math.max(0, ...equipped.map((a) => afterMaterial.get(a.id)!.dr));
 
   // --- HP -----------------------------------------------------------------
   // Gestalt levels use the larger hit die and skill ranks of their two classes.
@@ -786,6 +807,7 @@ export function derive(c: Character): Derived {
     macroErrors,
     sourcedBonuses: set.all().filter((b) => b.origin),
     conditionNotes,
+    armorDr,
     situational,
     notes: {
       ac: notesFor(['ac', 'ac.armor', 'ac.shield', 'ac.natural']),

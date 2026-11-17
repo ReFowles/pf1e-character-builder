@@ -28,6 +28,7 @@
   import { splitCrit } from '../../lib/model/crit';
   import { gearValue, isMasterwork, plainPrice } from '../../lib/rules/gear';
   import { round2 } from '../../lib/rules/math';
+  import { MATERIALS, materialOptions } from '../../lib/rules/materials';
 
   function addWeapon(it: DbItem) {
     const w = it.weapon!;
@@ -40,6 +41,7 @@
       damageAbility: ranged ? 'none' : 'str',
       damageMultiplier: w.handedness === 'two-handed' ? 1.5 : 1,
       damage: w.damage,
+      handedness: (['light', 'one-handed', 'two-handed', 'ranged'] as const).find((h) => h === w.handedness) ?? '',
       ...splitCrit(w.crit),
       range: w.range,
       type: w.type,
@@ -51,6 +53,13 @@
   const c = $derived(app.char);
   const d = $derived(app.d);
 
+  const HANDEDNESS = [
+    { value: '' as const, label: '—' },
+    { value: 'light' as const, label: 'Light' },
+    { value: 'one-handed' as const, label: 'One-handed' },
+    { value: 'two-handed' as const, label: 'Two-handed' },
+    { value: 'ranged' as const, label: 'Ranged' },
+  ];
   const KEYS = ['attack', 'attack.melee', 'attack.ranged', 'damage', 'damage.melee', 'damage.ranged', 'cmb'];
 
   const COLUMNS = ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'];
@@ -142,6 +151,7 @@
               {/if}
               <input class="w-full min-w-0 font-semibold" bind:value={w.name} aria-label="Weapon name" />
               {#if w.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{w.quantity}</span>{/if}
+              {#if w.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title="{MATERIALS[w.material].summary}{wd?.overcomes ? ` Overcomes DR/${wd.overcomes}.` : ''}">{MATERIALS[w.material].name.toLowerCase()}</span>{/if}
             </div>
           </Field>
         {/if}
@@ -238,6 +248,7 @@
                 <!-- Per piece: enhancement, masterwork, plain price and weight (value and weight count each piece left). -->
                 <span class="flex items-center gap-1 text-xs print:hidden">
                   <NumInput class="h-6 w-9" bind:value={a.enhancement} signed aria-label="{a.name || 'Ammo'} enhancement" title="Enhancement bonus (+1 arrows): +40 gp × bonus² a piece" />
+                  <Select class="h-6 w-24" bind:value={a.material} options={materialOptions('ammo')} aria-label="{a.name || 'Ammo'} material" title={a.material ? MATERIALS[a.material].summary : 'Special material (cold iron, alchemical silver, adamantine…)'} />
                   <label class="inline-flex items-center gap-0.5" title="Masterwork: +6 gp a piece (enhanced ammunition always is)"><input type="checkbox" disabled={a.enhancement > 0} bind:checked={() => a.masterwork || a.enhancement > 0, (v) => (a.masterwork = v)} />Mwk</label>
                   <NumInput class="h-6 w-12" bind:value={a.price} aria-label="{a.name || 'Ammo'} price each" title="Plain price of one piece in gp (an arrow is 0.05)" />gp
                   <NumInput class="h-6 w-11" bind:value={a.weight} aria-label="{a.name || 'Ammo'} weight each" title="Weight of one piece in lb (an arrow is 0.15)" />lb
@@ -267,11 +278,17 @@
             <input
               type="checkbox"
               class="mb-1"
-              disabled={w.enhancement > 0}
+              disabled={w.enhancement > 0 || !!(w.material && MATERIALS[w.material].masterwork)}
               bind:checked={() => isMasterwork(w), (v) => (w.masterwork = v)}
               aria-label="Masterwork"
-              title={w.enhancement > 0 ? 'Enhanced weapons are always masterwork' : 'Masterwork: +1 to attack rolls and +300 gp'}
+              title={w.enhancement > 0 ? 'Enhanced weapons are always masterwork' : w.material && MATERIALS[w.material].masterwork ? `${MATERIALS[w.material].name} weapons are always masterwork` : 'Masterwork: +1 to attack rolls and +300 gp'}
             />
+          </Field>
+          <Field label="Material" class="col-span-2">
+            <Select bind:value={w.material} options={materialOptions('weapon')} aria-label="Special material" title={w.material ? MATERIALS[w.material].summary : 'Special material: adamantine, cold iron, darkwood, mithral, alchemical silver'} />
+          </Field>
+          <Field label="Hands">
+            <Select bind:value={w.handedness} options={HANDEDNESS} aria-label="Handedness" title="Light, one-handed or two-handed (alchemical silver is priced by it)" />
           </Field>
           <Field label="Atk misc"><NumInput bind:value={w.attackMisc} signed /></Field>
           <Field label="Dmg abil">

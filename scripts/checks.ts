@@ -945,6 +945,27 @@ await toggleEdit('classes');
   check('20 arrows add 3 lb to carried weight', Math.abs((await weaponsWeight()) - wBefore - 3) < 0.01, `${wBefore} → ${await weaponsWeight()}`);
   await p.goto(`${args.url}/#core`);
 
+  console.log('— special materials');
+  const defense = p.locator('[data-section=defense]');
+  const maxDexNow = async () => Number((await defense.locator('span', { has: p.locator('.field-label', { hasText: /^Max Dex$/ }) }).first().innerText()).replace(/\D+/g, ''));
+  /** Put Defense in or out of edit mode, whatever state the checks above left it in. */
+  const defenseEditing = async (on: boolean) => {
+    const btn = defense.locator('.section-head').getByRole('button', { name: on ? /^Edit / : /^Done editing / });
+    if (await btn.count()) await btn.click();
+  };
+  // The stash check above left the breastplate away: bring it back and wear it.
+  await defenseEditing(true);
+  await defense.getByLabel('Away').first().uncheck();
+  await defense.getByLabel('Equipped').first().check();
+  await defenseEditing(false);
+  const dexBefore = await maxDexNow();
+  await defenseEditing(true);
+  await defense.getByLabel('Breastplate material').click();
+  await p.locator('.select-list:popover-open').getByRole('option', { name: 'Mithral', exact: true }).click();
+  await expectText('the material line says what mithral does', defense.getByText(/^Mithral:/), /15 lb · counts as light · max Dex \d+ · ACP -1 · spell failure 15%/);
+  await defenseEditing(false);
+  check('mithral raises max Dex by 2', (await maxDexNow()) === dexBefore + 2, `${dexBefore} → ${await maxDexNow()}`);
+
   console.log('— class features with uses');
   // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
   const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
