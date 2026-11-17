@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { make, newCharacter } from '../model/defaults';
 import { derive } from './derive';
-import { discardItem, macroAvailable, syncItemMacro } from './itemMacros';
+import { abilityAvailable, addItemAbility, discardItem, macroAvailable, syncItemMacro } from './itemMacros';
 import { sellItem } from './selling';
 
 function bootsOfSpeed() {
@@ -61,3 +61,33 @@ describe('activated item effects', () => {
     expect(c.macros).toEqual([]);
   });
 });
+
+describe('item-granted special abilities', () => {
+  it('track the data’s uses and show only while the item is on you (worn, if slotted)', () => {
+    const c = newCharacter();
+    const bag = { ...make.item(), name: 'Bag of Tricks, Rust', magic: true, slot: 'slotless' as const };
+    const ring = { ...make.item(), name: 'Ring of Feather Falling', magic: true, slot: 'ring' as const };
+    c.items.push(bag, ring);
+    const tricks = addItemAbility(c, c.items[0], { max: '10', per: 'week' });
+    const fall = addItemAbility(c, c.items[1]);
+    expect(tricks.uses.map((u) => [u.max, u.per])).toEqual([[10, 'week']]);
+    expect(derive(c).uses[tricks.uses[0].id]).toBe(10);
+    expect(abilityAvailable(c, tricks)).toBe(true);
+    // A ring has a slot: only while worn.
+    expect(abilityAvailable(c, fall)).toBe(false);
+    c.items[1].equipped = true;
+    expect(abilityAvailable(c, fall)).toBe(true);
+    c.items[0].notCarried = true;
+    expect(abilityAvailable(c, tricks)).toBe(false);
+  });
+
+  it('leave with the item', () => {
+    const c = newCharacter();
+    c.items.push({ ...make.item(), name: 'Bag of Tricks, Gray', price: 900 });
+    addItemAbility(c, c.items[0], { max: '10', per: 'week' });
+    c.specialAbilities.push({ ...make.specialAbility(), name: 'Rage' });
+    sellItem(c, c.items[0]);
+    expect(c.specialAbilities.map((a) => a.name)).toEqual(['Rage']);
+  });
+});
+

@@ -1,10 +1,13 @@
-// Activated item effects (boots of speed, a ring you switch on) live on the item
-// and are toggled through a linked macro (`Macro.origin = { kind: 'item', ref }`).
-// The macro reads its effects from the item, and only counts while the item is
-// worn and not used up, so nothing has to be kept in sync.
+// Things an item brings to the sheet, linked by `origin = { kind: 'item', ref }`:
+// - activated effects (boots of speed) are toggled through a linked macro, which reads
+//   its effects from the item and only counts while the item is worn and not used up;
+// - limited-use powers (bag of tricks 10/week) are linked special abilities, shown
+//   only while the item is on you (worn, for slotted items).
+// Removing or selling the item takes both with it.
+import type { DbUses } from '../db/types';
 import { make } from '../model/defaults';
-import type { Character, Item, Macro, MacroEffect } from '../model/types';
-import { removeItem, wornItems } from './items';
+import type { Character, Item, Macro, MacroEffect, SpecialAbility } from '../model/types';
+import { itemsOnCharacter, removeItem, wornItems } from './items';
 
 /** The item a linked macro belongs to (undefined for ordinary macros, or once the item is gone). */
 export const linkedItem = (c: Pick<Character, 'items'>, m: Pick<Macro, 'origin'>): Item | undefined =>
@@ -40,9 +43,29 @@ export function syncItemMacro(c: Character, it: Item): Macro | undefined {
   return c.macros[c.macros.length - 1];
 }
 
-/** Remove an item from the sheet, with any macro linked to it (or to items inside it that leave too). */
+/** Special abilities an item grants. */
+export const itemAbilities = (c: Pick<Character, 'specialAbilities'>, it: Pick<Item, 'id'>) => c.specialAbilities.filter((a) => a.origin?.kind === 'item' && a.origin.ref === it.id);
+
+/** Whether a special ability is usable: ordinary ones always; an item's while it's on you, and worn if it has a slot. */
+export function abilityAvailable(c: Pick<Character, 'items'>, a: Pick<SpecialAbility, 'origin'>): boolean {
+  if (a.origin?.kind !== 'item') return true;
+  const it = c.items.find((x) => x.id === a.origin!.ref);
+  if (!it || !itemsOnCharacter(c.items).includes(it)) return false;
+  return !it.slot || it.slot === 'slotless' || it.equipped;
+}
+
+/** Give an item a linked special ability (named after it), with its uses when the data has them. */
+export function addItemAbility(c: Character, it: Item, uses?: DbUses): SpecialAbility {
+  const counters = uses ? [{ ...make.useCounter(), max: Number(uses.max) || 0, maxExpr: /^\d+$/.test(uses.max) ? '' : uses.max, per: uses.per }] : [make.useCounter()];
+  c.specialAbilities.push({ ...make.specialAbility(), name: it.name || 'Item power', source: it.name || 'Item', uses: counters, origin: { kind: 'item', ref: it.id } });
+  return c.specialAbilities[c.specialAbilities.length - 1];
+}
+
+/** Remove an item from the sheet, with the macros and special abilities linked to it (or to items inside it that leave too). */
 export function discardItem(c: Character, it: Item): void {
   removeItem(c.items, it);
   const ids = new Set(c.items.map((x) => x.id));
-  c.macros = c.macros.filter((m) => m.origin?.kind !== 'item' || ids.has(m.origin.ref));
+  const kept = (x: { origin?: { kind: string; ref: string } }) => x.origin?.kind !== 'item' || ids.has(x.origin.ref);
+  c.macros = c.macros.filter(kept);
+  c.specialAbilities = c.specialAbilities.filter(kept);
 }

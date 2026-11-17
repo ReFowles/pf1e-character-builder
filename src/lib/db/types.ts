@@ -70,6 +70,10 @@ export interface DbItem {
   armor?: DbArmor;
   /** Magic aura: school ("transmutation", "conjuration and abjuration") and caster level. Missing in older data. */
   aura?: { school: string; cl: number };
+  /** Uses per day or week (bag of tricks 10/week, metamagic rods 3/day): become a linked special ability. */
+  uses?: DbUses;
+  /** Charges it comes with (staffs, powder horns). */
+  charges?: number;
 }
 
 export interface DbClass {

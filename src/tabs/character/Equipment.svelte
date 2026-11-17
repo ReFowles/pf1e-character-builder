@@ -9,7 +9,7 @@
   import { sortable } from '../../lib/ui/sortable';
   import { round2 } from '../../lib/rules/math';
   import { AURA_SCHOOLS, auraStrength, auraText, carriedItems, wornItems } from '../../lib/rules/items';
-  import { discardItem, syncItemMacro } from '../../lib/rules/itemMacros';
+  import { addItemAbility, discardItem, itemAbilities, syncItemMacro } from '../../lib/rules/itemMacros';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -107,7 +107,12 @@
     c.items.push({ ...make.item(), containerId });
   }
 
-  const remove = (it: Item) => discardItem(c, it);
+  function remove(it: Item) {
+    // What leaves with it: abilities and macros linked to the item.
+    const linked = [...itemAbilities(c, it).map((a) => a.name), ...c.macros.filter((m) => m.origin?.kind === 'item' && m.origin.ref === it.id).map((m) => `${m.name} macro`)];
+    if (linked.length && !confirm(`Remove ${it.name || 'this item'}? It also takes ${linked.join(', ')} off the sheet.`)) return;
+    discardItem(c, it);
+  }
   /** Whether an item's switched effects are on (its linked macro is active). */
   const switchedOn = (it: Item) => c.macros.some((m) => m.origin?.kind === 'item' && m.origin.ref === it.id && m.active);
 
@@ -242,6 +247,11 @@
                     {/if}
                     <label class="inline-flex items-center gap-1" title="Not on the character (mount, camp, home)"><input type="checkbox" bind:checked={it.notCarried} />Away</label>
                     <label class="inline-flex items-center gap-1" title="Trade goods (gems, spices, ingots) sell for their full value, not half"><input type="checkbox" bind:checked={it.tradeGood} />Trade good</label>
+                    {#if itemAbilities(c, it).length}
+                      <span class="opacity-70" title="Shown under Abilities & Consumables while the item is on you (worn, if it has a slot)">Grants {itemAbilities(c, it).map((a) => a.name).join(', ')}</span>
+                    {:else}
+                      <button type="button" class="underline opacity-70 hover:opacity-100" title="A limited-use power of this item (bag of tricks, a ring's daily spell): tracked under Abilities & Consumables while the item is on you" onclick={() => { addItemAbility(c, it); app.notify(`Added ${it.name || 'the item'}'s power to Abilities & Consumables: set its uses there.`); }}>+ Special ability</button>
+                    {/if}
                     <label class="inline-flex items-center gap-1" title="Used up as it's used: listed under Abilities & Consumables with a Use button">
                       <span class="field-label">Used up</span>
                       <Select
@@ -382,7 +392,13 @@
                 // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
                 const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
                 const magic = it.category === 'magic' || !!it.aura;
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: consumableKindOf(it), tradeGood: it.category === 'tradeGoods', aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
+                const charges = it.charges ?? 0;
+                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: charges ? 'charges' : consumableKindOf(it), charges, tradeGood: it.category === 'tradeGoods', aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
+                // Powers used so often a day or week (bag of tricks, metamagic rods) become a linked special ability.
+                if (it.uses) {
+                  addItemAbility(c, c.items[c.items.length - 1], it.uses);
+                  app.notify(`${it.name}: its uses are tracked under Abilities & Consumables.`);
+                }
               }}
             >
               {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''}{it.aura ? ` · ${auraText(it.aura)}` : ''} · {it.weight} lb · {it.price}{/snippet}

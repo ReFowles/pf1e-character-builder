@@ -32,9 +32,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 1c. Abilities granted by items (bag of tricks, key of the second vault)
 
-- An item can carry linked special abilities: `SpecialAbility.origin = { kind: 'item', ref: itemId }`. The ability shows only while the item is carried (equipped, for slotted items). Selling or removing the item removes the ability after a confirmation.
-- **Data.** Foundry items with `system.uses` (charges/day) or actions give a first pass. Anything else gets a manual "+ Special ability from this item" button in Equipment's edit mode.
-- **Check first.** Whether the Foundry items pack has `uses` for the common cases (bag of tricks, wand-like rods, stones). If coverage is poor, ship the manual button alone.
+**Shipped.** The importer copies items' per-day and per-week uses (`DbItem.uses`, 50 items: bags of tricks, metamagic rods…) and their starting charges (`DbItem.charges`, 15: staffs, powder horns). Picking an item with uses adds a special ability linked to it (`origin = { kind: 'item', ref }`); charged items arrive with their charges, marked "By charge". Any item can get one by hand ("+ Special ability" in Equipment's edit mode). A linked ability shows only while the item is on you (worn, if it has a slot), dimmed in edit mode otherwise. Removing the item asks first and takes its abilities and macros with it; selling does too, and Undo restores them.
 
 ### 1d. Situational bonuses (not macros)
 
@@ -54,7 +52,6 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 **Shipped.** `rules/selling.ts` prices a sale (half value; full for `Item.tradeGood`, set when a trade good is picked or ticked in edit mode; a wand by its share of 50 charges) and adds the gp to carried coins as gp/sp/cp. The Sell dialog asks how many from a stack and whether a container's contents go too (otherwise they fall out and stay). It's reached from the row's "gp" button in edit mode or its ⋯ menu outside it (which also toggles Away), and the toast offers Undo. Weapons and armor have `notCarried` (Away in edit mode): their weight stops counting, and stashing armor unequips it and keeps it off.
 
-- **Still to do.** Removing an item-granted special ability with a sold item waits on 1c (linked macros already go with it).
 
 ### 2c. Weapons and armor in Equipment
 
@@ -92,4 +89,4 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+Everything above is built. Remaining smaller items are listed under each section as **Not done** or **Still to do**.

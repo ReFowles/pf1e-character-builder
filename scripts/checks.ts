@@ -981,6 +981,31 @@ await toggleEdit('classes');
   check('a broken weapon takes −2 on attacks', Number(await bowAttack()) === atkBefore - 2, `${atkBefore} → ${await bowAttack()}`);
   await expectText('and is marked broken', p.locator('[data-section=offense]').getByText(/^broken 2\/5$/), /broken 2\/5/);
 
+  console.log('— item-granted abilities');
+  await p.goto(`${args.url}/#character`);
+  await editEq();
+  await p.getByLabel('What to search for').click();
+  await p.locator('.select-list:popover-open').getByRole('option', { name: 'Gear & magic items', exact: true }).click();
+  await p.getByRole('button', { name: '⌕ Find gear or magic item' }).click();
+  await p.getByLabel('Find gear or magic item').fill('bag of tricks, rust');
+  await p.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: /^Bag of Tricks, Rust/ }).first().click();
+  await editEq();
+  const specialNames = async () => {
+    await p.goto(`${args.url}/#core`);
+    return p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  };
+  check('a picked item with uses brings its power to Abilities & Consumables', (await specialNames()).includes('Bag of Tricks, Rust'));
+  await p.goto(`${args.url}/#character`);
+  await (await row('Bag of Tricks, Rust')).getByRole('button', { name: /^Actions for / }).click();
+  await p.getByRole('menuitem', { name: 'Sell…' }).click();
+  await p.getByRole('dialog', { name: 'Sell Bag of Tricks, Rust' }).getByRole('button', { name: 'Sell', exact: true }).click();
+  // Switch tabs in-app (a reload would drop the Undo toast).
+  await p.locator('nav').getByRole('button', { name: 'Core', exact: true }).click();
+  const namesNow = () => p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('selling the item takes its power', !(await namesNow()).includes('Bag of Tricks, Rust'));
+  await p.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  check('Undo brings the item’s power back too', (await namesNow()).includes('Bag of Tricks, Rust'));
+
   console.log('— class features with uses');
   // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
   const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });

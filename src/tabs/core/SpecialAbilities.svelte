@@ -16,7 +16,7 @@
   import { loadDb } from '../../lib/db';
   import type { DbBuff } from '../../lib/db/types';
   import { findBuff, switchOnBuff } from '../../lib/rules/buffMacros';
-  import { discardItem } from '../../lib/rules/itemMacros';
+  import { abilityAvailable, discardItem } from '../../lib/rules/itemMacros';
   import type { Item } from '../../lib/model/types';
   import type { PoolCost, SpecialAbility } from '../../lib/model/types';
 
@@ -67,6 +67,7 @@
 <Section id="special" editable>
   {#snippet info()}
     <p>Track limited-use abilities from classes, feats, racial traits and items. Each can have several counters (e.g. 3/day and 5 rounds).</p>
+    <p>Powers from items (a bag of tricks, a metamagic rod) show only while the item is on you, and worn if it has a slot; edit mode shows them dimmed otherwise. They leave with the item.</p>
     <p><strong>Consumables</strong> are listed from Equipment: gear marked "Used up" (potions, scrolls, wands, alchemist's fire) that's on you. Use spends a charge or one from the stack in Equipment, so there's one count. An empty wand stays (it still sells); a stack used up can be removed from your gear.</p>
     <p>Maximums can be formulas, e.g. <code>3 + @cha.mod</code>. "Reset rounds" and "New day" clear per-round and per-day counters; "New day" also refills Resources.</p>
     <p><strong>Pool costs</strong>: an ability that spends from a shared pool (abundant step: 2 ki, a deed: 1 grit) gets a cost instead of its own counter. Pools are Resources under Readiness; "Use" spends from the pool, so every ability that draws on it shares one count.</p>
@@ -78,6 +79,7 @@
   <EditMode>{#snippet children(editing)}
   <DynamicList
     bind:items={c.specialAbilities}
+    hidden={(a) => !abilityAvailable(c, a)}
     onadd={() => c.specialAbilities.push(make.specialAbility())}
     addLabel="Special ability"
     empty="Rage, Channel Energy, Bombs, Wild Shape…"

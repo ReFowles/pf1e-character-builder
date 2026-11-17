@@ -50,7 +50,8 @@
   function sell() {
     if (!target || count <= 0) return;
     const charId = c.id;
-    const before = $state.snapshot({ items: c.items, weapons: c.weapons, armor: c.armor, coins: c.currency.carried });
+    // Linked macros and special abilities leave with an item, so Undo puts them back too.
+    const before = $state.snapshot({ items: c.items, weapons: c.weapons, armor: c.armor, macros: c.macros, specialAbilities: c.specialAbilities, coins: c.currency.carried });
     const sold = quantity > 1 ? `${count}× ${name}` : name;
     const earned = target.kind === 'item' ? sellItem(c, target.item, { count, withContents }) : sellGear(c, target.piece, target.kind, count);
     open = false;
@@ -58,7 +59,7 @@
       label: 'Undo',
       run: () => {
         if (app.char.id !== charId) return;
-        Object.assign(app.char, { items: before.items, weapons: before.weapons, armor: before.armor });
+        Object.assign(app.char, { items: before.items, weapons: before.weapons, armor: before.armor, macros: before.macros, specialAbilities: before.specialAbilities });
         app.char.currency.carried = before.coins;
       },
     });

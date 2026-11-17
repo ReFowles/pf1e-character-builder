@@ -211,6 +211,14 @@ function item(d: Doc): DbItem | null {
   };
   const a = aura(s);
   if (a) base.aura = a;
+  // Charged items come with their charges; items used so often a day or week get uses (a linked special ability).
+  if (s.uses?.per === 'charges') {
+    const n = Number(String(s.uses.maxFormula ?? s.uses.max ?? '').trim());
+    if (n > 0) base.charges = n;
+  } else if (s.uses?.per === 'day' || s.uses?.per === 'week') {
+    const uses = usesOf(s, 'item');
+    if (uses) base.uses = uses;
+  }
   if (d.type === 'weapon') {
     const a = firstAction(s) ?? {};
     base.weapon = {
