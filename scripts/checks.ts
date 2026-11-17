@@ -966,6 +966,21 @@ await toggleEdit('classes');
   await defenseEditing(false);
   check('mithral raises max Dex by 2', (await maxDexNow()) === dexBefore + 2, `${dexBefore} → ${await maxDexNow()}`);
 
+  console.log('— broken weapons');
+  // The longsword was sold above; the longbow is a projectile weapon: hardness 5, 5 hp, broken at 2 or fewer.
+  await p.goto(`${args.url}/#core`);
+  const bow = 'Composite longbow (+2)';
+  const bowAttack = async () => (await p.locator('[data-section=offense] .weapon-grid', { has: p.locator('input[aria-label="Weapon name"]') }).first().innerText()).match(/[+-]\d+/)![0];
+  const atkBefore = Number(await bowAttack());
+  const offEdit = p.locator('[data-section=offense] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
+  await offEdit.click();
+  check('a weapon gets hardness and hp from the table (bow: 5 / 5)', (await p.getByLabel(`${bow} hardness`).getAttribute('placeholder')) === '5' && (await p.getByLabel(`${bow} maximum hit points`).getAttribute('placeholder')) === '5');
+  await p.getByLabel(`${bow} hit points left`).fill('2');
+  await p.getByLabel(`${bow} hit points left`).blur();
+  await offEdit.click();
+  check('a broken weapon takes −2 on attacks', Number(await bowAttack()) === atkBefore - 2, `${atkBefore} → ${await bowAttack()}`);
+  await expectText('and is marked broken', p.locator('[data-section=offense]').getByText(/^broken 2\/5$/), /broken 2\/5/);
+
   console.log('— class features with uses');
   // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
   const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });

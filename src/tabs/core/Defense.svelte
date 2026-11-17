@@ -6,6 +6,7 @@
   import { parseGp } from '../../lib/model/migrate';
   import { isMasterwork, plainPrice, storedAcp } from '../../lib/rules/gear';
   import { MATERIALS, materialOptions } from '../../lib/rules/materials';
+  import DurabilityFields from '../../lib/ui/DurabilityFields.svelte';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import EditHint from '../../lib/ui/EditHint.svelte';
@@ -145,6 +146,7 @@
           <input class="w-full" bind:value={a.name} aria-label="Name" />
           {#if !editing && a.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{a.quantity}</span>{/if}
           {#if !editing && a.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title={materialEffects(a)}>{MATERIALS[a.material].name.toLowerCase()}</span>{/if}
+          {#if !editing && d.armor[a.id]}<DurabilityFields item={a} d={d.armor[a.id].durability} name={a.name || 'Armor'} editing={false} />{/if}
         </div>
       </td>
       <td data-label="Kind">
@@ -182,6 +184,7 @@
             <Select class="h-6 w-32 text-xs" bind:value={a.material} options={materialOptions(a.kind)} aria-label="{a.name || 'Armor'} material" title={a.material ? MATERIALS[a.material].summary : 'Special material (mithral, adamantine, darkwood, dragonhide)'} />
           </label>
           {#if a.material}<span class="opacity-70">{materialEffects(a)}</span>{/if}
+          {#if d.armor[a.id]}<DurabilityFields item={a} d={d.armor[a.id].durability} name={a.name || 'Armor'} editing />{/if}
         </div>
       {/if}
       <textarea use:keepSize={`${a.id}:notes`} rows="1" class="w-full text-xs" bind:value={a.notes} placeholder="Notes (special materials, abilities…)" aria-label="{a.name || 'Armor'} notes"></textarea>

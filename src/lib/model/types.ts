@@ -190,6 +190,11 @@ export interface Weapon extends Identified {
   material: MaterialId;
   /** Light, one-handed, two-handed or ranged: alchemical silver is priced by it. '' when unknown. */
   handedness: Handedness;
+  /** Hardness and maximum hit points; null uses the default for its type and material (rules/durability.ts). */
+  hardness: number | null;
+  hp: number | null;
+  /** Damage the weapon itself has taken; broken at half its hit points. */
+  hpDamage: number;
   /** Price of the plain weapon in gp; masterwork and enhancement costs are added on top (see rules/gear.ts). */
   price: number;
   /** Ammunition carried for this weapon, one row per kind (arrows, cold iron arrows…). */
@@ -235,6 +240,11 @@ export interface ArmorPiece extends Identified {
   notCarried: boolean;
   /** Special material (rules/materials.ts): weight, check penalty, max Dex, spell failure and category follow from it. */
   material: MaterialId;
+  /** Hardness and maximum hit points; null uses the default for its type and material (rules/durability.ts). */
+  hardness: number | null;
+  hp: number | null;
+  /** Damage the armor itself has taken; broken at half its hit points. */
+  hpDamage: number;
   /** Masterwork: armor check penalty 1 lower. Enhanced armor is always masterwork. */
   masterwork: boolean;
   enhancement: number;

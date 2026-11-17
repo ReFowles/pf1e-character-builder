@@ -2,6 +2,7 @@ import {
   ABILITIES,
   SAVES,
   type Ability,
+  type ArmorPiece,
   type Character,
   type ClassDef,
   type Item,
@@ -19,6 +20,7 @@ import { tryEvaluate, type Vars } from './expr';
 import { abilityMod, round2 } from './math';
 import { effectiveAcp, gearValue, isMasterwork } from './gear';
 import { MATERIALS, armorAfterMaterial, materialDamage, materialWeight } from './materials';
+import { armorDurability, weaponDurability, type Durability } from './durability';
 import { SKILL_BY_KEY, isClassSkill, subtypeKey, type SkillDef } from './skills';
 import { SPELL_TABLE_BY_ID } from './spellTables';
 import { scaleDice } from './dice';
@@ -102,6 +104,11 @@ export interface WeaponDerived {
   weight: number;
   /** Damage reduction it overcomes because of its material ('' for none). */
   overcomes: string;
+  /** Hardness and hit points (null for natural attacks); broken: −2 attack and damage, threat on a 20 only, ×2. */
+  durability: Durability | null;
+  /** Threat range and multiplier in use (a broken weapon: 20 and ×2). */
+  critRange: number;
+  crit: string;
 }
 
 export interface ArmorDerived {
@@ -117,6 +124,8 @@ export interface ArmorDerived {
   category: string;
   /** Adamantine armor's DR/— (0 for none). */
   dr: number;
+  /** Hardness and hit points; broken armor gives half its AC bonus and twice its check penalty. */
+  durability: Durability;
 }
 
 /** Per-category sums for carried weight (lb) or owned value (gp). */
@@ -314,19 +323,24 @@ export function derive(c: Character): Derived {
 
   // Stashed armor can't be worn, even if it was left marked equipped.
   const equipped = c.armor.filter((a) => a.equipped && !a.notCarried);
+  // Broken armor and shields give half their AC bonus (rounded down) and twice their check penalty.
+  const armorBroken = new Map(c.armor.map((a) => [a.id, armorDurability(a).broken]));
+  const acpOf = (a: ArmorPiece) => effectiveAcp(a) * (armorBroken.get(a.id) ? 2 : 1);
   // Armor, shield and natural armor each total their own bonuses first (an
   // enhancement to armor doesn't compete with one to natural armor); see Defense.
   for (const a of equipped) {
     const key = a.kind === 'shield' ? 'ac.shield' : 'ac.armor';
     const name = a.name || (a.kind === 'shield' ? 'Shield' : 'Armor');
+    const half = armorBroken.get(a.id) ? (n: number) => Math.floor(n / 2) : (n: number) => n;
+    const broken = armorBroken.get(a.id) ? ' (broken)' : '';
     set.add(
-      { key, value: a.acBonus, type: a.kind === 'shield' ? 'shield' : 'armor', source: name },
-      { key, value: a.enhancement, type: 'enhancement', source: `${name} enhancement` },
+      { key, value: half(a.acBonus), type: a.kind === 'shield' ? 'shield' : 'armor', source: `${name}${broken}` },
+      { key, value: half(a.enhancement), type: 'enhancement', source: `${name} enhancement${broken}` },
     );
   }
   for (const a of equipped) {
-    if (a.nonProficient && effectiveAcp(a)) {
-      set.add({ key: 'attack', value: effectiveAcp(a), type: 'untyped', source: `${a.name || 'Armor'} (not proficient)` });
+    if (a.nonProficient && acpOf(a)) {
+      set.add({ key: 'attack', value: acpOf(a), type: 'untyped', source: `${a.name || 'Armor'} (not proficient)` });
     }
   }
   set.add({ key: 'ac.natural', value: c.naturalArmor, type: 'natural', source: 'Natural armor' });
@@ -506,7 +520,7 @@ export function derive(c: Character): Derived {
     .filter((d): d is number => d !== null && Number.isFinite(d));
   if (loadPen.maxDex !== null) armorMaxDex.push(loadPen.maxDex);
   const maxDex = armorMaxDex.length ? Math.min(...armorMaxDex) : null;
-  const armorAcp = equipped.reduce((s, a) => s + effectiveAcp(a), 0);
+  const armorAcp = equipped.reduce((s, a) => s + acpOf(a), 0);
   const acp = Math.min(armorAcp, loadPen.acp);
   const spellFailure = equipped.reduce((s, a) => s + afterMaterial.get(a.id)!.spellFailure, 0);
 
@@ -602,6 +616,8 @@ export function derive(c: Character): Derived {
   const weapons: Record<string, WeaponDerived> = {};
   for (const w of c.weapons) {
     const keys = ['attack', `attack.${w.kind}`];
+    const durability = weaponDurability(w);
+    const broken = durability?.broken ? -2 : 0;
     const attackBreakdown = stack([
       babPart,
       bonus('attack', mods[w.attackAbility], w.attackAbility.toUpperCase()),
@@ -609,6 +625,7 @@ export function derive(c: Character): Derived {
       { key: 'attack', value: w.enhancement || (isMasterwork(w) ? 1 : 0), type: 'enhancement', source: w.enhancement ? 'Enhancement' : 'Masterwork' },
       bonus('attack', w.attackMisc, 'Misc'),
       bonus('attack', w.nonProficient ? -4 : 0, 'Not proficient'),
+      bonus('attack', broken, 'Broken'),
       ...set.list(keys),
     ]);
     const offset = attackBreakdown.total - bab;
@@ -618,6 +635,7 @@ export function derive(c: Character): Derived {
       { key: 'damage', value: w.enhancement, type: 'enhancement', source: 'Enhancement' },
       bonus('damage', w.damageMisc, 'Misc'),
       bonus('damage', materialDamage(w.material), 'Alchemical silver'),
+      bonus('damage', broken, 'Broken'),
       ...set.list(['damage', `damage.${w.kind}`]),
     ]);
     const damageBonus = damageBreakdown.total;
@@ -640,10 +658,13 @@ export function derive(c: Character): Derived {
       value: gearValue(w, 'weapon'),
       weight: materialWeight(w),
       overcomes: (w.material && MATERIALS[w.material]?.overcomes) || '',
+      durability,
+      critRange: durability?.broken ? 20 : w.critRange,
+      crit: durability?.broken ? '×2' : w.crit,
     };
   }
   const armor: Record<string, ArmorDerived> = {};
-  for (const a of c.armor) armor[a.id] = { checkPenalty: effectiveAcp(a), value: gearValue(a, 'armor'), weight: materialWeight(a), ...armorAfterMaterial(a) };
+  for (const a of c.armor) armor[a.id] = { checkPenalty: acpOf(a), value: gearValue(a, 'armor'), weight: materialWeight(a), ...armorAfterMaterial(a), durability: armorDurability(a) };
   const armorDr = Math.max(0, ...equipped.map((a) => afterMaterial.get(a.id)!.dr));
 
   // --- HP -----------------------------------------------------------------

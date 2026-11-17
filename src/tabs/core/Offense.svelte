@@ -29,6 +29,7 @@
   import { gearValue, isMasterwork, plainPrice } from '../../lib/rules/gear';
   import { round2 } from '../../lib/rules/math';
   import { MATERIALS, materialOptions } from '../../lib/rules/materials';
+  import DurabilityFields from '../../lib/ui/DurabilityFields.svelte';
 
   function addWeapon(it: DbItem) {
     const w = it.weapon!;
@@ -84,7 +85,8 @@
   function rollDamage(w: Weapon, wd: WeaponDerived, crit = false) {
     const notation = damageNotation(wd.damageDice, wd.damageBonus);
     if (!notation) return app.notify(`Enter dice for ${weaponName(w)} (e.g. 1d8) to roll damage.`);
-    const times = crit ? critMultiplier(w.crit) : 1;
+    // A broken weapon crits at ×2.
+    const times = crit ? critMultiplier(wd.crit) : 1;
     const n = parseNotation(notation)!;
     // "dice" mode rolls the multiplied dice; "total" mode rolls normally and multiplies the result.
     const byDice = crit && app.char.critMode === 'dice';
@@ -151,6 +153,7 @@
               {/if}
               <input class="w-full min-w-0 font-semibold" bind:value={w.name} aria-label="Weapon name" />
               {#if w.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{w.quantity}</span>{/if}
+              {#if wd?.durability}<DurabilityFields item={w} d={wd.durability} name={weaponName(w)} editing={false} />{/if}
               {#if w.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title="{MATERIALS[w.material].summary}{wd?.overcomes ? ` Overcomes DR/${wd.overcomes}.` : ''}">{MATERIALS[w.material].name.toLowerCase()}</span>{/if}
             </div>
           </Field>
@@ -172,7 +175,7 @@
             <div class="flex items-center gap-0.5 px-1 leading-7 font-bold whitespace-nowrap tabular-nums">
               {#if wd}
                 <span use:rollable={{ title: `${weaponName(w)} damage`, roll: () => rollDamage(w, wd), tip: damageTip(w, wd) }}>{wd.damageDice || '—'}{wd.damageBonus !== 0 ? fmt(wd.damageBonus) : ''}</span>
-                <button type="button" class="icon-btn h-5 px-1 text-[0.6rem] font-normal print:hidden" title="Roll critical damage (×{critMultiplier(w.crit)})" aria-label="Roll {weaponName(w)} critical damage" onclick={() => rollDamage(w, wd, true)}>crit</button>
+                <button type="button" class="icon-btn h-5 px-1 text-[0.6rem] font-normal print:hidden" title="Roll critical damage (×{critMultiplier(wd.crit)})" aria-label="Roll {weaponName(w)} critical damage" onclick={() => rollDamage(w, wd, true)}>crit</button>
               {/if}
             </div>
           {/if}
@@ -185,7 +188,7 @@
               <input class="w-14 min-w-0" bind:value={w.crit} placeholder="×2" aria-label="Crit multiplier" />
             </div>
           {:else}
-            <div class="px-1 leading-7 whitespace-nowrap">{w.critRange !== 20 ? `${w.critRange}–20/` : ''}{w.crit}</div>
+            <div class="px-1 leading-7 whitespace-nowrap">{(wd?.critRange ?? w.critRange) !== 20 ? `${wd?.critRange ?? w.critRange}–20/` : ''}{wd?.crit ?? w.crit}</div>
           {/if}
         </Field>
         <Field label="Range">
@@ -312,6 +315,7 @@
             <NumInput bind:value={() => wd?.value ?? w.price, (v) => (w.price = plainPrice(v, w, 'weapon'))} aria-label="Value in gp" title="Includes masterwork (+300) and enhancement (bonus² × 2,000)" />
           </Field>
           <label class="flex items-center gap-1 self-end pb-1 text-xs" title="Stashed (at camp, on a mount): its weight doesn't count"><input type="checkbox" bind:checked={w.notCarried} />Away</label>
+          {#if wd?.durability}<div class="col-span-full self-end"><DurabilityFields item={w} d={wd.durability} name={weaponName(w)} editing /></div>{/if}
         </div>
       {/if}
     {/snippet}

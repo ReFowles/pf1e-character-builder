@@ -70,12 +70,9 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 2f. Hardness and hit points
 
-- Weapons, armor and gear get `hardness`, `hp` (max) and `damage`. Defaults come from the core rulebook's table by material and item type (light blade, one-handed blade, two-handed blade, armor by AC bonus, shields by type). Enhancement adds +2 hardness and +10 hp per point.
-- **Broken.** Below half hp an item is broken, and `derive()` applies it:
-  - Weapons: −2 attack and damage, and they only threaten on a natural 20, with a ×2 multiplier.
-  - Armor and shields: half the AC bonus and twice the armor check penalty.
-- A small hp tracker shows in edit mode, or whenever an item is damaged.
-- **Depends on** special materials (2g) for the hardness and hp of mithral, adamantine and the like.
+**Shipped.** `rules/durability.ts` gives weapons, armor and shields hardness and hit points from the SRD table (weapons by construction, guessed from the name: blade, metal-hafted, wooden-hafted or projectile, and by size; armor at its bonus × 5; shields by type), then the material (hardness; adamantine a third more hp) and +2 hardness / +10 hp per +1. `hardness` and `hp` override the defaults (null = default); `hpDamage` is the damage taken. At half its hp an item is broken and `derive()` applies it: weapons −2 attack and damage, threat on a 20 only, ×2; armor and shields half their AC bonus and twice their check penalty. Edit mode shows Hardness and HP left / max; otherwise a chip appears once the item is damaged.
+
+- **Not done.** Gear items (rope, chests) don't track hp; natural attacks and unarmed strikes aren't objects. Two-handed metal-hafted weapons aren't in the SRD table and use the one-handed row.
 
 ### 2g. Special materials
 
@@ -95,5 +92,4 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Hardness and hit points (2f).** Material hardness and hp per inch are in `rules/materials.ts`; the item-type table and broken effects are in the plan above.
-2. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+1. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
