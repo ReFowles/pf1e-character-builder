@@ -23,10 +23,11 @@
   import { partsOf } from '../../lib/dice/roll';
   import { roll } from '../../lib/dice/rolls.svelte';
   import { critMultiplier, damageNotation, multiplyNotation, parseNotation, formatNotation } from '../../lib/dice/notation';
-  import type { Weapon } from '../../lib/model/types';
+  import type { AmmoEntry, Weapon } from '../../lib/model/types';
   import type { WeaponDerived } from '../../lib/rules/derive';
   import { splitCrit } from '../../lib/model/crit';
-  import { isMasterwork, plainPrice } from '../../lib/rules/gear';
+  import { gearValue, isMasterwork, plainPrice } from '../../lib/rules/gear';
+  import { round2 } from '../../lib/rules/math';
 
   function addWeapon(it: DbItem) {
     const w = it.weapon!;
@@ -54,6 +55,11 @@
 
   const COLUMNS = ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'];
   const weaponName = (w: Weapon) => w.name || 'Weapon';
+  /** Ammo hover: value and weight of what's left. */
+  const ammoTip = (a: AmmoEntry) => {
+    const each = gearValue(a, 'ammo');
+    return `${a.count} × ${each.toLocaleString()} gp = ${round2(each * a.count).toLocaleString()} gp · ${round2(a.weight * a.count)} lb`;
+  };
   /** Attack hover: bonus sources, macro dice and situational notes for the weapon's kind. */
   const attackTip = (w: Weapon, wd: WeaponDerived) =>
     tipLines(breakdown(wd.attackBreakdown), ...wd.attackDice.map((x) => `${plusNotation(x.notation)} ${x.label}`), notesTip(d.notes.attack[w.kind])) ?? '';
@@ -222,15 +228,30 @@
         <div class={['mt-1 flex flex-wrap items-center gap-1', { 'print:hidden': !w.ammo.length }]}>
           <span class="field-label">Ammo</span>
           {#each w.ammo as a, i (a.id)}
-            <div class="flex items-center gap-0.5 rounded-sm border border-ink/20 px-1">
+            <div class="flex flex-wrap items-center gap-0.5 rounded-sm border border-ink/20 px-1" title={ammoTip(a)}>
+              {#if !editing && a.enhancement}<span class="text-sm font-semibold tabular-nums">{fmt(a.enhancement)}</span>{/if}
               <input class="h-6 w-28 min-w-0 border-0 bg-transparent px-0.5 text-sm" bind:value={a.name} placeholder="arrows" aria-label="Ammo kind" />
               <button type="button" class="icon-btn size-5 print:hidden" aria-label="Use one {a.name || 'ammo'}" title="Use one" onclick={() => (a.count = Math.max(0, a.count - 1))}>−</button>
               <NumInput class="h-6 w-10 font-bold print:invisible" bind:value={a.count} aria-label="{a.name || 'Ammo'} count" />
               <button type="button" class="icon-btn size-5 print:hidden" aria-label="Add one {a.name || 'ammo'}" title="Add one" onclick={() => a.count++}>+</button>
-              {#if editing}<button type="button" class="icon-btn size-5 text-accent print:hidden" aria-label="Remove {a.name || 'ammo'}" onclick={() => w.ammo.splice(i, 1)}>✕</button>{/if}
+              {#if editing}
+                <!-- Per piece: enhancement, masterwork, plain price and weight (value and weight count each piece left). -->
+                <span class="flex items-center gap-1 text-xs print:hidden">
+                  <NumInput class="h-6 w-9" bind:value={a.enhancement} signed aria-label="{a.name || 'Ammo'} enhancement" title="Enhancement bonus (+1 arrows): +40 gp × bonus² a piece" />
+                  <label class="inline-flex items-center gap-0.5" title="Masterwork: +6 gp a piece (enhanced ammunition always is)"><input type="checkbox" disabled={a.enhancement > 0} bind:checked={() => a.masterwork || a.enhancement > 0, (v) => (a.masterwork = v)} />Mwk</label>
+                  <NumInput class="h-6 w-12" bind:value={a.price} aria-label="{a.name || 'Ammo'} price each" title="Plain price of one piece in gp (an arrow is 0.05)" />gp
+                  <NumInput class="h-6 w-11" bind:value={a.weight} aria-label="{a.name || 'Ammo'} weight each" title="Weight of one piece in lb (an arrow is 0.15)" />lb
+                </span>
+                <button type="button" class="icon-btn size-5 text-accent print:hidden" aria-label="Remove {a.name || 'ammo'}" onclick={() => w.ammo.splice(i, 1)}>✕</button>
+              {/if}
             </div>
           {/each}
           <button type="button" class="text-xs underline opacity-70 hover:opacity-100 print:hidden" title="Track another kind of ammunition (cold iron arrows, +1 bolts…)" onclick={() => w.ammo.push(make.ammo())}>+ Ammo</button>
+          {#if editing}
+            <DbPicker kind="items" label="Find ammo" filter={(it) => it.category === 'ammo'} onpick={(it) => w.ammo.push({ ...make.ammo(it.name), price: parseGp(it.price), weight: it.weight })}>
+              {#snippet detail(it)}{it.price} · {it.weight} lb each{/snippet}
+            </DbPicker>
+          {/if}
         </div>
       {/if}
       {#if editing}

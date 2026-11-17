@@ -196,6 +196,12 @@ export interface Weapon extends Identified {
 export interface AmmoEntry extends Identified {
   name: string;
   count: number;
+  /** Plain price of one piece in gp (an arrow: 0.05); masterwork and enhancement are added on top (rules/gear.ts). */
+  price: number;
+  /** Weight of one piece in lb (an arrow: 0.15). */
+  weight: number;
+  masterwork: boolean;
+  enhancement: number;
 }
 
 /** Dice rolled along with a weapon's damage (Flaming 1d6 fire, sneak attack 3d6 precision). Never multiplied on a critical. */

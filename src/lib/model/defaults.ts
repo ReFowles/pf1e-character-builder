@@ -124,7 +124,7 @@ export const make = {
     notes: '',
     extraDamage: [],
   }),
-  ammo: (name = ''): AmmoEntry => ({ id: uid(), name, count: 0 }),
+  ammo: (name = ''): AmmoEntry => ({ id: uid(), name, count: 0, price: 0, weight: 0, masterwork: false, enhancement: 0 }),
   extraDamage: (): ExtraDamage => ({ id: uid(), dice: '', type: '', active: true }),
   armor:(kind: 'armor' | 'shield' = 'armor'): ArmorPiece => ({
     id: uid(),

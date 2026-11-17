@@ -66,10 +66,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 2e. Ammunition cost and weight
 
-- `AmmoEntry` gains `price` and `weight` per piece. The weapon ammo picker offers ammunition from the items data ("Arrows (20)" → per-piece price and weight).
-- Ammo adds to weight and value totals, and spending ammo with − lowers both, so wealth stays honest without manual edits.
-- Masterwork and magic ammunition (+1 arrows) cost per piece. Reuse `rules/gear.ts` with ammo rates (masterwork +6 gp per piece; enhancement per the magic weapon table divided by 50).
-- **Check first.** The ammunition entries and their unit counts in `items.json`.
+**Shipped.** `AmmoEntry` has per-piece `price`, `weight`, `masterwork` and `enhancement`. `rules/gear.ts` prices ammunition as its own kind (masterwork +6 gp a piece; enhancement 2,000 gp × bonus² ÷ 50). Ammo counts toward weapon weight (while the weapon is carried) and value, so spending it with − lowers both. In edit mode each ammo row shows Enh, Mwk, gp and lb per piece, and "Find ammo" picks from the items data (97 entries, already priced per piece).
 
 ### 2f. Hardness and hit points
 
@@ -102,6 +99,5 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Ammunition (2e).**
-2. **Special materials (2g), then hardness and hit points (2f).**
-3. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+1. **Special materials (2g), then hardness and hit points (2f).**
+2. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.

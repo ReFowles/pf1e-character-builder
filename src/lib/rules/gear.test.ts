@@ -67,3 +67,15 @@ describe('quantity', () => {
     expect(d.wealth.armor).toBe(6);
   });
 });
+
+describe('ammunition', () => {
+  const arrow = { masterwork: false, enhancement: 0, price: 0.05 };
+  it('prices a piece: masterwork +6 gp, enhancement at the weapon cost for 50', () => {
+    expect(gearValue(arrow, 'ammo')).toBe(0.05);
+    expect(gearValue({ ...arrow, masterwork: true }, 'ammo')).toBe(6.05);
+    // +1: 6 masterwork + 2,000 / 50.
+    expect(gearValue({ ...arrow, enhancement: 1 }, 'ammo')).toBe(46.05);
+    expect(gearValue({ ...arrow, enhancement: 2 }, 'ammo')).toBe(166.05);
+  });
+});
+

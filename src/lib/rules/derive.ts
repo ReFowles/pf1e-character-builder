@@ -460,7 +460,8 @@ export function derive(c: Character): Derived {
   // --- Encumbrance --------------------------------------------------------
   const carried = carriedItems(c.items);
   const weight: GearTotals = {
-    weapons: c.weapons.filter((w) => !w.notCarried).reduce((s, w) => s + w.weight * w.quantity, 0),
+    // Ammunition rides with its weapon: spending it lowers the weight.
+    weapons: c.weapons.filter((w) => !w.notCarried).reduce((s, w) => s + w.weight * w.quantity + w.ammo.reduce((t, a) => t + a.weight * a.count, 0), 0),
     armor: c.armor.filter((a) => !a.notCarried).reduce((s, a) => s + a.weight * a.quantity, 0),
     items: carried.reduce((s, i) => s + i.weight * i.quantity, 0),
     coins: coinWeight(c),
@@ -470,7 +471,7 @@ export function derive(c: Character): Derived {
     weight.weapons + weight.armor + weight.items + weight.coins,
   );
   const wealth: GearTotals = {
-    weapons: c.weapons.reduce((s, w) => s + gearValue(w, 'weapon') * w.quantity, 0),
+    weapons: c.weapons.reduce((s, w) => s + gearValue(w, 'weapon') * w.quantity + w.ammo.reduce((t, a) => t + gearValue(a, 'ammo') * a.count, 0), 0),
     armor: c.armor.reduce((s, a) => s + gearValue(a, 'armor') * a.quantity, 0),
     items: c.items.reduce((s, i) => s + i.price * i.quantity, 0),
     coins: coinsToGp(c.currency.carried) + c.currency.locations.reduce((s, l) => s + coinsToGp(l.coins), 0),

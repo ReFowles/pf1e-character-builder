@@ -407,4 +407,17 @@ describe('macro dice, AC sub-totals and concealment', () => {
     expect(d.ac.normal.total).toBe(base.ac.normal.total - 4);
     expect(d.wealth.armor).toBe(base.wealth.armor);
   });
+
+  it('counts ammunition in weight and value, and spending it lowers both', () => {
+    const c = fighter();
+    const bow = { ...make.weapon(), name: 'Longbow', kind: 'ranged' as const, price: 75, weight: 3 };
+    bow.ammo = [{ ...make.ammo('+1 arrows'), count: 20, price: 0.05, weight: 0.15, enhancement: 1 }];
+    c.weapons.push(bow);
+    const d = derive(c);
+    bow.ammo[0].count = 10;
+    const after = derive(c);
+    expect(d.weight.weapons - after.weight.weapons).toBeCloseTo(1.5);
+    expect(d.wealth.weapons - after.wealth.weapons).toBeCloseTo(460.5);
+  });
 });
+

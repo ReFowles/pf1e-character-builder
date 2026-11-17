@@ -925,6 +925,26 @@ await toggleEdit('classes');
   await p.getByLabel('Activate Cloak of Resistance +1', { exact: true }).check({ force: true });
   check('its macro switches it on', (await fort()) === fortBefore, String(await fort()));
 
+  console.log('— ammunition weight and value');
+  const weaponsWeight = async () => {
+    await p.goto(`${args.url}/#character`);
+    const t = await p.getByRole('table', { name: 'Carried weight and value' }).locator('tr', { hasText: 'Weapons' }).locator('td').nth(1).innerText();
+    return Number(t.replace(/[^\d.]/g, ''));
+  };
+  const wBefore = await weaponsWeight();
+  await p.goto(`${args.url}/#core`);
+  const offenseEdit = p.locator('[data-section=offense] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
+  await offenseEdit.click();
+  await p.getByRole('button', { name: '⌕ Find ammo' }).first().click();
+  await p.getByLabel('Find ammo', { exact: true }).fill('arrow');
+  await p.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: /^Arrow\b/ }).first().click();
+  await p.getByLabel('Arrow count', { exact: true }).fill('20');
+  await p.getByLabel('Arrow count', { exact: true }).blur();
+  check('a picked ammo brings its price and weight', (await p.getByLabel('Arrow price each').inputValue()) === '0.05' && (await p.getByLabel('Arrow weight each').inputValue()) === '0.15');
+  await offenseEdit.click();
+  check('20 arrows add 3 lb to carried weight', Math.abs((await weaponsWeight()) - wBefore - 3) < 0.01, `${wBefore} → ${await weaponsWeight()}`);
+  await p.goto(`${args.url}/#core`);
+
   console.log('— class features with uses');
   // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
   const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
