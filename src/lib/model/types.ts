@@ -183,6 +183,8 @@ export interface Weapon extends Identified {
   quantity: number;
   /** Left off the sheet outside edit mode (and in print). */
   hidden: boolean;
+  /** Stashed: not on the character (at camp, on a mount), so its weight doesn't count. */
+  notCarried: boolean;
   /** Price of the plain weapon in gp; masterwork and enhancement costs are added on top (see rules/gear.ts). */
   price: number;
   /** Ammunition carried for this weapon, one row per kind (arrows, cold iron arrows…). */
@@ -217,6 +219,8 @@ export interface ArmorPiece extends Identified {
   quantity: number;
   /** Left off the sheet outside edit mode (and in print); still counts when equipped. */
   hidden: boolean;
+  /** Stashed: not on the character, so it can't be worn and its weight doesn't count. */
+  notCarried: boolean;
   /** Masterwork: armor check penalty 1 lower. Enhanced armor is always masterwork. */
   masterwork: boolean;
   enhancement: number;
@@ -341,6 +345,8 @@ export interface Item extends Identified {
   notCarried: boolean;
   /** Value of one unit, in gp. */
   price: number;
+  /** Trade goods sell for their full value, not half. */
+  tradeGood: boolean;
   /** Worn/wielded; with a slot, it shows in Magic Items. */
   equipped: boolean;
   /** A magic item: shows its slot and effects (and is listed under Magic Items when worn). */

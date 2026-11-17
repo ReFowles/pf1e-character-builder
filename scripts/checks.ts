@@ -809,6 +809,60 @@ await toggleEdit('classes');
   await ctx.close();
 }
 
+// Selling and stashing, on a fresh copy of the fixture.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await seedCharacter(p, fixture);
+  await p.goto(`${args.url}/#character`);
+  const editEq = () => p.locator('[data-section=equipment] .section-head').getByRole('button', { name: /^(Edit|Done editing) / }).click();
+  const carriedGp = () => p.locator('[data-section=equipment]').getByLabel('gp carried', { exact: true }).inputValue();
+  const names = () => p.locator('[data-section=equipment] input[aria-label="Item name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  /** An item's main row, found by its name (the value is a property, so no attribute selector). */
+  const itemRows = p.locator('[data-section=equipment] tbody tr', { has: p.locator('input[aria-label="Item name"]') });
+  const row = async (name: string) => itemRows.nth((await names()).indexOf(name));
+
+  console.log('— selling');
+  await editEq();
+  await (await row('Silk rope (50 ft)')).getByLabel('Value each in gp').fill('10');
+  await (await row('Trail rations')).getByLabel('Value each in gp').fill('0.5');
+  await p.locator('[data-section=equipment] tbody').first().click({ position: { x: 1, y: 1 } });
+  await editEq();
+  const gpBefore = await carriedGp();
+  // Outside edit mode: the row's ⋯ menu.
+  await (await row('Silk rope (50 ft)')).getByRole('button', { name: /^Actions for / }).click();
+  await p.getByRole('menuitem', { name: 'Sell…' }).click();
+  const dlg = p.getByRole('dialog', { name: 'Sell Silk rope (50 ft)' });
+  await expectText('sale is half the value', dlg.getByText(/^You get/), /^You get 5 gp\.$/);
+  await dlg.getByRole('button', { name: 'Sell', exact: true }).click();
+  check('sold item leaves the gear', !(await names()).includes('Silk rope (50 ft)'));
+  check('the gold goes into carried coins', Number(await carriedGp()) === Number(gpBefore) + 5, `${gpBefore} → ${await carriedGp()}`);
+  await p.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  check('Undo brings the item and the gold back', (await names()).includes('Silk rope (50 ft)') && (await carriedGp()) === gpBefore);
+  // Edit mode: the gp button; part of a stack.
+  await editEq();
+  await (await row('Trail rations')).getByRole('button', { name: 'Sell Trail rations' }).click();
+  const rations = p.getByRole('dialog', { name: 'Sell Trail rations' });
+  await rations.getByLabel('How many to sell').fill('2');
+  await rations.getByLabel('How many to sell').blur();
+  await expectText('part of a stack', rations.getByText(/^You get/), /^You get 0\.5 gp\.$/);
+  await rations.getByRole('button', { name: 'Sell', exact: true }).click();
+  check('three rations left', (await (await row('Trail rations')).getByLabel('Quantity').inputValue()) === '3');
+  check('half a gold piece comes as 5 sp', (await p.locator('[data-section=equipment]').getByLabel('sp carried', { exact: true }).inputValue()) === '23');
+  await editEq();
+
+  console.log('— stashing armor');
+  await p.goto(`${args.url}/#core`);
+  const acBefore = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
+  await p.locator('[data-section=defense] .section-head').getByRole('button', { name: /^Edit / }).click();
+  await p.locator('[data-section=defense]').getByLabel('Away').first().check();
+  check('stashed armor is unequipped and can’t be worn', !(await p.locator('[data-section=defense]').getByLabel('Equipped').first().isChecked()) && (await p.locator('[data-section=defense]').getByLabel('Equipped').first().isDisabled()));
+  const acAfter = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
+  check('AC drops without it', parseInt(acAfter) < parseInt(acBefore), `${acBefore} → ${acAfter}`);
+  await ctx.close();
+}
+
 if (errors.length) {
   failed += errors.length;
   console.log('page errors:', errors);

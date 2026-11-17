@@ -392,4 +392,19 @@ describe('macro dice, AC sub-totals and concealment', () => {
     d = derive(c);
     expect(d.notes.saves.will.map((n) => [n.text, n.source, n.origin])).toEqual([['+2 vs fear', 'Bravery', undefined], ['+1 morale vs fear', 'Bless', 'macro']]);
   });
+
+  it('leaves stashed weapons and armor out of weight, and stashed armor off the body', () => {
+    const c = fighter();
+    c.armor.forEach((a) => (a.weight = 10));
+    c.weapons[0].weight = 4;
+    const base = derive(c);
+    c.armor[0].notCarried = true;
+    c.weapons[0].notCarried = true;
+    const d = derive(c);
+    expect(d.weight.armor).toBe(base.weight.armor - 10);
+    expect(d.weight.weapons).toBe(base.weight.weapons - 4);
+    // Still marked equipped, but away: the chain shirt's +4 is gone.
+    expect(d.ac.normal.total).toBe(base.ac.normal.total - 4);
+    expect(d.wealth.armor).toBe(base.wealth.armor);
+  });
 });

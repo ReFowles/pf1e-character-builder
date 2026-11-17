@@ -54,10 +54,9 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 2b. Selling and stashing
 
-- **Sell.** A row action (edit mode, plus an overflow menu outside it) sells an item at half its value, or full value for trade goods. The gp is added to carried coins and the item is removed (or its quantity reduced, after asking how many). A toast offers Undo for a few seconds.
-  - Containers ask whether to sell the contents too.
-  - An item-linked macro or special ability is removed with it.
-- **Stash.** "Away" (`notCarried`) already exists for gear. Weapons and armor get the same flag. Stashed armor can't be equipped, so stashing unequips it.
+**Shipped.** `rules/selling.ts` prices a sale (half value; full for `Item.tradeGood`, set when a trade good is picked or ticked in edit mode; a wand by its share of 50 charges) and adds the gp to carried coins as gp/sp/cp. The Sell dialog asks how many from a stack and whether a container's contents go too (otherwise they fall out and stay). It's reached from the row's "gp" button in edit mode or its ⋯ menu outside it (which also toggles Away), and the toast offers Undo. Weapons and armor have `notCarried` (Away in edit mode): their weight stops counting, and stashing armor unequips it and keeps it off.
+
+- **Still to do.** Removing an item-linked macro or special ability with a sold item waits on those links (2d, 1c).
 
 ### 2c. Weapons and armor in Equipment
 

@@ -33,6 +33,8 @@ class AppState {
   tabs = $derived(TABS.filter((t) => TAB_DEFS[t].enabled?.(this.char) ?? true));
   tab = $state<Tab>(tabFromHash());
   toast = $state<string | null>(null);
+  /** A button on the current toast (Undo after a sale). */
+  toastAction = $state<{ label: string; run: () => void } | null>(null);
 
   constructor() {
     this.roster = loadRoster();
@@ -72,11 +74,18 @@ class AppState {
     this.char.ui.mobileOrder[tab] = order;
   }
 
-  notify(message: string) {
+  /** Show a toast; with an action (Undo) it stays a little longer. */
+  notify(message: string, action?: { label: string; run: () => void }) {
     this.toast = message;
-    setTimeout(() => {
-      if (this.toast === message) this.toast = null;
-    }, 4000);
+    this.toastAction = action ?? null;
+    setTimeout(
+      () => {
+        if (this.toast !== message) return;
+        this.toast = null;
+        this.toastAction = null;
+      },
+      action ? 8000 : 4000,
+    );
   }
 
   /** Save a character; reports storage errors as a toast. */

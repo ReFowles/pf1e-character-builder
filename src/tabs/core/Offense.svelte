@@ -113,7 +113,7 @@
       <span class="field-label flex gap-1">{#if i === 0 && editing}<span class="w-11 shrink-0 text-center">Enh</span>{/if}<span>{l}</span></span>
     {/each}
   </div>
-  <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)}>
+  <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)} dimmed={(w) => w.notCarried}>
     {#snippet item(w)}
       {@const wd = d.weapons[w.id]}
       <div class="weapon-grid">
@@ -273,6 +273,7 @@
             <!-- Shows the full value (masterwork and enhancement included); typing sets the plain price underneath. -->
             <NumInput bind:value={() => wd?.value ?? w.price, (v) => (w.price = plainPrice(v, w, 'weapon'))} aria-label="Value in gp" title="Includes masterwork (+300) and enhancement (bonus² × 2,000)" />
           </Field>
+          <label class="flex items-center gap-1 self-end pb-1 text-xs" title="Stashed (at camp, on a mount): its weight doesn't count"><input type="checkbox" bind:checked={w.notCarried} />Away</label>
         </div>
       {/if}
     {/snippet}

@@ -295,7 +295,8 @@ export function derive(c: Character): Derived {
     );
   }
 
-  const equipped = c.armor.filter((a) => a.equipped);
+  // Stashed armor can't be worn, even if it was left marked equipped.
+  const equipped = c.armor.filter((a) => a.equipped && !a.notCarried);
   // Armor, shield and natural armor each total their own bonuses first (an
   // enhancement to armor doesn't compete with one to natural armor); see Defense.
   for (const a of equipped) {
@@ -456,8 +457,8 @@ export function derive(c: Character): Derived {
   // --- Encumbrance --------------------------------------------------------
   const carried = carriedItems(c.items);
   const weight: GearTotals = {
-    weapons: c.weapons.reduce((s, w) => s + w.weight * w.quantity, 0),
-    armor: c.armor.reduce((s, a) => s + a.weight * a.quantity, 0),
+    weapons: c.weapons.filter((w) => !w.notCarried).reduce((s, w) => s + w.weight * w.quantity, 0),
+    armor: c.armor.filter((a) => !a.notCarried).reduce((s, a) => s + a.weight * a.quantity, 0),
     items: carried.reduce((s, i) => s + i.weight * i.quantity, 0),
     coins: coinWeight(c),
     total: 0,

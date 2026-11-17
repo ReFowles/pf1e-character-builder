@@ -19,6 +19,8 @@
     class?: string;
     /** Items left out outside edit mode (and so off the printed sheet); dimmed in edit mode. */
     hidden?: (item: T) => boolean;
+    /** Items shown dimmed (stashed away). */
+    dimmed?: (item: T) => boolean;
     /** Adds an eye button to each item's edit-mode actions. */
     toggleHidden?: (item: T) => void;
   }
@@ -32,6 +34,7 @@
     empty = 'Nothing yet.',
     class: cls = 'flex flex-col gap-2',
     hidden,
+    dimmed,
     toggleHidden,
   }: Props = $props();
 
@@ -44,7 +47,7 @@
     {@const off = hidden?.(it) ?? false}
     {#if section.editing || !off}
     <div role="listitem" data-sort-index={i} class={['group relative break-inside-avoid rounded-sm border border-ink/20 p-1.5', section.editing && 'min-h-[4.75rem] pr-7', off && 'border-dashed']}>
-      <div class={{ 'opacity-50': off }}>
+      <div class={{ 'opacity-50': off || dimmed?.(it) }}>
       {@render item(it, i)}
       </div>
       {#if section.editing}

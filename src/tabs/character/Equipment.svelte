@@ -17,10 +17,18 @@
   import EditHint from '../../lib/ui/EditHint.svelte';
   import { gp, lb } from '../../lib/ui/format';
   import Select, { opts } from '../../lib/ui/Select.svelte';
+  import RowMenu from '../../lib/ui/RowMenu.svelte';
+  import SellDialog from './SellDialog.svelte';
   import { CONSUMABLE_CHARGES, CONSUMABLE_MAX_LEVEL, consumableKindOf, consumableName, consumablePrice, consumableSpec, isAlchemicalGear, type ConsumableKind } from '../../lib/rules/consumables';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
+  /** The item in the Sell dialog. */
+  let selling = $state<Item | null>(null);
+  const rowMenu = (it: Item) => [
+    { label: 'Sell…', title: 'Sell for half its value (trade goods: full value); the gold goes into carried coins', run: () => (selling = it) },
+    { label: it.notCarried ? 'Bring it along' : 'Leave it behind (away)', title: 'Away gear (at camp, on a mount) doesn’t count toward carried weight', run: () => (it.notCarried = !it.notCarried) },
+  ];
 
   // The database picker finds gear, or builds potions, scrolls and wands from the spell list.
   let pickerMode = $state<'gear' | ConsumableKind>('gear');
@@ -136,7 +144,7 @@
             <th class="text-center" title="Value of one, in gp">gp ea.</th>
             {#if anyCharges && !editing}<th class="text-center" title="Charges left (wands)">Ch.</th>{/if}
             <th>Notes</th>
-            {#if editing}<th><span class="sr-only">Actions</span></th>{/if}
+            <th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody use:sortable={{ onmove: drag }}>
@@ -178,9 +186,12 @@
                     <button type="button" class="icon-btn" aria-label="Move {it.name} up" disabled={isEdge(it, -1)} onclick={() => move(it, -1)}>↑</button>
                     <button type="button" class="icon-btn" aria-label="Move {it.name} down" disabled={isEdge(it, 1)} onclick={() => move(it, 1)}>↓</button>
                     {#if it.isContainer}<button type="button" class="icon-btn" title="Add item inside" aria-label="Add item inside {it.name}" onclick={() => addItem(it.id)}>＋</button>{/if}
+                    <button type="button" class="icon-btn text-[0.6rem] font-bold" title="Sell…" aria-label="Sell {it.name}" onclick={() => (selling = it)}>gp</button>
                     <button type="button" class="icon-btn text-accent" aria-label="Remove {it.name}" onclick={() => remove(it)}>✕</button>
                   </div>
                 </td>
+              {:else}
+                <td class="w-6 align-middle"><RowMenu label={it.name || 'item'} items={rowMenu(it)} /></td>
               {/if}
             </tr>
             {#if editing}
@@ -205,6 +216,7 @@
                       <label class="inline-flex items-center gap-1" title="Contents weigh nothing (bag of holding)"><input type="checkbox" bind:checked={it.weightless} />Weightless</label>
                     {/if}
                     <label class="inline-flex items-center gap-1" title="Not on the character (mount, camp, home)"><input type="checkbox" bind:checked={it.notCarried} />Away</label>
+                    <label class="inline-flex items-center gap-1" title="Trade goods (gems, spices, ingots) sell for their full value, not half"><input type="checkbox" bind:checked={it.tradeGood} />Trade good</label>
                     <label class="inline-flex items-center gap-1" title="Used up as it's used: listed under Abilities & Consumables with a Use button">
                       <span class="field-label">Used up</span>
                       <Select
@@ -300,7 +312,7 @@
                 // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
                 const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
                 const magic = it.category === 'magic' || !!it.aura;
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: consumableKindOf(it), aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
+                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: consumableKindOf(it), tradeGood: it.category === 'tradeGoods', aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
               }}
             >
               {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''}{it.aura ? ` · ${auraText(it.aura)}` : ''} · {it.weight} lb · {it.price}{/snippet}
@@ -402,4 +414,5 @@
       </div>
     {/snippet}
   </EditMode>
+  <SellDialog bind:item={selling} />
 </Section>

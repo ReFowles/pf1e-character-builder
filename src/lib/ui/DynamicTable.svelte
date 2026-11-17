@@ -31,6 +31,8 @@
     class?: string;
     /** Items left out outside edit mode (and so off the printed sheet); dimmed in edit mode. */
     hidden?: (item: T) => boolean;
+    /** Items shown dimmed (stashed away). */
+    dimmed?: (item: T) => boolean;
     /** Adds an eye button to each row's edit-mode actions. */
     toggleHidden?: (item: T) => void;
   }
@@ -51,9 +53,12 @@
     empty = 'Nothing yet.',
     class: cls = '',
     hidden,
+    dimmed,
     toggleHidden,
   }: Props = $props();
   const off = (item: T) => hidden?.(item) ?? false;
+  /** Dimmed like a hidden row: hidden in edit mode, or stashed. */
+  const dim = (item: T) => off(item) || (dimmed?.(item) ?? false);
 
   const section = useSection();
 </script>
@@ -91,7 +96,7 @@
         {#if cards && (section.editing || !off(item)) && items.slice(0, i).some((x) => section.editing || !off(x))}<tbody aria-hidden="true"><tr class="card-gap"><td colspan={cols + (section.editing ? 1 : 0)}></td></tr></tbody>{/if}
         {@const shows = !detailShows || detailShows(item)}
         {#if section.editing || !off(item)}
-        <tbody class={['dyn-item', { 'item-hidden': off(item) }]} data-sort-index={reorder ? i : undefined}>
+        <tbody class={['dyn-item', { 'item-hidden': dim(item) }]} data-sort-index={reorder ? i : undefined}>
           <tr class={{ 'has-detail': shows }}>
             {@render row(item, i)}
             {@render actions(item, i)}
@@ -110,7 +115,7 @@
       {#if !detail}
         {#each items as item, i (item.id)}
           {#if section.editing || !off(item)}
-          <tr class={{ 'item-hidden': off(item) }} data-sort-index={reorder ? i : undefined}>
+          <tr class={{ 'item-hidden': dim(item) }} data-sort-index={reorder ? i : undefined}>
             {@render row(item, i)}
             {@render actions(item, i)}
           </tr>

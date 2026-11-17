@@ -108,7 +108,19 @@
 <Tour />
 
 {#if app.toast}
-  <div role="status" class="fixed right-4 bottom-20 z-50 max-w-sm rounded-sm bg-ink px-4 py-2 text-sm text-paper shadow-lg print:hidden">
-    {app.toast}
+  <div role="status" class="fixed right-4 bottom-20 z-50 flex max-w-sm items-center gap-3 rounded-sm bg-ink px-4 py-2 text-sm text-paper shadow-lg print:hidden">
+    <span>{app.toast}</span>
+    {#if app.toastAction}
+      {@const action = app.toastAction}
+      <button
+        type="button"
+        class="shrink-0 font-semibold underline"
+        onclick={() => {
+          action.run();
+          app.toast = null;
+          app.toastAction = null;
+        }}>{action.label}</button
+      >
+    {/if}
   </div>
 {/if}

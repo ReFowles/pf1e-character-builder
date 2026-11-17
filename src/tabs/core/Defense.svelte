@@ -2,7 +2,7 @@
   import { keepSize } from '../../lib/ui/keepSize.svelte';
   import { moveItem } from '../../lib/arrays';
   import { make } from '../../lib/model/defaults';
-  import { SAVES, SAVE_NAMES } from '../../lib/model/types';
+  import { SAVES, SAVE_NAMES, type ArmorPiece } from '../../lib/model/types';
   import { parseGp } from '../../lib/model/migrate';
   import { isMasterwork, plainPrice, storedAcp } from '../../lib/rules/gear';
   import { app } from '../../lib/state.svelte';
@@ -24,6 +24,11 @@
   const d = $derived(app.d);
   const KEYS = ['ac', 'ac.armor', 'ac.shield', 'ac.natural', 'save', 'save.fort', 'save.ref', 'save.will', 'cmd', 'concealment'];
   const NOTE_KEYS = ['save', 'save.fort', 'save.ref', 'save.will', 'ac', 'cmd'];
+  /** Stashing armor takes it off: it can't be worn while away. */
+  function stash(a: ArmorPiece, away: boolean) {
+    a.notCarried = away;
+    if (away) a.equipped = false;
+  }
   const concealTip = $derived(
     d.concealment.sources.length
       ? `Miss chance: the highest applies (they don't stack)\n${d.concealment.sources.map((x) => `${x.source} ${x.value}%`).join('\n')}`
@@ -85,6 +90,7 @@
     detailPrints={(a) => !!a.notes.trim()}
     detailShows={(a) => editing || !!a.notes.trim()}
     hidden={(a) => a.hidden}
+    dimmed={(a) => a.notCarried}
     toggleHidden={(a) => (a.hidden = !a.hidden)}
     cards
   >
@@ -104,7 +110,7 @@
       {#if editing}<th class="text-center">gp</th>{/if}
     {/snippet}
     {#snippet row(a)}
-      <td data-label="Eq" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} aria-label="Equipped" /></td>
+      <td data-label="Eq" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} disabled={a.notCarried} aria-label="Equipped" title={a.notCarried ? 'Stashed away: bring it along to wear it' : undefined} /></td>
       {#if editing}
         <td data-label="Enh" class="cell-fit w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>
         <td data-label="Mwk" class="cell-fit text-center align-middle">
@@ -150,6 +156,11 @@
       {#if editing}<td data-label="gp" class="cell-fit w-14"><NumInput bind:value={() => d.armor[a.id]?.value ?? a.price, (v) => (a.price = plainPrice(v, a, 'armor'))} aria-label="Value in gp" title="Includes masterwork (+150) and enhancement (bonus² × 1,000)" /></td>{/if}
     {/snippet}
     {#snippet detail(a)}
+      {#if editing}
+        <label class="mb-0.5 inline-flex items-center gap-1 text-xs" title="Stashed (at camp, on a mount): can't be worn and its weight doesn't count">
+          <input type="checkbox" checked={a.notCarried} onchange={(e) => stash(a, e.currentTarget.checked)} />Away
+        </label>
+      {/if}
       <textarea use:keepSize={`${a.id}:notes`} rows="1" class="w-full text-xs" bind:value={a.notes} placeholder="Notes (special materials, abilities…)" aria-label="{a.name || 'Armor'} notes"></textarea>
     {/snippet}
     {#snippet tools()}
