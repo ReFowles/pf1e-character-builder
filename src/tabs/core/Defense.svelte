@@ -12,16 +12,18 @@
   import NumInput from '../../lib/ui/NumInput.svelte';
   import DynamicTable from '../../lib/ui/DynamicTable.svelte';
   import BonusList from '../../lib/ui/BonusList.svelte';
+  import NoteList from '../../lib/ui/NoteList.svelte';
   import DbPicker from '../../lib/ui/DbPicker.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
   import { sortable } from '../../lib/ui/sortable';
-  import { breakdown, fmt } from '../../lib/ui/format';
+  import { breakdown, fmt, notesTip, tipLines } from '../../lib/ui/format';
   import Select, { opts } from '../../lib/ui/Select.svelte';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
   const KEYS = ['ac', 'ac.armor', 'ac.shield', 'ac.natural', 'save', 'save.fort', 'save.ref', 'save.will', 'cmd', 'concealment'];
+  const NOTE_KEYS = ['save', 'save.fort', 'save.ref', 'save.will', 'ac', 'cmd'];
   const concealTip = $derived(
     d.concealment.sources.length
       ? `Miss chance: the highest applies (they don't stack)\n${d.concealment.sources.map((x) => `${x.source} ${x.value}%`).join('\n')}`
@@ -178,10 +180,10 @@
     <option value="buckler"></option><option value="light shield"></option><option value="heavy shield"></option><option value="tower"></option>
   </datalist>
 
-  <DefenseStats ac={d.ac} saves={d.saves} saveDice={d.saveDice} />
+  <DefenseStats ac={d.ac} saves={d.saves} saveDice={d.saveDice} notes={d.notes} />
   <div class="grid grid-cols-3 gap-1 px-1">
-    <div class="stat" title="Flat-footed CMD: {d.cmdFlatFooted}">
-      <div class="stat-value text-2xl">{d.cmd.total}</div>
+    <div class="stat" title={tipLines(breakdown(d.cmd), `Flat-footed CMD: ${d.cmdFlatFooted}`, notesTip(d.notes.cmd))}>
+      <div class="stat-value text-2xl">{d.cmd.total}{#if d.notes.cmd.length}<sup class="ml-0.5 text-xs font-normal opacity-60" aria-label="has situational notes">†</sup>{/if}</div>
       <div class="field-label">CMD <span class="normal-case">(FF {d.cmdFlatFooted})</span></div>
     </div>
     <div class="stat">
@@ -197,6 +199,7 @@
   <EditMode>
     {#snippet children(editing)}
       <BonusList keys={KEYS} label="AC / save bonuses" placeholder="Source (e.g. Ring of protection)" />
+      <NoteList keys={NOTE_KEYS} placeholder="+2 vs poison" />
 
       <div class="mt-auto flex flex-col border-t border-ink/30 pt-1">
         <span class="field-label">Resistances & immunities</span>

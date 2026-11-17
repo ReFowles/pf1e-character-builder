@@ -374,4 +374,22 @@ describe('macro dice, AC sub-totals and concealment', () => {
     const perception = c.skills.find((s) => s.skill === 'perception')!;
     expect(derive(c).skills[perception.id].breakdown.parts.find((p) => p.source === 'Tears to Wine')?.value).toBe(5);
   });
+
+  it('shows situational notes with their stats without adding them', () => {
+    const c = fighter();
+    const base = derive(c);
+    c.situational.push(make.situationalNote('save', '+2 vs fear', 'Bravery'), make.situationalNote('skill.craft.alchemy', '+2 for poisons', ''), make.situationalNote('ac', '  ', ''));
+    c.skills.push(make.skill('craft', 'Alchemy'));
+    const bless = { ...make.macro(), name: 'Bless', situational: [make.situationalNote('save', '+1 morale vs fear')] };
+    c.macros.push(bless);
+    let d = derive(c);
+    expect(d.saves.will.total).toBe(base.saves.will.total);
+    expect(d.notes.saves.fort.map((n) => n.text)).toEqual(['+2 vs fear']);
+    expect(d.notes.ac).toEqual([]);
+    const alchemy = c.skills.find((s) => s.skill === 'craft' && s.subtype === 'Alchemy')!;
+    expect(d.skills[alchemy.id].notes.map((n) => n.text)).toEqual(['+2 for poisons']);
+    bless.active = true;
+    d = derive(c);
+    expect(d.notes.saves.will.map((n) => [n.text, n.source, n.origin])).toEqual([['+2 vs fear', 'Bravery', undefined], ['+1 morale vs fear', 'Bless', 'macro']]);
+  });
 });

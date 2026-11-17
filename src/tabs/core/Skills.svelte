@@ -11,11 +11,12 @@
   import Section from '../../lib/ui/Section.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import BonusList from '../../lib/ui/BonusList.svelte';
+  import NoteList from '../../lib/ui/NoteList.svelte';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import Chevron from '../../lib/ui/Chevron.svelte';
   import { sortable } from '../../lib/ui/sortable';
-  import { breakdown, fmt, plusNotation } from '../../lib/ui/format';
+  import { breakdown, fmt, notesTip, plusNotation, tipLines } from '../../lib/ui/format';
 
   const c = $derived(app.char);
   // Keys follow the current skill list (Craft (alchemy)…); bonus rows on a key no longer listed still show.
@@ -24,6 +25,11 @@
   const bonusSkillKeys = $derived([
     ...skillKeyDefs.map((k) => k.key),
     ...new Set(c.bonuses.filter((b) => b.key.startsWith('skill') && !(b.key in skillKeyLabels)).map((b) => b.key)),
+  ]);
+  // Notes can sit on a skill key the list no longer has (a race's Knowledge); keep those visible too.
+  const noteSkillKeys = $derived([
+    ...skillKeyDefs.map((k) => k.key),
+    ...new Set(c.situational.filter((n) => n.key.startsWith('skill') && !(n.key in skillKeyLabels)).map((n) => n.key)),
   ]);
   const ranks = $derived(app.d.skillRanks);
 
@@ -65,7 +71,7 @@
     else e.classSkill = checked;
   }
 
-  const skillTip = (sd: SkillDerived) => [breakdown(sd.breakdown), ...sd.extraDice.map((x) => `${plusNotation(x.notation)} ${x.label}`)].join('\n');
+  const skillTip = (sd: SkillDerived) => tipLines(breakdown(sd.breakdown), ...sd.extraDice.map((x) => `${plusNotation(x.notation)} ${x.label}`), notesTip(sd.notes)) ?? '';
   const siblings = (e: SkillEntry) => c.skills.filter((s) => s.skill === e.skill).length;
   const isLastOfSkill = (e: SkillEntry) => c.skills.findLast((s) => s.skill === e.skill) === e;
 </script>
@@ -106,7 +112,7 @@
         </div>
       </td>
       <td class="text-center text-xs uppercase opacity-60">{sd.def.ability}</td>
-      <td class="text-center font-bold whitespace-nowrap tabular-nums" title={skillTip(sd)}><span use:rollable={{ title: sd.label, bonus: sd.total, parts: partsOf(sd.breakdown), extras: sd.extraDice, tip: skillTip(sd) }}>{fmt(sd.total)}</span>{#each sd.extraDice as x, j (j)}<span class="ml-0.5 text-[0.6rem] font-normal opacity-70">{plusNotation(x.notation)}</span>{/each}</td>
+      <td class="text-center font-bold whitespace-nowrap tabular-nums" title={skillTip(sd)}><span use:rollable={{ title: sd.label, bonus: sd.total, parts: partsOf(sd.breakdown), extras: sd.extraDice, tip: skillTip(sd) }}>{fmt(sd.total)}</span>{#if sd.notes.length}<sup class="text-[0.6rem] font-normal opacity-60" aria-label="has situational notes">†</sup>{/if}{#each sd.extraDice as x, j (j)}<span class="ml-0.5 text-[0.6rem] font-normal opacity-70">{plusNotation(x.notation)}</span>{/each}</td>
       <td class="w-9"><NumInput class="h-6" bind:value={e.ranks} aria-label="{sd.label} ranks" /></td>
       <td class={['w-9', { 'print:hidden': allMiscZero }]}><NumInput class="h-6" bind:value={e.misc} signed aria-label="{sd.label} misc" /></td>
       {#if editing}
@@ -194,6 +200,7 @@
         <sup class="font-bold text-accent">T</sup> trained only · <sup>*</sup> armor check penalty ({app.d.acp}) · class skills with ranks get +3
       </p>
       <div class="print:hidden"><BonusList keys={bonusSkillKeys} labels={skillKeyLabels} label="Skill bonuses" placeholder="Source (e.g. Skill Focus)" /></div>
+      <NoteList keys={noteSkillKeys} labels={skillKeyLabels} placeholder="+2 in dim light" />
     {/snippet}
   </EditMode>
 </Section>

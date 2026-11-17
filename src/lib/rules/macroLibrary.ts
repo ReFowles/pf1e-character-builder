@@ -6,6 +6,8 @@ export interface LibraryMacro {
   category: MacroCategory;
   effects: { key: string; value: string; type: BonusType }[];
   damageDice?: Omit<MacroDice, 'id'>[];
+  /** Situational notes shown while it's on (never added): bless's +1 morale vs fear. */
+  situational?: { key: string; text: string }[];
   notes: string;
 }
 
@@ -71,10 +73,13 @@ export const MACRO_LIBRARY: LibraryMacro[] = [
       'Costs two uses of inspiration each time. On saving throws it is an immediate action instead of a free action.'),
     damageDice: [dice('1', 6, 'inspiration', 'attack'), dice('1', 6, 'inspiration', 'save')],
   },
-  m('inspire-courage', 'Inspire Courage', 'class', [['attack', 1, 'competence'], ['damage', 1, 'competence']],
-    '+2 at bard level 5, +3 at 11, +4 at 17. Also a morale bonus on saves against charm and fear.'),
+  {
+    ...m('inspire-courage', 'Inspire Courage', 'class', [['attack', 1, 'competence'], ['damage', 1, 'competence']],
+      '+2 at bard level 5, +3 at 11, +4 at 17, on the saves too.'),
+    situational: [{ key: 'save', text: '+1 morale vs charm and fear' }],
+  },
   // Spells
-  m('bless', 'Bless', 'spell', [['attack', 1, 'morale']], 'Also +1 morale on saves against fear.'),
+  { ...m('bless', 'Bless', 'spell', [['attack', 1, 'morale']]), situational: [{ key: 'save', text: '+1 morale vs fear' }] },
   m('prayer', 'Prayer', 'spell', [['attack', 1, 'luck'], ['damage', 1, 'luck'], ['save', 1, 'luck'], ['skills', 1, 'luck']]),
   m('heroism', 'Heroism', 'spell', [['attack', 2, 'morale'], ['save', 2, 'morale'], ['skills', 2, 'morale']]),
   m('greater-heroism', 'Greater Heroism', 'spell', [['attack', 4, 'morale'], ['save', 4, 'morale'], ['skills', 4, 'morale']]),

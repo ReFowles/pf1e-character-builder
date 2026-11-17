@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DbAltRaceTrait, DbRaceTrait } from '../../lib/db/types';
   import { ABILITIES, ABILITY_NAMES, type Ability } from '../../lib/model/types';
-  import { addRacialTrait, applyRace, dropAlternate, isAppliedTrait, raceAbilities, raceBonuses, raceSenses, removeRacialTrait, replacedTraits, takeAlternate, takenAlternates, traitSpecialAbilities } from '../../lib/rules/race';
+  import { addRacialTrait, applyRace, dropAlternate, isAppliedTrait, raceAbilities, raceBonuses, raceNotes, raceSenses, removeRacialTrait, replacedTraits, takeAlternate, takenAlternates, traitSpecialAbilities } from '../../lib/rules/race';
   import { keyShort } from '../../lib/rules/keys';
   import { untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -55,6 +55,11 @@
     // Rows from bonuses of traits given up for an alternate.
     const stale = c.bonuses.filter((x) => x.source === r.name && r.bonuses.some((b) => sameBonus(b, x)) && !want.some((b) => sameBonus(b, x)));
     if (have.length < want.length || stale.length) rows.push(['Racial bonuses', stale.length ? bonusText(stale) : '', bonusText(want) || 'none']);
+    const wantNotes = raceNotes(r, replaced);
+    const haveNotes = c.situational.filter((n) => same(n.source, r.name));
+    const noteKey = (n: { key: string; text: string }) => `${n.key}\u0000${n.text}`;
+    if (wantNotes.length !== haveNotes.length || wantNotes.some((n) => !haveNotes.some((x) => noteKey(x) === noteKey(n))))
+      rows.push(['Situational notes', haveNotes.length ? `${haveNotes.length}` : '', wantNotes.map((n) => `${n.text} (${keyShort(n.key)})`).join('; ') || 'none']);
     const senseText = (s: { name: string; range: number }) => (s.range ? `${s.name} ${s.range} ft` : s.name);
     const sameSense = (a: { name: string }, b: { name: string }) => a.name.toLowerCase() === b.name.toLowerCase();
     const newSenses = raceSenses(r, replaced).filter((s) => !c.senses.some((x) => sameSense(x, s) && x.range >= s.range));
@@ -284,7 +289,7 @@
 
   {#snippet footer()}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p class="min-w-48 flex-1 text-xs opacity-60">Applying copies the race onto the sheet. Every trait goes in Traits; spell-like abilities and limited-use powers also get their own Special Abilities. Bonuses that only apply sometimes stay in the trait text, as does everything an alternate grants.</p>
+      <p class="min-w-48 flex-1 text-xs opacity-60">Applying copies the race onto the sheet. Every trait goes in Traits; spell-like abilities and limited-use powers also get their own Special Abilities. Bonuses that only apply sometimes ("+4 dodge vs giants") become situational notes beside their stat, never added to it. Everything an alternate grants stays in its trait text.</p>
       {#if r}
         <button type="button" class="btn-primary" disabled={!adding && !removing} onclick={confirmTraits}>{changeLabel}</button>
       {/if}

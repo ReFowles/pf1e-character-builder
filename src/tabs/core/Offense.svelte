@@ -8,7 +8,8 @@
   import NumInput from '../../lib/ui/NumInput.svelte';
   import DynamicList from '../../lib/ui/DynamicList.svelte';
   import BonusList from '../../lib/ui/BonusList.svelte';
-  import { breakdown, fmt, plusNotation } from '../../lib/ui/format';
+  import NoteList from '../../lib/ui/NoteList.svelte';
+  import { breakdown, fmt, notesTip, plusNotation, tipLines } from '../../lib/ui/format';
   import { rollable } from '../../lib/dice/rollable';
   import DbPicker from '../../lib/ui/DbPicker.svelte';
   import type { DbItem } from '../../lib/db/types';
@@ -53,6 +54,9 @@
 
   const COLUMNS = ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'];
   const weaponName = (w: Weapon) => w.name || 'Weapon';
+  /** Attack hover: bonus sources, macro dice and situational notes for the weapon's kind. */
+  const attackTip = (w: Weapon, wd: WeaponDerived) =>
+    tipLines(breakdown(wd.attackBreakdown), ...wd.attackDice.map((x) => `${plusNotation(x.notation)} ${x.label}`), notesTip(d.notes.attack[w.kind])) ?? '';
   /** Damage hover: dice (and their size before a size change), bonus sources and extra dice. */
   const damageTip = (w: Weapon, wd: WeaponDerived) =>
     [
@@ -96,9 +100,9 @@
   {/snippet}
   <div class="grid grid-cols-4 gap-2">
     <Stat label="BAB" value={d.bab} size="md" />
-    <Stat label="Melee" value={d.attack.melee} display={iterativeText(d.bab, d.attack.melee.total)} size="md" roll={{ title: 'Melee attack', extras: d.attackDice.melee }} />
-    <Stat label="Ranged" value={d.attack.ranged} display={iterativeText(d.bab, d.attack.ranged.total)} size="md" roll={{ title: 'Ranged attack', extras: d.attackDice.ranged }} />
-    <Stat label="CMB" value={d.cmb} size="md" roll={{ title: 'Combat maneuver' }} />
+    <Stat label="Melee" value={d.attack.melee} display={iterativeText(d.bab, d.attack.melee.total)} size="md" roll={{ title: 'Melee attack', extras: d.attackDice.melee }} notes={d.notes.attack.melee} />
+    <Stat label="Ranged" value={d.attack.ranged} display={iterativeText(d.bab, d.attack.ranged.total)} size="md" roll={{ title: 'Ranged attack', extras: d.attackDice.ranged }} notes={d.notes.attack.ranged} />
+    <Stat label="CMB" value={d.cmb} size="md" roll={{ title: 'Combat maneuver' }} notes={d.notes.cmb} />
   </div>
 
   <EditMode>{#snippet children(editing)}
@@ -135,9 +139,9 @@
             </div>
           </Field>
         {/if}
-        <div class="field" title={wd ? breakdown(wd.attackBreakdown) : ''}>
+        <div class="field" title={wd ? attackTip(w, wd) : ''}>
           <div class="px-1 leading-7 font-bold tabular-nums">
-            <Iterative text={wd?.attacks.map(fmt).join('/') ?? ''} onroll={wd ? { title: `${weaponName(w)} attack`, bonus: wd.attacks[0], parts: partsOf(wd.attackBreakdown), extras: wd.attackDice, tip: [breakdown(wd.attackBreakdown), ...wd.attackDice.map((x) => `${plusNotation(x.notation)} ${x.label}`)].join('\n') } : undefined} />
+            <Iterative text={wd?.attacks.map(fmt).join('/') ?? ''} onroll={wd ? { title: `${weaponName(w)} attack`, bonus: wd.attacks[0], parts: partsOf(wd.attackBreakdown), extras: wd.attackDice, tip: attackTip(w, wd) } : undefined} />
           </div>
           <span class="field-label">Attack</span>
         </div>
@@ -286,4 +290,5 @@
   </div>
   {/snippet}</EditMode>
   <div class="print:hidden"><BonusList keys={KEYS} label="Attack / damage bonuses" placeholder="Source (e.g. Weapon Focus)" /></div>
+  <NoteList keys={['attack', 'attack.melee', 'attack.ranged', 'cmb']} placeholder="+1 vs orcs" />
 </Section>

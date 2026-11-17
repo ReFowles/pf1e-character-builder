@@ -29,6 +29,7 @@
       notes: lib.notes,
       effects: lib.effects.map((e) => ({ ...e, id: uid() })),
       damageDice: (lib.damageDice ?? []).map((x) => ({ ...x, id: uid() })),
+      situational: (lib.situational ?? []).map((n) => make.situationalNote(n.key, n.text)),
     });
   }
 
@@ -58,6 +59,7 @@
         const text = dice ? `+${dice}${extra}` : extra || '+0';
         return `${where} ${text}${x.type ? ` ${x.type}` : ''}`;
       }),
+      ...m.situational.filter((n) => n.text.trim()).map((n) => `${n.text} (${KEY_LABELS[n.key] ?? n.key}, situational)`),
     ].join(', ');
   }
 </script>
@@ -131,9 +133,17 @@
               </div>
             </div>
           {/each}
+          {#each m.situational as n, i (n.id)}
+            <div class="flex flex-wrap items-center gap-1" title="Situational: shown beside the stat while this macro is on, never added to it">
+              <input class="w-32" list="bonus-keys" bind:value={n.key} placeholder="key" aria-label="Shown with" title={KEY_LABELS[n.key] ?? 'Unknown key'} class:text-accent={!KEY_LABELS[n.key]} />
+              <input class="min-w-40 flex-1" bind:value={n.text} placeholder="+1 morale vs fear" aria-label="Situational note" />
+              <button type="button" class="icon-btn text-accent" aria-label="Remove situational note" onclick={() => m.situational.splice(i, 1)}>✕</button>
+            </div>
+          {/each}
           <div class="flex gap-3">
             <button type="button" class="text-xs underline opacity-70" onclick={() => m.effects.push(make.macroEffect())}>+ effect</button>
             <button type="button" class="text-xs underline opacity-70" title="Dice added to weapon damage (never multiplied on a critical), attack rolls, saves or skill checks" onclick={() => m.damageDice.push(make.macroDice())}>+ extra dice</button>
+            <button type="button" class="text-xs underline opacity-70" title="A bonus that only applies sometimes (+1 morale vs fear): shown beside its stat while the macro is on, never added" onclick={() => m.situational.push(make.situationalNote())}>+ situational</button>
           </div>
           {#if m.damageDice.length}<p class="text-[0.65rem] opacity-60">Other macros can use this one's dice count as <code>@macro.{macroSlug(m) || 'name'}.dice</code>.</p>{/if}
           <Field label="Notes"><input bind:value={m.notes} /></Field>

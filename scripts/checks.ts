@@ -705,6 +705,22 @@ await toggleEdit('classes');
   await dlg.getByRole('button', { name: 'Close', exact: true }).click();
   const scores = async () => (await p.locator('[data-section=abilities] tbody tr').allInnerTexts()).map((t) => t.split(/\s+/).slice(0, 2).join(' '));
   check('dwarf modifiers replace the human +2 Str', JSON.stringify((await scores()).slice(0, 6)) === JSON.stringify(['STR 15', 'DEX 14', 'CON 16', 'INT 12', 'WIS 12', 'CHA 6']), (await scores()).join(', '));
+  console.log('— situational notes');
+  // Dwarf notes sit beside their stats (†, tooltip, Defense's list) without changing the totals.
+  const defense = p.locator('[data-section=defense]');
+  const acStat = defense.locator('.stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) });
+  check('AC is marked as having situational notes', (await acStat.locator('sup', { hasText: '†' }).count()) === 1);
+  check('Defense lists the dodge-vs-giants note', (await defense.getByText('+4 Dodge vs Giants').count()) === 1);
+  const willTip = (await defense.locator('.stat').filter({ has: p.locator('.field-label', { hasText: /^Will/ }) }).getAttribute('title')) ?? '';
+  check('Will tooltip lists the note as not included', /Situational \(not included\):\n[\s\S]*\+2 Racial vs Poisons/.test(willTip), willTip.split('\n').slice(-2).join(' | '));
+  const macroEdit = p.locator('[data-section=macros] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
+  await macroEdit.click();
+  await p.getByLabel('Add macro from library').click();
+  await p.locator('.select-list:popover-open').getByRole('option', { name: 'Bless', exact: true }).click();
+  await p.getByLabel('Activate Bless', { exact: true }).check({ force: true });
+  await macroEdit.click();
+  check('an active macro adds its note, marked as a macro', (await defense.getByText('+1 morale vs fear').count()) === 1 && (await defense.locator('.chip', { hasText: 'macro' }).count()) >= 1);
+
   await p.goto(`${args.url}/#character`);
   const traitNames = await p.locator('[data-section=traits] input[aria-label="Trait name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   check('racial traits added', traitNames.includes('Hardy'));

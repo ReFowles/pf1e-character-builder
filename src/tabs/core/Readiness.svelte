@@ -8,6 +8,7 @@
   import FormulaInput from '../../lib/ui/FormulaInput.svelte';
   import DynamicTable from '../../lib/ui/DynamicTable.svelte';
   import BonusList from '../../lib/ui/BonusList.svelte';
+  import NoteList from '../../lib/ui/NoteList.svelte';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
@@ -93,7 +94,7 @@
     <p><strong>Resources</strong>: Used is what you've spent (− and + adjust it), Current is what's left (max − used). Refill all sets Used back to 0. The maximum can be a formula, e.g. <code>max(1, @wis.mod)</code>.</p>
   {/snippet}
   <div class="flex flex-wrap items-stretch gap-1.5">
-    <Stat label="Initiative" value={d.init} size="md" roll />
+    <Stat label="Initiative" value={d.init} size="md" roll notes={d.notes.init} />
     <EditMode>{#snippet children(editing)}{@render senses(editing)}{/snippet}</EditMode>
     <div class="stat" title={d.speed.encumbered ? `Reduced by ${d.speed.reason}. Base speed ${c.speeds.base} ft.` : 'Base speed plus speed bonuses'}>
       <div class="stat-value text-2xl">{d.speed.base}<span class="text-xs">ft</span></div>
@@ -109,6 +110,7 @@
   </div>
   <EditMode>{#snippet children(editing)}{@render editFields(editing)}{/snippet}</EditMode>
   <div class="print:hidden"><BonusList keys={['init', 'speed']} label="Initiative / speed bonuses" placeholder="Source (e.g. Fleet)" /></div>
+  <NoteList keys={['init']} placeholder="+2 in the first round" />
 
   <div class="mt-1 flex items-center justify-between border-b border-ink/30">
     <span class="subhead border-0">Resources</span>

@@ -591,6 +591,21 @@ function raceBonusKey(target: string): string | null {
   if (m && APP_SKILLS.has(m[1])) return m[2] ? `skill.${m[1]}.${m[2]}` : `skill.${m[1]}`;
   return null;
 }
+/** Foundry context-note targets as app bonus keys: the change targets plus attack rolls and caster level (spell penetration when it says so). */
+function raceNoteKey(target: string, text: string): string | null {
+  if (target === 'attack') return 'attack';
+  if (target === 'cl') return /spell resistance/i.test(text) ? 'spell.pen' : 'cl';
+  return raceBonusKey(target);
+}
+/** The trait a bonus or note comes from: one whose text names the stat (and the value, when given), sharing the most words with `hint`. */
+function traitFor(traits: DbRaceTrait[], key: string, value: string, hint = ''): string | undefined {
+  const words = bonusWords(key);
+  const hintWords = new Set(hint.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+  const overlap = (t: DbRaceTrait) => (t.text.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => hintWords.has(w)).length;
+  const named = traits.filter((t) => words.test(t.text));
+  const pool = named.filter((t) => t.text.includes(value)).length ? named.filter((t) => t.text.includes(value)) : named;
+  return pool.toSorted((a, b) => overlap(b) - overlap(a))[0]?.name;
+}
 /** Racial traits: each "<li><strong>Name</strong>: text" in the description, under its heading. */
 function raceTraits(html: string): DbRaceTrait[] {
   const traits: DbRaceTrait[] = [];
@@ -612,8 +627,11 @@ function raceTraits(html: string): DbRaceTrait[] {
 }
 /** Words a race trait uses for a bonus key ("skill.senseMotive" → "sense motive"). */
 function bonusWords(key: string): RegExp {
-  if (key === 'save') return /saving throws?/i;
+  if (key === 'save') return /\b(saving throws?|saves)\b/i;
+  if (key === 'cmd') return /\b(cmd|combat maneuver defense)\b/i;
   if (key === 'ac') return /\b(AC|armor class)\b/i;
+  if (key === 'attack') return /\battack rolls?\b/i;
+  if (key === 'cl' || key === 'spell.pen') return /\b(caster level|spell resistance)\b/i;
   const last = key.split('.').pop()!;
   const words = { fort: 'fortitude', ref: 'reflex', init: 'initiative', cmd: 'cmd', cmb: 'cmb' }[last] ?? last.replace(/([A-Z])/g, ' $1').toLowerCase();
   return new RegExp(`\\b${words}\\b`, 'i');
@@ -683,6 +701,20 @@ const races: DbRace[] = load('races').map((d) => {
     if (t) b.trait = t.name;
     else fallback('race bonus without a trait');
   }
+  // Context notes are bonuses that only apply sometimes; one note per line ("+2 vs enchantment\nImmune to magic sleep").
+  const notes: NonNullable<DbRace['notes']> = [];
+  for (const n of Object.values(s.contextNotes ?? {}) as { target: string; text: string }[]) {
+    for (const line of String(n.text ?? '').replace(/\[\[([^\]]*)\]\]/g, '$1').split('\n').map((x) => x.trim()).filter(Boolean)) {
+      const key = raceNoteKey(n.target, line);
+      if (!key) {
+        fallback(`race note not mapped (${n.target})`);
+        continue;
+      }
+      const trait = traitFor(traits, key, line.match(/\d+/)?.[0] ?? '', line);
+      if (!trait) fallback('race note without a trait');
+      notes.push({ key, text: line, ...(trait ? { trait } : {}) });
+    }
+  }
   const byKey = new Map(traits.map((t) => [traitKey(t.name), t.name]));
   const abilityTrait = traits.find((t) => /^ability scores?\b/i.test(t.name))?.name;
   /** The standard trait a replaced name means: exact, then the one name that contains the other ("Darkvision" → "Superior Darkvision"). */
@@ -716,6 +748,7 @@ const races: DbRace[] = load('races').map((d) => {
     naturalArmor,
     darkvision,
     bonuses,
+    notes,
     languages: [...(s.languages ?? [])].map((l: string) => l.replace(/(^|[-\s])\w/g, (x) => x.toUpperCase())),
     traits,
     alternates,

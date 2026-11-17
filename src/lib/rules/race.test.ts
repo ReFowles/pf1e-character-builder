@@ -189,3 +189,32 @@ describe('spell-like racial traits', () => {
     expect(c.traits.filter((t) => t.kind === 'racial').map((t) => t.name)).toEqual([alt.name]);
   });
 });
+
+describe('racial situational notes', () => {
+  const notes = (c: ReturnType<typeof newCharacter>) => c.situational.map((n) => [n.key, n.text, n.source]);
+
+  it('copies a race\'s notes and keeps them out of the totals', () => {
+    const c = newCharacter();
+    const before = derive(c);
+    applyRace(c, race('Dwarf'));
+    expect(notes(c)).toContainEqual(['ac', '+4 Dodge vs Giants', 'Dwarf']);
+    expect(notes(c)).toContainEqual(['cmd', '+4 Racial vs Bull Rush and Trip while on ground', 'Dwarf']);
+    const d = derive(c);
+    expect(d.ac.normal.total).toBe(before.ac.normal.total);
+    expect(d.notes.ac.map((n) => n.text)).toEqual(['+4 Dodge vs Giants']);
+    expect(d.notes.saves.will.map((n) => n.text)).toContainEqual('+2 Racial vs Poisons, Spells and Spell-likes');
+  });
+
+  it('replaces the previous race\'s notes, keeps hand-entered ones and leaves out replaced traits', () => {
+    const c = newCharacter();
+    const dwarf = race('Dwarf');
+    applyRace(c, dwarf);
+    c.situational.push(make.situationalNote('save', '+2 vs fear', 'Bravery'));
+    applyRace(c, race('Elf'), null, dwarf);
+    expect(c.situational.some((n) => n.source === 'Dwarf')).toBe(false);
+    expect(notes(c)).toContainEqual(['spell.pen', '+2 to overcome Spell Resistance', 'Elf']);
+    expect(notes(c)).toContainEqual(['save', '+2 vs fear', 'Bravery']);
+    applyRace(c, dwarf, null, race('Elf'), new Set(['Defensive Training']));
+    expect(c.situational.some((n) => n.key === 'ac')).toBe(false);
+  });
+});

@@ -45,11 +45,9 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ### 1d. Situational bonuses (not macros)
 
-Bonuses like "+2 vs fear", "+4 dodge vs giants" or "+2 Stealth in dim light" are never simply on, so they don't belong in totals or macros.
+**Shipped.** `Character.situational` and `Macro.situational` hold `SituationalNote { key, text, source }`. `derive()` groups them under `d.notes` (and `SkillDerived.notes`); stats mark them † and list them in their tooltip and roll log, never in the total. Each section has a Situational list beside its bonus list. Races fill them from Foundry's `contextNotes` (`DbRace.notes`, dropped with replaced traits); Bless and Inspire Courage carry theirs as macro notes.
 
-- Add `SituationalNote { key; text }`, shown under the stat it belongs to (saves, AC, CMD, a skill) and in its roll tooltip, but never added to the total.
-- Races fill these from Foundry's `contextNotes`, which the importer already sees (27 races have them). Items and feats can add their own.
-- Bless's "+1 morale vs fear" text in the macro library moves here too.
+- **Still to do.** Items carrying notes while worn (a cloak's "+5 vs. cold"), alongside item-granted abilities (1c).
 
 ---
 
@@ -129,11 +127,10 @@ Bonuses like "+2 vs fear", "+4 dodge vs giants" or "+2 Stealth in dim light" are
 
 ## Build order
 
-1. **Situational notes (1d).** Small, and races already have the data.
-2. **Pool costs (1.0), then the consumables view (1b) with the section rename.** The most player-visible win, and it needs no new data.
-3. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
-4. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
-5. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
-6. **Ammunition (2e).**
-7. **Special materials (2g), then hardness and hit points (2f).**
-8. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.
+1. **Pool costs (1.0), then the consumables view (1b) with the section rename.** The most player-visible win, and it needs no new data.
+2. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
+3. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
+4. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
+5. **Ammunition (2e).**
+6. **Special materials (2g), then hardness and hit points (2f).**
+7. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.

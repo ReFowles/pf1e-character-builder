@@ -33,6 +33,9 @@ export function raceSenses(r: DbRace, replaced: ReadonlySet<string> = new Set())
 /** Flat bonuses a race gives, less those of `replaced` traits. */
 export const raceBonuses = (r: DbRace, replaced: ReadonlySet<string> = new Set()) => r.bonuses.filter((b) => !b.trait || !replaced.has(b.trait));
 
+/** Situational notes a race gives ("+4 dodge vs giants"), less those of `replaced` traits. */
+export const raceNotes = (r: DbRace, replaced: ReadonlySet<string> = new Set()) => (r.notes ?? []).filter((n) => !n.trait || !replaced.has(n.trait));
+
 // --- Alternate racial traits ---------------------------------------------------
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -85,6 +88,8 @@ export function applyRace(c: Character, r: DbRace, choice: Ability | null = null
   const fromRace = (source: string) => [previousName, r.name.toLowerCase()].includes(source.trim().toLowerCase());
   c.bonuses = c.bonuses.filter((b) => !(b.type === 'racial' || b.type === 'dodge') || !fromRace(b.source));
   for (const b of raceBonuses(r, replaced)) c.bonuses.push({ ...make.bonus(), key: b.key, value: b.value, type: b.type as BonusType, source: r.name });
+  c.situational = c.situational.filter((n) => !fromRace(n.source));
+  for (const n of raceNotes(r, replaced)) c.situational.push(make.situationalNote(n.key, n.text, r.name));
   const old = previous ? raceSenses(previous) : [];
   c.senses = c.senses.filter((s) => !old.some((o) => sameSense(o, s)));
   for (const s of raceSenses(r, replaced)) {

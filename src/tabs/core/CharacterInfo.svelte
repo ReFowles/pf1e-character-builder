@@ -41,7 +41,7 @@
   {#snippet info()}
     <p><strong>Size</strong> ({effective}{shifted ? `, base ${ci.size}` : ''}) changes AC and attack rolls, CMB and CMD, Fly and Stealth, and carrying capacity. Active size effects like Enlarge Person change the displayed size; set the base size here.</p>
     <p>Languages can be added, renamed or removed in Edit mode.</p>
-    <p><strong>Race</strong>: pick one from the list (or press the book) to see its traits. "Apply to sheet" copies its ability modifiers, size, speed, natural armor, flat racial bonuses and languages; traits can be added to Traits or, for limited-use abilities, Special Abilities.</p>
+    <p><strong>Race</strong>: pick one from the list (or press the book) to see its traits. "Apply to sheet" copies its ability modifiers, size, speed, natural armor, flat racial bonuses, situational notes ("+2 vs poison") and languages; traits can be added to Traits or, for limited-use abilities, Special Abilities.</p>
   {/snippet}
   <div class="grid grid-cols-2 gap-x-3 gap-y-1">
     <Field label="Character name"><input class="text-lg font-bold" bind:value={ci.name} /></Field>

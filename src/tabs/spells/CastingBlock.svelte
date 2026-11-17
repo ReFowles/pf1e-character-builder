@@ -19,7 +19,8 @@
   import Section from '../../lib/ui/Section.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import { removeSpellBlock, spellSectionId, spellSectionTitle } from '../../lib/spellBlocks';
-  import { breakdown, fmt } from '../../lib/ui/format';
+  import { breakdown, fmt, notesTip, tipLines } from '../../lib/ui/format';
+  import NoteList from '../../lib/ui/NoteList.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import { ABILITY_OPTIONS, classOptions } from '../../lib/ui/options';
 
@@ -128,7 +129,11 @@
       ],
     });
   }
+  /** Situational notes for a casting stat (Elven Magic's +2 vs spell resistance). */
+  const castNotes = (keys: string[]) => app.d.notes.casting.filter((n) => keys.includes(n.key));
 </script>
+
+{#snippet mark(keys: string[])}{#if castNotes(keys).length}<sup class="ml-0.5 text-xs font-normal opacity-60" aria-label="has situational notes">†</sup>{/if}{/snippet}
 
 {#snippet slotTable(rows: number[])}
   <table class="dyn-table keep-table w-auto text-sm">
@@ -364,14 +369,14 @@
         </div>
         <div class="flex w-16 flex-col gap-0.5">
           <div class="stat" title="Caster level + {b.ability.toUpperCase()} modifier + misc + concentration bonuses">
-            <div class="stat-value" use:rollable={{ title: 'Concentration', subtitle: title, bonus: d?.concentration ?? 0, parts: d ? partsOf(d.concentrationBreakdown) : [], tip: d ? breakdown(d.concentrationBreakdown) : undefined }}>{fmt(d?.concentration ?? 0)}</div>
+            <div class="stat-value" use:rollable={{ title: 'Concentration', subtitle: title, bonus: d?.concentration ?? 0, parts: d ? partsOf(d.concentrationBreakdown) : [], tip: d ? tipLines(breakdown(d.concentrationBreakdown), notesTip(castNotes(['cl', 'concentration']))) : undefined }}>{fmt(d?.concentration ?? 0)}{@render mark(['cl', 'concentration'])}</div>
             <div class="field-label">Cnc</div>
           </div>
           <Field label="Misc" class="text-center print:hidden"><NumInput class="h-6" bind:value={b.concentrationMisc} signed aria-label="Concentration misc" /></Field>
         </div>
         <div class="flex w-16 flex-col gap-0.5">
           <div class="stat" title="Caster level + misc + spell penetration bonuses, vs spell resistance">
-            <div class="stat-value" use:rollable={{ title: 'Caster level check vs SR', subtitle: title, bonus: d?.spellPen ?? 0, parts: d ? partsOf(d.spellPenBreakdown) : [], tip: d ? breakdown(d.spellPenBreakdown) : undefined }}>{fmt(d?.spellPen ?? 0)}</div>
+            <div class="stat-value" use:rollable={{ title: 'Caster level check vs SR', subtitle: title, bonus: d?.spellPen ?? 0, parts: d ? partsOf(d.spellPenBreakdown) : [], tip: d ? tipLines(breakdown(d.spellPenBreakdown), notesTip(castNotes(['cl', 'spell.pen']))) : undefined }}>{fmt(d?.spellPen ?? 0)}{@render mark(['cl', 'spell.pen'])}</div>
             <div class="field-label">Pen</div>
           </div>
           <Field label="Misc" class="text-center print:hidden"><NumInput class="h-6" bind:value={b.spellPenMisc} signed aria-label="Spell penetration misc" /></Field>
@@ -383,6 +388,8 @@
           <div><span class="field-label">Long</span> {ranges.long} ft</div>
         </div>
       </div>
+
+      <NoteList keys={['spell.pen', 'cl', 'concentration', 'spell.dc']} placeholder="+2 to overcome spell resistance" />
 
       <div class="flex flex-wrap items-center gap-2">
         {#if editing}

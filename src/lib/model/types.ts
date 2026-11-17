@@ -114,6 +114,15 @@ export interface ManualBonus extends Identified {
   source: string;
 }
 
+/** A bonus that only applies sometimes ("+2 vs fear"): shown with its stat and in its roll tooltip, never added to the total. */
+export interface SituationalNote extends Identified {
+  /** Bonus key it sits under: `save`, `save.will`, `ac`, `cmd`, `attack.melee`, `skill.perception`… */
+  key: string;
+  text: string;
+  /** Where it comes from (race, feat, item). Macro notes take the macro's name instead. */
+  source: string;
+}
+
 export interface SkillEntry extends Identified {
   /** Key from the skill catalog, e.g. 'acrobatics', 'craft', 'knowledge'. */
   skill: string;
@@ -269,6 +278,8 @@ export interface Macro extends Identified {
   effects: MacroEffect[];
   /** Damage dice added to matching weapons' damage rolls while active (sneak attack). */
   damageDice: MacroDice[];
+  /** Situational notes shown while the macro is on (bless: +1 morale vs fear). */
+  situational: SituationalNote[];
   notes: string;
 }
 
@@ -583,6 +594,8 @@ export interface Character {
   /** Favorite skill ids in display order. */
   favoriteOrder: string[];
   bonuses: ManualBonus[];
+  /** Bonuses that only apply sometimes; shown beside their stat, never added. */
+  situational: SituationalNote[];
   weapons: Weapon[];
   armor: ArmorPiece[];
   naturalArmor: number;

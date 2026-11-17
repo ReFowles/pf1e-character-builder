@@ -63,6 +63,17 @@ export interface SkillDerived {
   breakdown: Total;
   /** Dice rolled along with the check while a macro is active (Inspiration +1d6). */
   extraDice: RollExtra[];
+  /** Situational notes for this skill (never in the total). */
+  notes: NoteDerived[];
+}
+
+/** A situational note on the sheet or from an active macro: shown with its stat, never added. */
+export interface NoteDerived {
+  key: string;
+  text: string;
+  source: string;
+  /** Set for notes from an active macro (changed in Macros, not here). */
+  origin?: 'macro';
 }
 
 /** Dice (or a flat amount) a macro adds to a roll; `label` names the macro. */
@@ -193,6 +204,19 @@ export interface Derived {
   /** Macro effects and dice whose formula failed, by id. */
   macroErrors: Record<string, true>;
   conditionNotes: string[];
+  /** Every situational note: the sheet's and active macros'. */
+  situational: NoteDerived[];
+  /** Situational notes by the stat they show under. */
+  notes: {
+    ac: NoteDerived[];
+    cmb: NoteDerived[];
+    cmd: NoteDerived[];
+    init: NoteDerived[];
+    attack: { melee: NoteDerived[]; ranged: NoteDerived[] };
+    saves: Record<Save, NoteDerived[]>;
+    /** Caster level, spell penetration and concentration. */
+    casting: NoteDerived[];
+  };
 }
 
 /** CMD counts these AC bonus types (plus penalties), but not armor/shield/natural/size. */
@@ -373,6 +397,13 @@ export function derive(c: Character): Derived {
       set.add({ key: e.key, value: Math.trunc(value), type: e.type, source: m.name, temp: true, origin: 'macro' });
     }
   }
+  // Situational notes: never bonuses, just shown beside the stats they name.
+  const situational: NoteDerived[] = [
+    ...c.situational.filter((n) => n.text.trim()).map(({ key, text, source }) => ({ key, text, source })),
+    ...activeMacros.flatMap((m) => m.situational.filter((n) => n.text.trim()).map(({ key, text }) => ({ key, text, source: m.name, origin: 'macro' as const }))),
+  ];
+  const notesFor = (keys: string[]) => situational.filter((n) => keys.includes(n.key));
+
   /** Macro dice whose target is one of `targets`, for a roll's extras. */
   const diceFor = (targets: string[]): RollExtra[] =>
     macroDice.filter((x) => targets.includes(x.applies)).map(({ label, notation }) => ({ label, notation }));
@@ -635,6 +666,7 @@ export function derive(c: Character): Derived {
       unusable: def.trainedOnly && e.ranks <= 0,
       breakdown,
       extraDice: diceFor(keys),
+      notes: notesFor(keys),
     };
   }
   const intMod = abilities.int.mod;
@@ -748,6 +780,16 @@ export function derive(c: Character): Derived {
     macroErrors,
     sourcedBonuses: set.all().filter((b) => b.origin),
     conditionNotes,
+    situational,
+    notes: {
+      ac: notesFor(['ac', 'ac.armor', 'ac.shield', 'ac.natural']),
+      cmb: notesFor(['cmb']),
+      cmd: notesFor(['cmd']),
+      init: notesFor(['init']),
+      attack: { melee: notesFor(['attack', 'attack.melee']), ranged: notesFor(['attack', 'attack.ranged']) },
+      saves: Object.fromEntries(SAVES.map((s) => [s, notesFor(['save', `save.${s}`])])) as Record<Save, NoteDerived[]>,
+      casting: notesFor(['cl', 'spell.pen', 'concentration', 'spell.dc']),
+    },
   };
 }
 

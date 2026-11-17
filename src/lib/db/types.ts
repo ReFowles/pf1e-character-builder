@@ -196,6 +196,8 @@ export interface DbRace {
   /** Flat bonuses that always apply, as app bonus keys (skill.perception, save). */
   /** `trait` names the standard trait a bonus comes from, when the text says. */
   bonuses: { key: string; value: number; type: string; trait?: string }[];
+  /** Bonuses that only apply sometimes ("+4 dodge vs giants"), as app bonus keys; `trait` as for bonuses. Missing in older data. */
+  notes?: { key: string; text: string; trait?: string }[];
   /** Starting languages. */
   languages: string[];
   traits: DbRaceTrait[];
