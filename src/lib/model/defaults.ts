@@ -28,6 +28,7 @@ import type {
   ManualBonus,
   MythicEntry,
   OtherSpeed,
+  PoolCost,
   Resistance,
   Resource,
   SkillEntry,
@@ -151,8 +152,10 @@ export const make = {
     name: '',
     source: '',
     uses: [make.useCounter()],
+    costs: [],
     notes: '',
   }),
+  poolCost: (resourceId = '', amount = 1): PoolCost => ({ id: uid(), resourceId, amount }),
   situationalNote: (key = 'save', text = '', source = ''): SituationalNote => ({ id: uid(), key, text, source }),
   macroEffect: (): MacroEffect => ({ id: uid(), key: '', value: '0', type: 'untyped' }),
   macro: (): Macro => ({

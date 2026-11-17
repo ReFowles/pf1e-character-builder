@@ -24,6 +24,7 @@ const ITEM_FACTORIES: Record<string, () => unknown> = {
   resources: make.resource,
   specialAbilities: make.specialAbility,
   'specialAbilities.uses': make.useCounter,
+  'specialAbilities.costs': () => make.poolCost(),
   macros: make.macro,
   'macros.effects': make.macroEffect,
   'macros.damageDice': make.macroDice,

@@ -623,6 +623,22 @@ await toggleEdit('classes');
   await p.getByRole('button', { name: 'Spend one Grit' }).click();
   await expectText('resource current = max − used', p.locator('[data-section=readiness] td[data-label=Current]').first(), /^0$/);
 
+  console.log('— pool costs');
+  // An ability spends from a Readiness pool: Use is off while the pool is empty, New day refills it, Use spends it.
+  const special = p.locator('[data-section=special]');
+  await edit('special');
+  await special.getByRole('button', { name: '+ pool cost' }).first().click();
+  await edit('special');
+  const useBtn = special.getByRole('button', { name: 'Use', exact: true });
+  await expectText('cost shows the pool and what is left', special.getByText(/· \d+\/\d+ left/).first(), /^· 0\/1 left$/);
+  check('Use is off while the pool is empty', await useBtn.isDisabled());
+  await special.getByRole('button', { name: 'New day' }).click();
+  check('New day refills the pool', await useBtn.isEnabled());
+  await useBtn.click();
+  await expectText('Use spends from the pool in Readiness', p.locator('[data-section=readiness] td[data-label=Current]').first(), /^0$/);
+  await p.getByRole('button', { name: 'Regain one Grit' }).click();
+  await expectText('regaining in Readiness shows on the ability', special.getByText(/· \d+\/\d+ left/).first(), /^· 1\/1 left$/);
+
   console.log('— textarea sizes persist');
   await p.goto(`${args.url}/#character`);
   const story = p.locator('[data-section=bio] textarea').last();

@@ -14,13 +14,9 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 **Pools and abilities stay separate.** A pool is a shared budget; an ability is something you do. Ki pool, arcane pool, grit, panache, phrenic pool, burn and the like are **Resources** (Readiness), never Special Abilities. The abilities that spend them (ki strike's extra attack, abundant step, magus arcana, deeds) are Special Abilities that *cost* points from a pool instead of carrying their own counter. Abilities with their own budget (rage rounds, channel energy, bombs, lay on hands, wild shape, Stunning Fist) keep their use counters as today. One pool, one count, many spenders.
 
-### 1.0 Rename the section and link abilities to pools
+### 1.0 Pool costs
 
-- **Rename.** "Special Abilities" becomes **"Abilities & Consumables"** once consumables (1b) land, so the title covers both. Keep the section id `special` (saved mobile orders and anchors use it) and the `specialAbilities` field; only the title, help text and hints that name the section change (race dialog, Class Abilities help, CharacterInfo help, walkthrough).
-- **Model.** `SpecialAbility` gains `costs: { resourceId: string; amount: number }[]` (empty by default; `normalize()` fills it). An ability can have use counters, pool costs, both (quivering palm: 1/day *and* ki) or neither (at-will spell-like abilities).
-- **UI.** A cost row shows the pool's name and what's left ("2 ki · 5/9 left") with a "Use" button that adds `amount` to the resource's `used`; it's disabled when the pool can't cover it. Edit mode picks the pool from `c.resources` and sets the amount. A cost whose resource was deleted shows as "missing pool" rather than vanishing.
-- **Derive.** Nothing new to store: what's left is already `d.resources[id] − used`. "New day" in this section also refills pools (Readiness keeps its own "Refill all").
-- **Resource origin.** `Resource` gains the same `origin?` as `SpecialAbility` (1a), so an imported ki pool is recognised on re-add and removed with its class.
+**Shipped.** `SpecialAbility.costs: PoolCost[]` (`{ resourceId, amount }`). A cost row shows the pool and what's left ("2 Ki · 3/5 left") with a Use button (off when the pool can't cover it), spending through `rules/pools.ts`. Edit mode picks the pool from `c.resources`; a deleted pool shows as "missing pool". "New day" also refills Resources. The rename ships with 1b, and `Resource.origin` with 1a.
 
 ### 1a. Class features and feats with uses
 
@@ -31,6 +27,8 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 - **Check first.** How many base-class features actually have `uses` in the packs, and how many formulas translate cleanly. Sample rage, channel energy, bombs, lay on hands and wild shape as abilities; ki pool, arcane pool and grit as pools; and see whether ki powers or deeds carry any machine-readable link to their pool (Foundry's `links.charges` is per actor, so the packs may not have it).
 
 ### 1b. Consumables (wands, scrolls, potions, flasks)
+
+- **Rename.** "Special Abilities" becomes **"Abilities & Consumables"** with this change, so the title covers both. Keep the section id `special` (saved mobile orders and anchors use it) and the `specialAbilities` field; only the title, help text and hints that name the section change (race dialog, Class Abilities help, CharacterInfo help, walkthrough).
 
 - **Approach: a linked view, not a copy.** Consumables stay in Equipment, where quantity, value and weight live. The section gets a "Consumables" group that *derives* its rows from carried items. Using one there spends a charge (wand) or lowers the quantity (potion, scroll, alchemist's fire), so there is only ever one count to keep right.
 - **Model.** `Item.consumable: '' | 'charges' | 'quantity'`, set when picked. Wands built from a spell are 'charges'; potions, scrolls and anything in the data's consumable/alchemical categories are 'quantity'. A checkbox in Equipment's edit mode lets players mark anything else.
@@ -127,7 +125,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## Build order
 
-1. **Pool costs (1.0), then the consumables view (1b) with the section rename.** The most player-visible win, and it needs no new data.
+1. **Consumables view (1b), with the section rename.** The most player-visible win, and it needs no new data.
 2. **Magical checkbox and auras (2a), then selling and stashing (2b), then weapons and armor in Equipment (2c).**
 3. **Class and feat uses (1a).** Importer work first, then the dialog buttons.
 4. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**

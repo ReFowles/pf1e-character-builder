@@ -254,10 +254,20 @@ export interface UseCounter extends Identified {
   used: number;
 }
 
+/** Points an ability spends from a Readiness resource each time it's used (abundant step: 2 ki). */
+export interface PoolCost extends Identified {
+  /** Id of the Resource (pool) it spends from. */
+  resourceId: string;
+  amount: number;
+}
+
 export interface SpecialAbility extends Identified {
   name: string;
   source: string;
+  /** Its own limited uses (3/day, 5 rounds/day). */
   uses: UseCounter[];
+  /** Points it spends from shared pools instead of (or as well as) its own uses. */
+  costs: PoolCost[];
   notes: string;
 }
 
