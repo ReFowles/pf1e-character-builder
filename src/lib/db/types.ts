@@ -221,6 +221,23 @@ export interface DbRace {
   source: string;
 }
 
+/** A buff from the Foundry buffs compendiums, ready to copy in as a macro. */
+export interface DbBuff {
+  name: string;
+  /** Macro category: spell, feat (class features too), item or custom. */
+  category: 'spell' | 'feat' | 'item' | 'custom';
+  /** Effects as app bonus keys; values are numbers or formulas (`@cl` is the caster level). */
+  effects: { key: string; value: string; type: string }[];
+  /** Bonuses that only apply sometimes, as situational notes. */
+  situational: { key: string; text: string }[];
+  /** What the data has that the sheet can't apply (fly speed, formulas it can't read), as text for the macro's notes. */
+  extra: string[];
+  /** "1 minute/level", "10 minutes"; '' when the data doesn't say. */
+  duration: string;
+  summary: string;
+  source: string;
+}
+
 export interface DbData {
   spells: DbSpell[];
   feats: DbFeat[];
@@ -230,4 +247,5 @@ export interface DbData {
   companions: DbCompanion[];
   evolutions: DbEvolution[];
   races: DbRace[];
+  buffs: DbBuff[];
 }

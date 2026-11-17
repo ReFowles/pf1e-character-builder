@@ -28,7 +28,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 **Shipped.** The section is now **Abilities & Consumables** (id `special` and `specialAbilities` unchanged). `Item.consumable: '' | 'charges' | 'quantity'` is set when an item is picked (spell-built wands by charge, potions and scrolls by count, plus remedies and a curated list of alchemical gear in `rules/consumables.ts`), inferred for existing gear by migration 16, and editable as "Used up" in Equipment's edit mode. The gear picker now finds alchemical items the data files under weapons (alchemist's fire, acid, holy water). A Consumables group derives its rows from items on the character (bag of holding included, away items not); Use spends a charge or one from the stack on the item itself. An empty stack offers "Remove from gear"; an empty wand stays, dimmed.
 
-- **Later.** "Use" on a potion of a buff spell can switch on its macro (see 3).
+- **Shipped with 3.** "Use + on" for a potion, scroll or wand of a buff spell.
 
 ### 1c. Abilities granted by items (bag of tricks, key of the second vault)
 
@@ -96,25 +96,15 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ## 3. Spells: a macro compendium
 
-**Today.** Macros come from a hand-written quick library of about 34 common effects (rage, bless, haste, enlarge person…) or are built by hand.
+**Shipped.** The importer builds `public/data/buffs.json` (282 buffs from the system `buffs` pack, pf-content's `pf-buffs` and the archetypes module): changes become effects on app bonus keys (`@item.level` → `@cl`; `clamp` joined the evaluator), context notes become situational notes, and what the sheet can't apply (fly speed, darkvision, formulas with conditionals) is kept as readable text. Haste's speed and Ant Haul's capacity map to `speed` and `capacity.mult`. `rules/buffMacros.ts` copies a buff in as an editable macro (duration and anything not applied go in its notes). Macros has "Find buff"; a spell in the Spells tab with a matching buff shows "+ Macro"; a potion, scroll or wand of a buff spell shows "Use + on" under Abilities & Consumables, which spends one and switches the macro on (added at the item's caster level when the sheet has none).
 
-**Goal.** Any buff, including lesser-used and niche ones, can be added as a macro in a couple of clicks, from the Macros section, a spell in the Spells tab, or a potion, scroll or wand.
-
-- **Data.** The Foundry PF1 system ships a buffs compendium whose entries carry `changes`, the same structure the race importer already maps to app bonus keys. Import it as `public/data/buffs.json`, loaded lazily like the other data files. Each entry has a name, the spell it comes from (when it's a spell), mapped effects, extra damage dice where present, duration text and a summary.
-  - Map formulas through the same variable translation as 1a (`@cl`, ability mods).
-  - Unmapped targets are counted at import time and kept as note text.
-- **UI.**
-  - Macros gets a "Find buff" database picker beside the quick library. A picked buff is copied in as a macro (category spell or item), so it's editable and never linked to the data.
-  - Spells tab: a spell whose name matches a buff gets a "Make macro" button.
-  - Consumables (1b): a potion or wand of a buff spell gets "Use and switch on", which spends one and activates the macro.
-- **Optional.** A rounds/minutes duration counter on a macro, cleared by "Reset rounds". It doesn't switch the macro off by itself.
-- **Check first.** The buffs pack's size, how many entries have `changes`, and how formula-heavy they are (caster level scaling). If the pack is thin, keep the quick library as the main source and import only what maps cleanly.
+- **Not done.** A rounds/minutes duration counter on macros (optional in the plan).
 
 ---
 
 ## Build order
 
-1. **Macro compendium (3), then item effects becoming macros (2d), then "Use and switch on" for consumables.**
+1. **Item effects becoming macros (2d).**
 2. **Ammunition (2e).**
 3. **Special materials (2g), then hardness and hit points (2f).**
 4. **Item-granted abilities (1c).** Last, because coverage depends on what the items data turns out to have.

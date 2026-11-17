@@ -14,12 +14,14 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
-import type { DbAltRaceTrait, DbArchetype, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
-import { ABILITIES, SAVES } from '../../src/lib/model/types.ts';
+import type { DbAltRaceTrait, DbArchetype, DbBuff, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
+import { ABILITIES, BONUS_TYPES, SAVES } from '../../src/lib/model/types.ts';
 import { parseSpellLikes } from '../../src/lib/rules/spellLikes.ts';
-import { POOL_FEATURES, translateFormula, usePeriod } from '../../src/lib/rules/usesFormula.ts';
+import { POOL_FEATURES, translateBuffFormula, translateFormula, usePeriod } from '../../src/lib/rules/usesFormula.ts';
 import { slug } from '../../src/lib/slug.ts';
 import { archetypeFeatureName, baseName, boldParagraphs, extractTables, featureKey, featureLevels, prestigeTable, replacements, specialKey } from './progression.ts';
+
+const BONUS_TYPE_SET: Set<string> = new Set(BONUS_TYPES);
 
 const { values: opts, positionals } = parseArgs({
   allowPositionals: true,
@@ -789,6 +791,117 @@ const races: DbRace[] = load('races').map((d) => {
   };
 });
 
+// --- Buffs -------------------------------------------------------------------
+// Foundry buff "changes" become macro effects; context notes become situational
+// notes; anything the sheet can't apply is kept as text for the macro's notes.
+
+const BUFF_TARGETS: Record<string, string> = {
+  attack: 'attack', mattack: 'attack.melee', rattack: 'attack.ranged', wdamage: 'damage', damage: 'damage', mwdamage: 'damage.melee', twdamage: 'damage.ranged', rwdamage: 'damage.ranged',
+  allSavingThrows: 'save', fort: 'save.fort', ref: 'save.ref', will: 'save.will', ac: 'ac', nac: 'ac.natural', cmb: 'cmb', cmd: 'cmd', init: 'init',
+  skills: 'skills', cl: 'cl', concentration: 'concentration', landSpeed: 'speed', size: 'size.steps',
+  ...Object.fromEntries(ABILITIES.map((a) => [a, `ability.${a}`])),
+};
+/** A buff change target as an app bonus key (and the type it forces, for armor and shield bonuses); null when there's none. */
+function buffKey(target: string): { key: string; type?: string } | null {
+  if (target === 'aac') return { key: 'ac', type: 'armor' };
+  if (target === 'sac') return { key: 'ac', type: 'shield' };
+  if (BUFF_TARGETS[target]) return { key: BUFF_TARGETS[target] };
+  const m = target.match(/^skill\.([\w.]+)$/);
+  if (!m) return null;
+  const skill = (SKILL_CODES[m[1]] ?? m[1]).replace(':', '.');
+  return APP_SKILLS.has(skill.split('.')[0]) ? { key: `skill.${skill}` } : null;
+}
+/** Words for change targets the sheet can't apply, for the macro's notes. */
+const EXTRA_LABELS: Record<string, string> = {
+  allChecks: 'ability checks', strChecks: 'Str checks', dexChecks: 'Dex checks', wisChecks: 'Wis checks', chaChecks: 'Cha checks',
+  strSkills: 'Str-based skills', dexSkills: 'Dex-based skills', chaSkills: 'Cha-based skills', sensedv: 'darkvision (ft)', sensesc: 'scent',
+  sensebs: 'blindsight (ft)', sensebse: 'blindsense (ft)', sensetr: 'tremorsense (ft)', spellResist: 'spell resistance', reach: 'reach (ft)',
+  critConfirm: 'critical confirmation rolls', tattack: 'thrown attacks', bonusFeats: 'bonus feats', allSpeeds: 'all speeds (ft)',
+  strPen: 'Str penalty', dexPen: 'Dex penalty', wisPen: 'Wis penalty',
+  attack: 'attack rolls', mattack: 'melee attack rolls', rattack: 'ranged attack rolls', wdamage: 'weapon damage', damage: 'damage', mwdamage: 'melee damage',
+  rwdamage: 'ranged damage', twdamage: 'thrown damage', allSavingThrows: 'saving throws', fort: 'Fortitude saves', ref: 'Reflex saves', will: 'Will saves',
+  ac: 'AC', nac: 'natural armor', cmb: 'CMB', cmd: 'CMD', init: 'initiative', skills: 'skill checks', cl: 'caster level',
+};
+const BUFF_TYPES: Record<string, string> = { enh: 'enhancement', resist: 'resistance', base: 'untyped' };
+/** Foundry modifier types as ours; haste is dodge on AC and saves, untyped on attacks. */
+function buffType(type: string, key: string): string {
+  if (type === 'haste') return key === 'ac' || key.startsWith('save') ? 'dodge' : 'untyped';
+  const t = BUFF_TYPES[type] ?? type ?? 'untyped';
+  return BONUS_TYPE_SET.has(t) ? t : 'untyped';
+}
+/** "1 minute/level", "10 rounds", or '' for durations the data leaves open. */
+function durationText(d: any): string {
+  const units = String(d?.units ?? '');
+  const value = String(d?.value ?? '').trim();
+  if (!units || ['perm', 'inst', 'spec', 'seeText'].includes(units)) return '';
+  const unit = { round: 'round', minute: 'minute', hour: 'hour', day: 'day', turn: 'round' }[units] ?? units;
+  if (value === '@item.level') return `1 ${unit}/level`;
+  if (/^\d+$/.test(value)) return `${value} ${unit}${value === '1' ? '' : 's'}`;
+  const m = value.match(/^(\d+)\s*\*\s*@item\.level$/);
+  return m ? `${m[1]} ${unit}s/level` : '';
+}
+const spellSummaries = new Map(spells.map((sp) => [sp.name.toLowerCase(), sp.summary]));
+const CATEGORY: Record<string, DbBuff['category']> = { spell: 'spell', feat: 'feat', item: 'item' };
+function buff(d: Doc): DbBuff | null {
+  const s = d.system;
+  const effects: DbBuff['effects'] = [];
+  const extra: string[] = [];
+  const otherSpeeds: string[] = [];
+  let speedUp = '';
+  for (const c of Object.values(s.changes ?? {}) as { target: string; formula: string; type?: string }[]) {
+    const formula = String(c.formula ?? '').trim();
+    // Size steps already change carrying capacity (enlarge person); ant haul's multiplier adds to ×1.
+    if (c.target === 'carryStr' || (c.target === 'carryMult' && !(Number(formula) > 0))) continue;
+    if (c.target === 'carryMult') {
+      effects.push({ key: 'capacity.mult', value: String(1 + Number(formula)), type: 'untyped' });
+      continue;
+    }
+    // Haste: "+30 ft, at most double" reads as +30 enhancement to land speed; other modes become one line of text.
+    const speed = c.target.match(/^(land|burrow|climb|swim|fly)Speed$/);
+    const upTo = formula.match(/^min\(@attributes\.speed\.\w+\.base,\s*(\d+)\)$/);
+    if (speed && upTo) {
+      if (speed[1] === 'land') effects.push({ key: 'speed', value: upTo[1], type: buffType(String(c.type ?? ''), 'speed') });
+      else otherSpeeds.push(speed[1]);
+      speedUp = upTo[1];
+      continue;
+    }
+    const key = buffKey(c.target);
+    const value = translateBuffFormula(formula);
+    if (key && value) effects.push({ key: key.key, value, type: key.type ?? buffType(String(c.type ?? 'untyped'), key.key) });
+    else {
+      fallback(key ? 'buff formula not translated' : `buff change not mapped (${c.target})`);
+      const what = EXTRA_LABELS[c.target] ?? c.target.replace(/([A-Z])/g, ' $1').toLowerCase();
+      // Readable amounts only: a plain number, or one that just scales with caster level; anything else "varies".
+      const how = /^[-+]?\d+(\.\d+)?$/.test(formula) ? (Number(formula) >= 0 ? `+${Number(formula)}` : formula) : value ?? '(varies)';
+      extra.push(`${what} ${how}${c.type && !['untyped', 'base'].includes(c.type) ? ` (${BUFF_TYPES[c.type] ?? c.type})` : ''}`);
+    }
+  }
+  if (otherSpeeds.length) extra.push(`${otherSpeeds.join(', ')} speed +${speedUp} ft (at most double)`);
+  const situational: DbBuff['situational'] = [];
+  for (const n of Object.values(s.contextNotes ?? {}) as { target: string; text: string }[]) {
+    for (const line of String(n.text ?? '').replace(/\[\[([^\]]*)\]\]/g, '$1').split('\n').map((x) => x.trim()).filter(Boolean)) {
+      const key = buffKey(n.target === 'allSavingThrows' ? 'allSavingThrows' : n.target)?.key ?? raceNoteKey(n.target, line);
+      if (key) situational.push({ key, text: line });
+      else if (!extra.includes(line) && !situational.some((x) => x.text === line)) extra.push(line);
+    }
+  }
+  // A note that maps and an unmapped copy of it (two targets) only needs the note.
+  const leftover = extra.filter((e) => !situational.some((x) => x.text === e));
+  extra.splice(0, extra.length, ...leftover);
+  if (!effects.length && !situational.length) return null;
+  const category = CATEGORY[s.subType] ?? 'custom';
+  const summary = ((category === 'spell' && spellSummaries.get(d.name.toLowerCase())) || text(s.description?.value, 200)).replace(/\[\[([^\]]*)\]\]/g, '$1');
+  return { name: d.name, category, effects, situational, extra, duration: durationText(s.duration), summary, source: source(s) };
+}
+const buffs: DbBuff[] = [
+  ...load('buffs'),
+  ...(opts.content ? load('pf-buffs', opts.content) : []),
+  ...(opts.archetypes ? load('pf-arch-buffs', opts.archetypes) : []),
+]
+  .filter((d) => d.type === 'buff')
+  .map(buff)
+  .filter((x): x is DbBuff => !!x);
+
 // --- Output ------------------------------------------------------------------
 const byName = <T extends { name: string }>(a: T[]) => {
   const seen = new Set<string>();
@@ -800,7 +913,7 @@ const byName = <T extends { name: string }>(a: T[]) => {
 const byKindAndName = (a: DbCompanion[]) => byName(a.map((c) => ({ ...c, name: `${c.kind}\u0000${c.name}` }))).map((c) => ({ ...c, name: c.name.split('\u0000')[1] }));
 
 // Companions and evolutions come only from pf-content; a system-only run leaves those files alone.
-const outputs: Record<string, unknown[]> = { spells: byName(spells), feats: byName(feats), items: byName(items), classes: byName(classOut), races: byName(races) };
+const outputs: Record<string, unknown[]> = { spells: byName(spells), feats: byName(feats), items: byName(items), classes: byName(classOut), races: byName(races), buffs: byName(buffs) };
 if (opts.archetypes) outputs.archetypes = archetypes.sort((a, b) => a.classId.localeCompare(b.classId) || a.name.localeCompare(b.name));
 if (opts.content) Object.assign(outputs, { companions: byKindAndName(companions), evolutions: byName(evolutions) });
 for (const [name, data] of Object.entries(outputs)) {

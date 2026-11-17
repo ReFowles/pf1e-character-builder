@@ -30,3 +30,25 @@ export function translateFormula(formula: unknown): string | null {
 /** Shared pools other abilities spend from: these become Resources, not Special Abilities. */
 export const POOL_FEATURES = /^(ki pool|arcane pool|grit|panache|phrenic pool|luck pool|inspiration|mental focus|arcane reservoir|eldritch pool|martial flexibility)\b/i;
 
+
+/** Functions our evaluator has (rules/expr.ts). */
+const FUNCTIONS = new Set(['floor', 'ceil', 'round', 'abs', 'min', 'max', 'clamp']);
+
+/**
+ * A Foundry buff formula in our terms, or null when it can't be read: `@item.level` (the
+ * buff's level, set to the caster level) becomes `@cl`, a plain class tag `@classes.monk.level`
+ * becomes `@class.monk.level`. Conditionals (`if`, `gte`, `lookup`) aren't supported.
+ */
+export function translateBuffFormula(formula: unknown): string | null {
+  let f = String(formula ?? '').trim();
+  if (!f) return null;
+  f = f
+    .replace(/@item\.level\b/g, '@cl')
+    .replace(new RegExp(`@abilities\\.${ABILITY}\\.mod\\b`, 'g'), '@$1.mod')
+    .replace(/@attributes\.hd\.total\b/g, '@level')
+    .replace(/@attributes\.bab\.total\b/g, '@bab')
+    .replace(/@classes\.([a-z]+)\.level\b/g, '@class.$1.level');
+  const refsOk = (f.match(/@[\w.]+/g) ?? []).every((r) => new RegExp(`^(@level|@bab|@cl|@${ABILITY}\\.mod|@class\\.[a-z]+\\.level)$`).test(r));
+  const fnsOk = (f.match(/[a-z]+(?=\()/gi) ?? []).every((fn) => FUNCTIONS.has(fn));
+  return refsOk && fnsOk && /^[\w\s@.+\-*/(),]+$/.test(f) ? f : null;
+}

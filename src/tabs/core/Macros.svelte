@@ -14,6 +14,9 @@
   import { fmt } from '../../lib/ui/format';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
+  import DbPicker from '../../lib/ui/DbPicker.svelte';
+  import { macroFromBuff } from '../../lib/rules/buffMacros';
+  import type { DbBuff } from '../../lib/db/types';
 
   const c = $derived(app.char);
   let open = $state<Record<string, boolean>>({});
@@ -67,6 +70,7 @@
 <Section id="macros" editable>
   {#snippet info()}
     <p>Toggle a macro to apply its effects everywhere they matter. Effects follow normal bonus stacking: same-typed bonuses don't stack except dodge, circumstance and untyped.</p>
+    <p><strong>Find buff</strong> searches about 280 spells, class features and items from the rules data and copies one in as a macro you can edit. What the sheet can't apply (fly speed, darkvision) is listed in its notes. Spells in the Spells tab and potions or wands under Abilities & Consumables can make their macro too.</p>
     <p>Values can be formulas using @level, @bab, @cl, @str.mod (and other abilities) or @class.&lt;name&gt;.level.</p>
     <p><strong>Extra dice</strong> roll along with weapon damage (never multiplied on a critical), attack rolls, saves or skill checks: pick what they apply to under "To". A flat bonus can ride along with them.</p>
     <p>One macro can build on another's dice: <code>@macro.&lt;name&gt;.dice</code> is the number of dice that macro adds while it's on (0 while off), e.g. <code>@macro.sneak-attack.dice</code>. For +1 damage per sneak attack die, add extra dice with 0 dice and a bonus of <code>@macro.sneak-attack.dice</code>.</p>
@@ -161,6 +165,9 @@
         )}
         onchange={(id) => addFromLibrary(id)}
       />
+      <DbPicker kind="buffs" label="Find buff" onpick={(b: DbBuff) => c.macros.push(macroFromBuff(b))}>
+        {#snippet detail(b)}{b.category}{b.duration ? ` · ${b.duration}` : ''}{b.summary ? ` — ${b.summary}` : ''}{/snippet}
+      </DbPicker>
       <button type="button" class="add-btn" onclick={addCustom}>+ Custom</button>
     {/snippet}
   </DynamicList>

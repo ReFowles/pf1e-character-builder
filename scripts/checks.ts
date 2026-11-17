@@ -881,6 +881,37 @@ await toggleEdit('classes');
   const acAfter = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
   check('AC drops without it', parseInt(acAfter) < parseInt(acBefore), `${acBefore} → ${acAfter}`);
 
+  console.log('— buffs as macros');
+  const macroEdit2 = p.locator('[data-section=macros] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
+  await macroEdit2.click();
+  await p.getByRole('button', { name: '⌕ Find buff' }).click();
+  await p.getByLabel('Find buff', { exact: true }).fill('shield of faith');
+  await p.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: /^Shield of Faith/ }).first().click();
+  await macroEdit2.click();
+  const acNow = async () => Number(await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText().then((t) => t.replace(/\D+$/, '')));
+  const acBeforeBuff = await acNow();
+  await p.getByLabel('Activate Shield of Faith', { exact: true }).check({ force: true });
+  // +2 deflection replaces the Ring of Protection's +1 (same type, no stacking).
+  check('a buff from the data works as a macro (Shield of Faith over a ring +1)', (await acNow()) === acBeforeBuff + 1, `${acBeforeBuff} → ${await acNow()}`);
+  await p.getByLabel('Activate Shield of Faith', { exact: true }).uncheck({ force: true });
+
+  console.log('— potion switches its buff on');
+  await p.goto(`${args.url}/#character`);
+  await editEq();
+  await p.getByLabel('What to search for').click();
+  await p.locator('.select-list:popover-open').getByRole('option', { name: 'Potions (by spell)', exact: true }).click();
+  await p.getByRole('button', { name: '⌕ Find potion spell' }).click();
+  await p.getByLabel('Find potion spell').fill("bull's strength");
+  await p.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: /^Bull's Strength/ }).first().click();
+  await editEq();
+  await p.goto(`${args.url}/#core`);
+  const strBefore = await p.locator('[data-section=abilities] tbody tr').first().innerText();
+  await p.getByRole('button', { name: /^Use Potion of Bull's Strength.* and switch on Bull's Strength$/ }).click();
+  const strAfter = await p.locator('[data-section=abilities] tbody tr').first().innerText();
+  // Macro bonuses are temporary: they show in the Temp column (17 → 21).
+  check('Use + on spends the potion and switches on its macro', (await p.getByLabel("Activate Bull's Strength", { exact: true }).isChecked()) && /\b21\b/.test(strAfter) && !/\b21\b/.test(strBefore), `${strBefore.replace(/\s+/g, ' ')} → ${strAfter.replace(/\s+/g, ' ')}`);
+  check('the potion is used up', (await p.getByRole('list', { name: 'Consumables' }).getByText('×0').count()) === 1);
+
   console.log('— class features with uses');
   // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
   const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });

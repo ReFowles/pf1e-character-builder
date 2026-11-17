@@ -9,7 +9,9 @@
   import type { SpellEntry, Spellcasting } from '../../lib/model/types';
   import { SPELL_TABLES, spellRanges } from '../../lib/rules/spellTables';
   import { slug } from '../../lib/slug';
-  import type { DbSpell } from '../../lib/db/types';
+  import type { DbBuff, DbSpell } from '../../lib/db/types';
+  import { loadDb } from '../../lib/db';
+  import { findBuff, macroFor, macroFromBuff } from '../../lib/rules/buffMacros';
   import { app } from '../../lib/state.svelte';
   import Field from '../../lib/ui/Field.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -31,6 +33,21 @@
 
   const c = $derived(app.char);
   const d = $derived(app.d.spellcasting[b.id]);
+
+  // Buff spells (bless, haste) can become macros; the buff list loads once a block has spells.
+  let buffs = $state<DbBuff[]>([]);
+  $effect(() => {
+    if (b.spells.length && !buffs.length) loadDb('buffs').then((x) => (buffs = x)).catch(() => {});
+  });
+  /** The buff behind a spell, when the sheet has no macro for it yet. */
+  const buffToAdd = (s: SpellEntry) => {
+    const buff = s.name.trim() ? findBuff(buffs, s.name) : undefined;
+    return buff && !macroFor(c, buff) ? buff : undefined;
+  };
+  function makeMacro(buff: DbBuff) {
+    c.macros.push(macroFromBuff(buff));
+    app.notify(`${buff.name} added to Macros (Core tab): switch it on there.`);
+  }
   const title = $derived(spellSectionTitle(c, b));
   const ranges = $derived(spellRanges(d?.casterLevel ?? 0));
   const manual = $derived(!b.table);
@@ -243,6 +260,10 @@
               {/if}
               {#if s.damageType}<span class="text-[0.65rem] font-normal opacity-70">{s.damageType}</span>{/if}
             </span>
+          {/if}
+          {#if buffToAdd(s)}
+            {@const buff = buffToAdd(s)!}
+            <button type="button" class="text-xs font-normal underline opacity-70 hover:opacity-100 print:hidden" title="Copy {buff.name}'s bonuses in as a macro (Core tab)" onclick={() => makeMacro(buff)}>+ Macro</button>
           {/if}
           {#if editing}
           <button

@@ -13,6 +13,9 @@
   import NumInput from '../../lib/ui/NumInput.svelte';
   import { payCost, poolState, refillPools } from '../../lib/rules/pools';
   import { consumableRows, useConsumable } from '../../lib/rules/consumables';
+  import { loadDb } from '../../lib/db';
+  import type { DbBuff } from '../../lib/db/types';
+  import { findBuff, switchOnBuff } from '../../lib/rules/buffMacros';
   import { removeItem } from '../../lib/rules/items';
   import type { Item } from '../../lib/model/types';
   import type { PoolCost, SpecialAbility } from '../../lib/model/types';
@@ -31,6 +34,17 @@
   const pool = (k: PoolCost) => poolState(c, app.d.resources, k.resourceId);
 
   const consumables = $derived(consumableRows(c.items));
+  // Potions and wands of buff spells can switch their macro on as they're used.
+  let buffs = $state<DbBuff[]>([]);
+  $effect(() => {
+    if (consumables.length && !buffs.length) loadDb('buffs').then((x) => (buffs = x)).catch(() => {});
+  });
+  const buffOf = (it: Item) => (/^(potion|oil|scroll|wand|elixir)\s+of\b/i.test(it.name.trim()) ? findBuff(buffs, it.name) : undefined);
+  function spendAndSwitchOn(it: Item, buff: DbBuff) {
+    if (!useConsumable(it)) return;
+    const m = switchOnBuff(c, buff, it);
+    app.notify(`Used ${it.name}: ${m.name} is on (Macros).`);
+  }
   const leftText = (kind: 'charges' | 'quantity', n: number) => (kind === 'charges' ? `${n} charge${n === 1 ? '' : 's'}` : `×${n}`);
   function spend(it: Item) {
     if (!useConsumable(it)) return;
@@ -131,6 +145,10 @@
           </div>
           <span class="shrink-0 tabular-nums" title={kind === 'charges' ? 'Charges left' : 'How many you have'}>{leftText(kind, left)}</span>
           {#if left > 0}
+            {@const buff = buffOf(it)}
+            {#if buff}
+              <button type="button" class="btn shrink-0 py-0 text-xs print:hidden" aria-label="Use {it.name} and switch on {buff.name}" title="Use one and switch on its {buff.name} macro (added at the item's caster level if you don't have it)" onclick={() => spendAndSwitchOn(it, buff)}>Use + on</button>
+            {/if}
             <button type="button" class="btn shrink-0 py-0 text-xs print:hidden" aria-label="Use {it.name}" title={kind === 'charges' ? 'Spend a charge' : 'Use one'} onclick={() => spend(it)}>Use</button>
           {:else if kind === 'quantity'}
             <button type="button" class="shrink-0 text-xs underline opacity-70 print:hidden" onclick={() => removeFromGear(it)}>Remove from gear</button>

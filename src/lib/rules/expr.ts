@@ -12,6 +12,8 @@ const FUNCS: Record<string, (...a: number[]) => number> = {
   abs: Math.abs,
   min: Math.min,
   max: Math.max,
+  /** clamp(x, low, high). */
+  clamp: (x, lo, hi) => Math.min(Math.max(x, lo), hi),
 };
 
 type Token =
