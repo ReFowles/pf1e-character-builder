@@ -55,10 +55,10 @@
   <div class="flex flex-col gap-3">
   <Section id="settings-help" title="Help & data">
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="btn" onclick={() => app.exportJson()}>Export JSON</button>
-      <button type="button" class="btn" onclick={() => app.importJson()}>Import JSON</button>
-      <button type="button" class="btn" onclick={() => about.open()}>About & licenses</button>
-      <button type="button" class="btn" onclick={() => tour.start()}>Show the walkthrough again</button>
+      <button type="button" class="btn" onclick={() => app.exportJson()}>Export JSON (This Character)</button>
+      <button type="button" class="btn" onclick={() => app.importJson()}>Import JSON (New Character)</button>
+      <button type="button" class="btn" onclick={() => about.open()}>About & Licenses</button>
+      <button type="button" class="btn" onclick={() => tour.start()}>Show Walkthrough Again</button>
     </div>
     <p class="text-sm opacity-70">Characters are saved in this browser. Export a JSON backup before clearing site data or switching devices.</p>
   </Section>

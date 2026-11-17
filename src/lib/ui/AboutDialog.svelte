@@ -32,16 +32,20 @@
       back them up or move them.
     </p>
     <p class="text-sm">
-      This website uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy
+      Made with Claude Code, a single-page app built with Svelte 5 (runes), TypeScript, Vite, Tailwind v4, and vite-plugin-pwa.
+      Put together by Rebekah Fowles. Please reach out from <a class="underline" href="https://bekah.mendicino.me" target="_blank" rel="noreferrer">my website</a> with any questions or feedback.
+    </p>
+    <p class="text-sm">
+      This application uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy
       (<a class="underline" href="https://paizo.com/licenses/communityuse" target="_blank" rel="noreferrer">paizo.com/licenses/communityuse</a>).
       We are expressly prohibited from charging you to use or access this content. This website is not published, endorsed,
       or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit
       <a class="underline" href="https://paizo.com" target="_blank" rel="noreferrer">paizo.com</a>.
     </p>
     <p class="text-sm">
-      Spell, feat and item data comes from the
+      Spell, feat, race, class, and item data comes from the
       <a class="underline" href="https://gitlab.com/foundryvtt_pathfinder1e/foundryvtt-pathfinder1" target="_blank" rel="noreferrer">Foundry VTT Pathfinder 1e system</a>
-      compendiums. All spell, feat and item text is Open Game Content under the Open Game License v1.0a below.
+      compendiums. All spell, feat, race, class, and item text is Open Game Content under the Open Game License v1.0a below.
     </p>
     <details>
       <summary class="cursor-pointer text-sm font-semibold">Open Game License v1.0a</summary>
