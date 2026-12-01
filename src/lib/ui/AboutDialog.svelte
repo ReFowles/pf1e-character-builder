@@ -33,7 +33,7 @@
     </p>
     <p class="text-sm">
       Made with Claude Code, this is a single-page app built with Svelte 5 (runes), TypeScript, Vite, Tailwind v4, and vite-plugin-pwa.
-      Put together by Rebekah Fowles. Please reach out from <a class="underline" href="https://bekah.mendicino.me" target="_blank" rel="noreferrer">my website</a> with any questions or feedback.
+      Put together by Rebekah Fowles. Please reach out to <a class="underline" href="mailto:bekah@mendicino.me">bekah@mendicino.me</a> with any questions or feedback, and check out my <a class="underline" href="https://bekah.mendicino.me" target="_blank" rel="noreferrer">portfolio website</a> for more of my work.
     </p>
     <p class="text-sm">
       This application uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy
