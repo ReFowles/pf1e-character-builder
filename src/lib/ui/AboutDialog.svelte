@@ -32,7 +32,7 @@
       back them up or move them.
     </p>
     <p class="text-sm">
-      Made with Claude Code, a single-page app built with Svelte 5 (runes), TypeScript, Vite, Tailwind v4, and vite-plugin-pwa.
+      Made with Claude Code, this is a single-page app built with Svelte 5 (runes), TypeScript, Vite, Tailwind v4, and vite-plugin-pwa.
       Put together by Rebekah Fowles. Please reach out from <a class="underline" href="https://bekah.mendicino.me" target="_blank" rel="noreferrer">my website</a> with any questions or feedback.
     </p>
     <p class="text-sm">
