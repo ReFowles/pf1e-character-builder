@@ -111,7 +111,7 @@
         <NumInput bind:value={prefs.dice.scale} aria-label="Dice size (2 to 9)" />
         <span class="field-label">Size (2–9)</span>
       </label>
-      <button type="button" class="btn" onclick={() => roll({ title: 'Test roll', notation: '2d20+1d6' })}>Test roll</button>
+      <button type="button" class="btn h-7 self-start py-0" onclick={() => roll({ title: 'Test roll', notation: '2d20+1d6' })}>Test roll</button>
     </div>
   </Section>
   </div>
@@ -159,11 +159,12 @@
           <Select bind:value={c.pointBuy.budget} options={POINT_BUY_BUDGETS} aria-label="Point buy budget" />
           <span class="field-label">Point buy budget</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
+        <!-- h-7 and self-start centre the checkboxes on the dropdown, not on its caption. -->
+        <label class="flex h-7 items-center gap-2 self-start text-sm">
           <input type="checkbox" bind:checked={c.pointBuy.freeEighteen} />
           One free 18
         </label>
-        <label class="flex items-center gap-2 text-sm" title="11-14 cost 1 point each, 15-16 cost 2, 17-18 cost 3">
+        <label class="flex h-7 items-center gap-2 self-start text-sm" title="11-14 cost 1 point each, 15-16 cost 2, 17-18 cost 3">
           <input type="checkbox" bind:checked={c.pointBuy.richard} />
           Richard's Point Buy
         </label>
