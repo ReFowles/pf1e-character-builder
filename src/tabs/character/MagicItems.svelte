@@ -44,7 +44,7 @@
       {#each SLOTS as s (s.slot + s.index)}
         {@const items = bySlot.get(s.slot) ?? []}
         {@const shown = s.slot === 'ring' ? items.slice(s.index, s.index + 1) : s.index === 0 ? items : []}
-        <tr class="border-b border-ink/10">
+        <tr class="border-b border-ink/10 last:border-b-0">
           <th class="w-20 py-1 text-right align-middle">{s.slot}</th>
           <td class="py-1 pl-2 align-middle">
             {#each shown as it, i (it.id)}{i ? ', ' : ''}{it.name}{@render details(it)}{/each}
@@ -55,14 +55,14 @@
   </table>
   <div class="subhead mt-1">Slotless</div>
   <ul class="text-sm">
-    {#each slotless as it (it.id)}<li class="border-b border-ink/10 py-1">{it.name}{@render details(it)}</li>{/each}
+    {#each slotless as it (it.id)}<li class="border-b border-ink/10 last:border-b-0 py-1">{it.name}{@render details(it)}</li>{/each}
     <li class="hidden h-6 border-b border-ink/20 print:block"></li>
   </ul>
   {#if auras.length}
     <div class="subhead mt-1">Auras</div>
     <dl class="text-sm" aria-label="Auras by school">
       {#each auras as g (g.school)}
-        <div class="flex gap-2 border-b border-ink/10 py-1">
+        <div class="flex gap-2 border-b border-ink/10 last:border-b-0 py-1">
           <dt class="w-28 shrink-0 font-semibold capitalize">{g.school || 'Unknown'}</dt>
           <dd class="min-w-0 flex-1">
             {#each g.items as it, i (it.id)}{i ? ', ' : ''}{it.name}{#if auraStrength(it.aura.cl)}{' '}<span class="text-xs opacity-70">({auraStrength(it.aura.cl)})</span>{/if}{/each}

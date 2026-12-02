@@ -233,6 +233,11 @@
   .dyn-table td > input {
     @apply w-full;
   }
+  /* The last row has no rule under it: nothing to separate it from. (The print-only blank row doesn't count as a row.) */
+  .dyn-table:not(.cards) > tbody.dyn-item:nth-last-child(1 of .dyn-item) > tr:last-child > td,
+  .dyn-table:not(.cards) > tbody:not(.dyn-item) > tr:nth-last-child(1 of :not(.print-row)) > td {
+    @apply border-b-0;
+  }
   /* A row with a detail line under it: the border goes under the pair. */
   .dyn-table tr.has-detail > td {
     @apply border-b-0;
@@ -555,15 +560,22 @@
   .section-head {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    /* Inside the section's 1px border, so its corners are that much tighter. */
+    border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
   }
   input:not([type='checkbox'], [type='radio']),
-  textarea,
   .select-btn {
     border-color: transparent;
     background: transparent;
     background-image: none;
     box-shadow: none;
     appearance: none;
+  }
+  /* Textareas print as boxes to write in. */
+  textarea {
+    border-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+    background: transparent;
+    box-shadow: none;
     resize: none;
   }
   input::placeholder,
@@ -573,10 +585,17 @@
   .select-chevron {
     display: none;
   }
-  /* Character Info reads like a filled-in form on paper. */
+  /* Character Info and Bio read like a filled-in form on paper: a line under each field. */
   [data-section='info'] .section-body input:not([type='checkbox']),
-  [data-section='info'] .section-body .select-btn {
+  [data-section='info'] .section-body .select-btn,
+  [data-section='bio'] .section-body input:not([type='checkbox']) {
     border-bottom-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
+    border-radius: 0;
+  }
+  /* So do the list tables (traits, feats, class abilities): a line per field, not one rule across the row. */
+  .dyn-lines td input:not([type='checkbox']),
+  .dyn-lines td .select-btn {
+    border-bottom-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
     border-radius: 0;
   }
   /* Condensed skills on paper. */
@@ -595,9 +614,16 @@
     width: 0.8rem;
     height: 0.8rem;
   }
+  /* The blank row for handwriting: a line per field, not one rule across the table. */
   .print-row td {
+    position: relative;
     height: 1.6rem;
-    border-bottom: 1px solid #0003;
+  }
+  .print-row td::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.2rem 0.15rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
   }
   .tab-panel + .tab-panel {
     break-before: page;

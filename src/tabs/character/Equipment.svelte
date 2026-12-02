@@ -197,7 +197,7 @@
       {@const current = d.load === l || (l === 'heavy' && d.load === 'overloaded')}
       <div class={['stat', { 'border-accent bg-accent/10 print:bg-transparent': current }]} aria-current={current || undefined} title={current ? `Current load: ${d.load}` : undefined}>
         <div class="font-bold">{d.capacity[l]}</div>
-        <div class={['field-label capitalize', { 'text-accent opacity-100': current }]}>{#if current}<span aria-hidden="true">✓ </span>{/if}{l} load</div>
+        <div class={['field-label', { 'text-accent opacity-100': current }]}>{#if current}<span aria-hidden="true">✓ </span>{/if}{l} load</div>
       </div>
     {/each}
     <div class="stat"><div class="font-bold">{d.capacity.liftOverHead}</div><div class="field-label">Over head</div></div>
@@ -410,7 +410,7 @@
       <!-- On paper: two columns of gear, plus room to write more. -->
       <ul class="hidden columns-2 gap-4 text-sm print:block">
         {#each tree as { item: it, depth } (it.id)}
-          <li class="flex break-inside-avoid justify-between border-b border-ink/15 py-0.5" style:padding-left="{depth}rem" class:opacity-60={!counted.has(it.id)}>
+          <li class="flex break-inside-avoid justify-between border-b border-ink/15 last:border-b-0 py-0.5" style:padding-left="{depth}rem" class:opacity-60={!counted.has(it.id)}>
             <span>{it.equipped ? '✓ ' : ''}{it.quantity !== 1 ? `${it.quantity}× ` : ''}{it.name}{it.charges ? ` (${it.charges} ch.)` : ''}</span>
             <span class="tabular-nums">{round2(it.weight * it.quantity)} lb</span>
           </li>
@@ -533,7 +533,7 @@
             </thead>
             <tbody>
               {#each [['Weapons', 'weapons'], ['Armor & shields', 'armor'], ['Gear', 'items'], ['Coins', 'coins']] as const as [label, key] (key)}
-                <tr class="border-b border-ink/10">
+                <tr class="border-b border-ink/10 last:border-b-0">
                   <td>{label}</td>
                   <td class="text-right">{lb(d.weight[key])}</td>
                   <td class="text-right">{gp(d.wealth[key])}</td>

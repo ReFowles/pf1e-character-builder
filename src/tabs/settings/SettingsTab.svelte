@@ -263,7 +263,7 @@
             {#each rowsFor(tab) as s, i (s.id)}
               {@const ui = app.section(s.id)}
               <tr
-                class={['border-b border-ink/10', drag?.tab === tab && drag.from === i && 'opacity-40', drag?.tab === tab && drag.over === i && drag.from !== i && 'bg-accent/15']}
+                class={['border-b border-ink/10 last:border-b-0', drag?.tab === tab && drag.from === i && 'opacity-40', drag?.tab === tab && drag.over === i && drag.from !== i && 'bg-accent/15']}
                 ondragover={(e) => {
                   if (drag?.tab !== tab) return;
                   e.preventDefault();

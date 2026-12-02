@@ -238,7 +238,7 @@
         <table class="text-sm">
           <tbody>
             {#each changes as [label, now, after] (label)}
-              <tr class="border-b border-ink/10">
+              <tr class="border-b border-ink/10 last:border-b-0">
                 <th class="py-0.5 pr-3 text-left font-semibold">{label}</th>
                 <td class="py-0.5 pr-2 opacity-60">{now}</td>
                 <td class="py-0.5">{now ? '→ ' : ''}{after}</td>

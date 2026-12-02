@@ -238,7 +238,10 @@
     {#if c.xp.track !== 'milestone'}
       <div class="flex flex-1 flex-col items-end">
         <div class="flex items-center justify-end gap-1">
-          <NumInput class="w-28 text-right" bind:value={c.xp.current} aria-label="Current experience" />
+          <!-- On paper: an empty box to write the running total in, like the coin boxes. -->
+          <div class="rounded-sm print:border print:border-ink/40">
+            <NumInput class="w-28 text-right print:invisible" bind:value={c.xp.current} aria-label="Current experience" />
+          </div>
           <span class="opacity-60">/</span>
           <span class="tabular-nums" title="{c.xp.track} track (change in Settings)">{d.xpNext?.toLocaleString() ?? '—'}</span>
         </div>

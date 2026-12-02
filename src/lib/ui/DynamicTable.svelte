@@ -65,7 +65,7 @@
 
 <div>
   <!-- Rows drag by their ⠿ handle (pointer events, so touch works too). -->
-  <table class={['dyn-table', cls, { cards }]} use:sortable={{ onmove: (from, to) => moveItem(items, from, to) }}>
+  <table class={['dyn-table', cls, { cards, 'dyn-lines': !cards }]} use:sortable={{ onmove: (from, to) => moveItem(items, from, to) }}>
     <thead>
       <tr>
         {@render head()}

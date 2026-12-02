@@ -151,7 +151,7 @@
     <div class="subhead mt-1">Consumables</div>
     <ul class="grid grid-cols-1 gap-x-4 text-sm @2xl:grid-cols-2 @5xl:grid-cols-3" aria-label="Consumables">
       {#each consumables as { item: it, kind, left } (it.id)}
-        <li class={['flex items-center gap-2 border-b border-ink/10 py-0.5', { 'opacity-50': kind === 'charges' && left === 0 }]}>
+        <li class={['flex items-center gap-2 border-b border-ink/10 last:border-b-0 py-0.5', { 'opacity-50': kind === 'charges' && left === 0 }]}>
           <div class="min-w-0 flex-1">
             <div class="truncate font-semibold" title={it.name}>{it.name || 'Unnamed item'}</div>
             {#if it.notes.trim()}<div class="truncate text-xs opacity-70" title={it.notes}>{it.notes}</div>{/if}
