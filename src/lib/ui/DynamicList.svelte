@@ -42,6 +42,8 @@
   }: Props = $props();
 
   const section = useSection();
+  // The action column (drag, up, down, hide, settings, remove: 1.5rem each, from 0.125rem down) must fit inside the card, so the card is never shorter than it.
+  const actionsHeight = $derived(`calc(${(4 + (toggleHidden ? 1 : 0) + (onsettings ? 1 : 0)) * 1.5 + 0.5}rem + 2px)`);
 </script>
 
 <!-- Cards drag by their ⠿ handle (pointer events, so touch works too). -->
@@ -49,7 +51,8 @@
   {#each items as it, i (it.id)}
     {@const off = hidden?.(it) ?? false}
     {#if section.editing || !off}
-    <div role="listitem" data-sort-index={i} class={['group relative break-inside-avoid rounded-sm border border-ink/20 p-1.5', section.editing && (onsettings ? 'min-h-[9.25rem] pr-7' : 'min-h-[4.75rem] pr-7'), off && 'border-dashed']}>
+    <div role="listitem" data-sort-index={i} class={['group relative break-inside-avoid rounded-sm border border-ink/20 p-1.5', section.editing && 'pr-7', off && 'border-dashed']}
+      style:min-height={section.editing ? actionsHeight : undefined}>
       <div class={{ 'opacity-50': off || dimmed?.(it) }}>
       {@render item(it, i)}
       </div>
