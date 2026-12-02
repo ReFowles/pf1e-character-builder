@@ -31,6 +31,15 @@
   }
 </script>
 
+<!-- Column labels, with the same widths as the rows below; only where there is a column to name (a list for more than one stat). -->
+{#snippet heads(cls: string, edit = false)}
+  <div class={['field-label flex flex-nowrap items-center gap-1', cls]} aria-hidden="true">
+    <span class="w-24 shrink-0">Applies to</span>
+    <span class={['min-w-0', edit ? 'flex-[2]' : 'flex-1']}>Note</span>
+    {#if edit}<span class="w-24 min-w-0 flex-1">Source</span><span class="size-6 shrink-0"></span>{/if}
+  </div>
+{/snippet}
+
 {#if shown.length || fromMacros.length || section.editing}
   <Subsection plain name="situational" title={label} hint="Bonuses that only apply sometimes: shown beside their stat (†) and in its tooltip, never added to the total" class={['text-sm', { 'print:hidden': !shown.length && !fromMacros.length }]} bodyClass={[section.editing ? 'flex flex-col gap-1' : 'grid grid-cols-1 gap-x-6 gap-y-1 @2xl:grid-cols-2 @5xl:grid-cols-3 *:min-w-0']}>
     {#snippet actions()}
@@ -38,6 +47,17 @@
         <button type="button" class="icon-btn print:hidden" aria-label="Add situational note" onclick={() => app.char.situational.push(make.situationalNote(keys[0]))}>＋</button>
       {/if}
     {/snippet}
+    {#if keys.length > 1 && (shown.length || fromMacros.length || (section.editing && rows.length))}
+      {#if section.editing}
+        {@render heads('print:hidden', true)}
+        <!-- On paper the notes list as in read-only mode, so they get that label row. -->
+        {@render heads('hidden print:flex')}
+      {:else}
+        {@render heads('')}
+        {@render heads(shown.length + fromMacros.length > 1 ? 'hidden @2xl:flex' : 'hidden')}
+        {@render heads(shown.length + fromMacros.length > 2 ? 'hidden @5xl:flex' : 'hidden')}
+      {/if}
+    {/if}
     {#each rows as n (n.id)}
       {#if section.editing}
         <div class="flex flex-nowrap items-center gap-1 print:hidden">

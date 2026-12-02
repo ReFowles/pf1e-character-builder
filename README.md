@@ -24,6 +24,12 @@ A Pathfinder 1st Edition character sheet web app. It works offline, saves to you
 ## TODO
 
 - **Desktop section layout.** Let users place each section in the left column, right column or full width, and order them, on desktop (and so in print). Keep the paired rows (Character Info with Currency, Hit Points with Ability Scores, Bio and Traits beside Portrait) as locked groups. Core's spillover layout (`src/lib/ui/spillover.ts`) already works on this left/right/wide model; Character and Mythic would move off their fixed `grid-template-areas`. Print breaks need checking with `pnpm shots --pdf`.
+- **Formulas in notes.** Let notes and other text areas hold formulas that resolve: typing `/formula` inserts an inline chip that opens a modal where the formula is set, and the chip then shows its result as its label.
+- **Links in notes.** A slash command and chip for hyperlinks. Clicking it follows the external URL, so it needs a small gear button (or similar) to edit the address and label.
+- **Compendium references in notes.** A slash command and chip that point at a compendium entry (a spell, feat, trait, item…), opening it in the compendium dialog.
+- **Compendium browser.** Browse the rules data by kind and category without having to search for a name first.
+- **Custom compendium entries.** Let players make their own races, classes, traits, feats, spells, items and so on, saved on the device and offered in every character's pickers like the bundled data. These would need a place in a device-wide export (a Device Settings backup) so they can be carried between devices.
+- **Easy-apply bonuses from traits.** Character traits that grant a fixed mechanical bonus could offer a one-click way to add it, instead of entering the bonus row by hand.
 
 ## Development
 
