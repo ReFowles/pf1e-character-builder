@@ -347,7 +347,7 @@
 
   <div class="flex flex-wrap items-center gap-2 print:hidden">
     {#if editing || !c.classes.length}<button type="button" class="add-btn" onclick={addClass}>+ Class</button>{/if}
-    {#if c.classes.length && (editing || !c.levels.length)}
+    {#if c.classes.length}
       <Select
         bind:value={() => newLevelId, (v) => (newLevelClass = v ?? '')}
         options={classOptions(c.classes)}
