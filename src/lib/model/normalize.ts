@@ -36,6 +36,8 @@ const ITEM_FACTORIES: Record<string, () => unknown> = {
   items: make.item,
   'items.effects': make.itemEffect,
   'currency.locations': make.coinLocation,
+  'crafting.steps': () => make.craftStep(),
+  'crafting.projects': () => make.craftProject(),
   spellcasting: make.spellcasting,
   'speeds.other': () => make.otherSpeed(),
   senses: () => make.sense(),

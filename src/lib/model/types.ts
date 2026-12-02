@@ -536,6 +536,49 @@ export interface Mythic {
   notes: string;
 }
 
+/** One step of the crafting speed sum, applied in list order: add gp per 8 hours, or multiply what there is so far. */
+export interface CraftSpeedStep extends Identified {
+  label: string;
+  op: 'add' | 'mul';
+  value: number;
+  /** What the step does to the check DC while it is on (crafting faster: +5). */
+  dc: number;
+  enabled: boolean;
+}
+
+/** Something being made. Progress and price are in gp of the finished item's market price. */
+export interface CraftProject extends Identified {
+  name: string;
+  /** Magic items: Spellcraft, DC 5 + caster level, half price in materials, a set amount of gp per 8 hours. Mundane: a Craft check each week, a third of the price in materials. */
+  kind: 'magic' | 'mundane';
+  /** Market price in gp. */
+  price: number;
+  /** Caster level (magic items). */
+  cl: number;
+  /** Craft DC of the item (mundane). */
+  dc: number;
+  /** Added to the DC: +5 for each missing prerequisite, or a harder variant. */
+  dcMod: number;
+  /** The skill row used for the check; '' uses the tab's own. */
+  skillId: string;
+  /** Market price worked so far, in gp. */
+  progress: number;
+  /** Eight-hour days (magic) or weeks (mundane) logged. */
+  sessions: number;
+  /** Raw materials were taken out of carried coins. */
+  paid: boolean;
+  /** Finished and handed to Equipment. */
+  done: boolean;
+  notes: string;
+}
+
+export interface Crafting {
+  /** Skill row used for checks unless a project names its own; '' until one is chosen. */
+  skillId: string;
+  steps: CraftSpeedStep[];
+  projects: CraftProject[];
+}
+
 export interface SectionUi {
   hidden: boolean;
   collapsed: boolean;
@@ -691,6 +734,9 @@ export interface Character {
   spellsTab: boolean;
   /** Show the Companions tab. */
   companionTab: boolean;
+  /** Show the Crafting tab. */
+  craftingTab: boolean;
+  crafting: Crafting;
   /** Critical hits: multiply the total of a normal roll, or roll the dice multiplied. */
   critMode: 'total' | 'dice';
   /** Optional point-buy rule for the base ability scores (Rules in Settings). */

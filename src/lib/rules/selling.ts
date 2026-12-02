@@ -3,6 +3,7 @@
 import type { ArmorPiece, Character, Coins, Item, Weapon } from '../model/types';
 import { gearValue } from './gear';
 import { round2 } from './math';
+import { coinsToGp } from './tables';
 import { discardItem } from './itemMacros';
 import { unitValue } from './items';
 
@@ -37,6 +38,33 @@ export function addGp(coins: Coins, gp: number): void {
   coins.gp += Math.floor(cp / 100);
   coins.sp += Math.floor((cp % 100) / 10);
   coins.cp += cp % 10;
+}
+
+const COIN_CP = { pp: 1000, gp: 100, sp: 10, cp: 1 } as const;
+
+/**
+ * Pay gp out of a purse, making change. Gold goes first, then platinum, silver and copper; if that
+ * leaves a remainder, the smallest coin that covers it is broken. Returns false (and takes nothing)
+ * when the purse is short.
+ */
+export function payGp(coins: Coins, gp: number): boolean {
+  let need = Math.round(gp * 100);
+  if (need <= 0) return true;
+  if (Math.round(coinsToGp(coins) * 100) < need) return false;
+  for (const kind of ['gp', 'pp', 'sp', 'cp'] as const) {
+    const n = Math.min(coins[kind], Math.floor(need / COIN_CP[kind]));
+    coins[kind] -= n;
+    need -= n * COIN_CP[kind];
+  }
+  if (need > 0) {
+    const kind = (['sp', 'gp', 'pp'] as const).find((k) => coins[k] > 0 && COIN_CP[k] > need)!;
+    coins[kind] -= 1;
+    const change = COIN_CP[kind] - need;
+    coins.gp += Math.floor(change / 100);
+    coins.sp += Math.floor((change % 100) / 10);
+    coins.cp += change % 10;
+  }
+  return true;
 }
 
 export interface SaleOptions {

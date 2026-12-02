@@ -81,6 +81,7 @@ export const MACRO_LIBRARY: LibraryMacro[] = [
   // Spells
   { ...m('bless', 'Bless', 'spell', [['attack', 1, 'morale']]), situational: [{ key: 'save', text: '+1 morale vs fear' }] },
   m('prayer', 'Prayer', 'spell', [['attack', 1, 'luck'], ['damage', 1, 'luck'], ['save', 1, 'luck'], ['skills', 1, 'luck']]),
+  m('crafters-fortune', "Crafter's Fortune", 'spell', [['craft.check', 5, 'luck']], 'The next check to craft an item.'),
   m('heroism', 'Heroism', 'spell', [['attack', 2, 'morale'], ['save', 2, 'morale'], ['skills', 2, 'morale']]),
   m('greater-heroism', 'Greater Heroism', 'spell', [['attack', 4, 'morale'], ['save', 4, 'morale'], ['skills', 4, 'morale']]),
   m('haste', 'Haste', 'spell', [['attack', 1], ['attack.extra', 1], ['ac', 1, 'dodge'], ['save.ref', 1, 'dodge'], ['speed', 30, 'enhancement']],

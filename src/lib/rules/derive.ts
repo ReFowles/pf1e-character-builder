@@ -238,6 +238,8 @@ export interface Derived {
   uses: Record<string, number>;
   /** Bonuses supplied by worn items and active macros (shown read-only under each bonus list). */
   sourcedBonuses: Bonus[];
+  /** Bonuses that apply only to checks made to craft items (key craft.check); the Crafting tab stacks them with the skill's own. */
+  craftBonuses: Bonus[];
   vars: Vars;
   /** Macro effects and dice whose formula failed, by id. */
   macroErrors: Record<string, true>;
@@ -854,6 +856,7 @@ export function derive(c: Character): Derived {
     vars,
     macroErrors,
     sourcedBonuses: set.all().filter((b) => b.origin),
+    craftBonuses: set.list(['craft.check']),
     conditionNotes,
     armorDr,
     situational,

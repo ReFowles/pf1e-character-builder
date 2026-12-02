@@ -193,6 +193,7 @@
       <InfoTips tips={[
         ['Companions tab', 'Familiars, animal companions, eidolons…'],
         ['Spells tab', 'Spellcasting sections for casters.'],
+        ['Crafting tab', 'Works out crafting checks, DCs, cost and time, and tracks items in progress.'],
         ['Mythic tab', 'Mythic tier, path abilities and the surge die.'],
       ]} />
     {/snippet}
@@ -203,6 +204,10 @@
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.spellsTab} />
       Spells tab
+    </label>
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" bind:checked={c.craftingTab} />
+      Crafting tab (checks, cost, pace and progress for items you make)
     </label>
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.mythic.enabled} />

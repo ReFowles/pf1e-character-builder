@@ -41,6 +41,7 @@ export const BONUS_KEYS: KeyDef[] = [
   ...SKILL_ABILITIES.map((a) => ({ key: `skills.${a}`, label: `All ${ABILITY_NAMES[a]}-based skill checks` })),
   ...SKILLS.map((s) => ({ key: `skill.${s.key}`, label: `${s.name}${s.multi ? ' (all)' : ''}` })),
   ...KNOWLEDGES.map((k) => ({ key: `skill.knowledge.${k}`, label: `Knowledge (${k})` })),
+  { key: 'craft.check', label: 'Checks to craft items (Crafting tab), on top of the skill' },
   { key: 'cl', label: 'Caster level' },
   { key: 'concentration', label: 'Concentration checks' },
   { key: 'spell.dc', label: 'Spell save DCs' },

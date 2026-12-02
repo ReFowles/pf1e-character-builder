@@ -6,6 +6,7 @@
   import CoreTab from './tabs/core/CoreTab.svelte';
   import CharacterTab from './tabs/character/CharacterTab.svelte';
   import MythicTab from './tabs/mythic/MythicTab.svelte';
+  import CraftingTab from './tabs/crafting/CraftingTab.svelte';
   import SpellsTab from './tabs/spells/SpellsTab.svelte';
   import CompanionsTab from './tabs/companions/CompanionsTab.svelte';
   import SettingsTab from './tabs/settings/SettingsTab.svelte';
@@ -95,7 +96,7 @@
         },
       ]}
     >
-      {#if tab === 'core'}<CoreTab />{:else if tab === 'character'}<CharacterTab />{:else if tab === 'companions'}<CompanionsTab />{:else if tab === 'spells'}<SpellsTab />{:else if tab === 'mythic'}<MythicTab />{:else if tab === 'notes'}<NotesTab />{:else}<SettingsTab />{/if}
+      {#if tab === 'core'}<CoreTab />{:else if tab === 'character'}<CharacterTab />{:else if tab === 'companions'}<CompanionsTab />{:else if tab === 'spells'}<SpellsTab />{:else if tab === 'crafting'}<CraftingTab />{:else if tab === 'mythic'}<MythicTab />{:else if tab === 'notes'}<NotesTab />{:else}<SettingsTab />{/if}
     </div>
   {/each}
 </main>

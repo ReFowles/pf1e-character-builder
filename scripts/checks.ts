@@ -1147,6 +1147,49 @@ await toggleEdit('classes');
   await ctx.close();
 }
 
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await seedCharacter(p, JSON.parse(readFileSync('scripts/fixtures/valeros.json', 'utf8')));
+  console.log('— crafting');
+  await p.goto(`${args.url}/#settings`);
+  check('the Crafting tab is off until it is turned on', (await p.locator('nav').getByRole('button', { name: 'Crafting', exact: true }).count()) === 0);
+  await p.getByLabel(/Crafting tab/).check();
+  await p.locator('nav').getByRole('button', { name: 'Crafting', exact: true }).click();
+  const craft = p.locator('[data-section=crafting]');
+  const stat = async (section: Locator, label: RegExp) => (await section.locator('.stat', { has: p.locator('.field-label', { hasText: label }) }).first().locator('.stat-value').innerText()).trim();
+  check('the base pace is 1,000 gp per 8 hours', (await stat(craft, /^gp per 8 hours$/i)) === '1,000', await stat(craft, /^gp per 8 hours$/i));
+  await craft.locator('.section-head').getByRole('button', { name: /^Edit / }).click();
+  await craft.getByRole('button', { name: '+ Common steps' }).click();
+  await craft.getByLabel('Use Working faster').check();
+  await craft.getByLabel('Favored class bonus amount').fill('1000');
+  await craft.getByLabel('Favored class bonus amount').blur();
+  await craft.getByLabel('Use Favored class bonus').check();
+  check('working faster then +1,000 gives 3,000', (await stat(craft, /^gp per 8 hours$/i)) === '3,000', await stat(craft, /^gp per 8 hours$/i));
+  await craft.getByRole('button', { name: 'Move Favored class bonus up' }).click();
+  check('reordering the steps changes the pace: +1,000 then doubled is 4,000', (await stat(craft, /^gp per 8 hours$/i)) === '4,000', await stat(craft, /^gp per 8 hours$/i));
+  const projects = p.locator('[data-section=craftProjects]');
+  await projects.locator('.section-head').getByRole('button', { name: /^Edit / }).click();
+  await projects.getByRole('button', { name: '+ Magic item' }).click();
+  await projects.getByLabel('Item being crafted').fill('Cloak of Elvenkind');
+  await projects.getByLabel('Market price in gp').fill('200');
+  await projects.getByLabel('Caster level').fill('3');
+  await projects.getByLabel('Caster level').blur();
+  check('the DC is 5 + caster level + 5 for working faster', (await stat(projects, /^DC$/)) === '13', await stat(projects, /^DC$/));
+  check('materials cost half the price', (await stat(projects, /^Materials$/i)) === '100 gp', await stat(projects, /^Materials$/i));
+  await projects.getByRole('button', { name: /^Pay materials/ }).click();
+  await p.goto(`${args.url}/#core`);
+  check('paying takes the gold from carried coins', (await p.locator('[data-section=currency]').getByLabel('gp carried', { exact: true }).inputValue()) === '43');
+  await p.locator('nav').getByRole('button', { name: 'Crafting', exact: true }).click();
+  await projects.getByRole('button', { name: /^Log 8 hours/ }).click();
+  await projects.getByRole('button', { name: 'Add to Equipment' }).click();
+  await p.goto(`${args.url}/#character`);
+  const names = await p.locator('[data-section=equipment] input[aria-label="Item name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('the finished item lands in Equipment', names.includes('Cloak of Elvenkind'), names.join(', '));
+  await ctx.close();
+}
+
 if (errors.length) {
   failed += errors.length;
   console.log('page errors:', errors);

@@ -1,6 +1,6 @@
 import type { Character } from './model/types';
 
-export const TABS = ['core', 'character', 'companions', 'spells', 'mythic', 'notes', 'settings'] as const;
+export const TABS = ['core', 'character', 'companions', 'spells', 'crafting', 'mythic', 'notes', 'settings'] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface TabDef {
@@ -16,6 +16,7 @@ export const TAB_DEFS: Record<Tab, TabDef> = {
   character: { label: 'Character' },
   companions: { label: 'Companions', enabled: (c) => c.companionTab, printable: (c) => c.companions.length > 0 },
   spells: { label: 'Spells', enabled: (c) => c.spellsTab, printable: (c) => c.spellcasting.length > 0 },
+  crafting: { label: 'Crafting', enabled: (c) => c.craftingTab, printable: (c) => c.crafting.projects.length > 0 },
   mythic: { label: 'Mythic', enabled: (c) => c.mythic.enabled },
   notes: { label: 'Notes' },
   settings: { label: 'Settings', printable: () => false },
@@ -47,6 +48,8 @@ export const SECTIONS: SectionDef[] = [
   { id: 'classAbilities', title: 'Class Abilities', tab: 'character' },
   { id: 'equipment', title: 'Equipment', tab: 'character' },
   { id: 'magicItems', title: 'Magic Items', tab: 'character' },
+  { id: 'crafting', title: 'Crafting', tab: 'crafting' },
+  { id: 'craftProjects', title: 'Projects', tab: 'crafting' },
   { id: 'mythicOverview', title: 'Mythic', tab: 'mythic' },
   { id: 'mythicAbilities', title: 'Mythic Abilities', tab: 'mythic' },
   { id: 'mythicFeats', title: 'Mythic Feats', tab: 'mythic' },
