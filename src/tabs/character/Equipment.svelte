@@ -184,19 +184,22 @@
             <span class="w-4 shrink-0 text-center" title={g.kind === 'armor' && g.piece.equipped && !p.notCarried ? 'Worn' : undefined}>{g.kind === 'armor' && g.piece.equipped && !p.notCarried ? '✓' : ''}</span>
             <span class="w-9 shrink-0 text-center tabular-nums" title="Quantity">{p.quantity}</span>
             <button type="button" class="min-w-16 flex-1 truncate text-left underline decoration-ink/30 underline-offset-2 hover:decoration-ink" title="Edit in {g.section === 'offense' ? 'Offense' : 'Defense'}" onclick={() => goToSection(g.section)}>{p.name || (g.kind === 'weapon' ? 'Weapon' : 'Armor')}</button>
-            <span class="flex shrink-0 flex-wrap items-center gap-1 text-xs">
-              <span class="opacity-70">{g.kind === 'weapon' ? 'Weapon' : g.piece.kind === 'shield' ? 'Shield' : 'Armor'}</span>
-              {#if p.enhancement}<span class="chip py-0 text-[0.6rem]">+{p.enhancement}</span>{:else if p.masterwork}<span class="chip py-0 text-[0.6rem] uppercase">mwk</span>{/if}
-              {#if p.material}<span class="chip py-0 text-[0.6rem]">{p.material.replace('-', ' ')}</span>{/if}
-              {#if p.notCarried}<span class="chip py-0 text-[0.6rem] uppercase">away</span>{/if}
-              {#if p.hidden}<span class="chip py-0 text-[0.6rem] uppercase" title="Left off the sheet outside edit mode">hidden</span>{/if}
-            </span>
+            <span class="w-14 shrink-0 text-xs opacity-70">{g.kind === 'weapon' ? 'Weapon' : g.piece.kind === 'shield' ? 'Shield' : 'Armor'}</span>
             <span class="w-12 shrink-0 text-right text-xs tabular-nums max-sm:hidden" title="Quantity × weight">{round2(g.weight * p.quantity)} lb</span>
             <span class="w-16 shrink-0 text-right tabular-nums" title="Full value of one: masterwork, enhancement and material included">{g.value.toLocaleString()} gp</span>
             <span class="flex w-12 shrink-0 items-center justify-end">
               <button type="button" class="icon-btn" title="Settings: enhancement, material, special abilities, quantity, away" aria-label="Settings for {p.name || g.kind}" onclick={() => (settings = g.kind === 'weapon' ? { kind: 'weapon', piece: g.piece } : { kind: 'armor', piece: g.piece })}><Settings size={14} /></button>
               <RowMenu label={p.name || g.kind} items={gearMenu(g)} />
             </span>
+            <!-- Chips go on a line of their own under the name, so they never crowd the buttons. -->
+            {#if p.enhancement || p.masterwork || p.material || p.notCarried || p.hidden}
+              <span class="arms-chips">
+                {#if p.enhancement}<span class="chip py-0 text-[0.6rem]">+{p.enhancement}</span>{:else if p.masterwork}<span class="chip py-0 text-[0.6rem] uppercase">mwk</span>{/if}
+                {#if p.material}<span class="chip py-0 text-[0.6rem]">{p.material.replace('-', ' ')}</span>{/if}
+                {#if p.notCarried}<span class="chip py-0 text-[0.6rem] uppercase">away</span>{/if}
+                {#if p.hidden}<span class="chip py-0 text-[0.6rem] uppercase" title="Left off the sheet outside edit mode">hidden</span>{/if}
+              </span>
+            {/if}
           </li>
         {/each}
         {#each ammoItems as it (it.id)}
@@ -204,13 +207,7 @@
             <span class="w-4 shrink-0"></span>
             <NumInput class="w-9 shrink-0" bind:value={it.quantity} aria-label="{it.name || 'Ammunition'} quantity" title="Pieces left" />
             <input class="min-w-16 flex-1" bind:value={it.name} placeholder="arrows" aria-label="Ammunition name" />
-            <span class="flex shrink-0 flex-wrap items-center gap-1 text-xs">
-              <span class="opacity-70">Ammo</span>
-              {#if it.ammo?.enhancement}<span class="chip py-0 text-[0.6rem]">+{it.ammo.enhancement}</span>{:else if it.ammo?.masterwork}<span class="chip py-0 text-[0.6rem] uppercase">mwk</span>{/if}
-              {#if it.ammo?.material}<span class="chip py-0 text-[0.6rem]">{it.ammo.material.replace('-', ' ')}</span>{/if}
-              {#each it.ammo?.specials ?? [] as sp (sp.id)}{#if sp.name.trim()}<span class="chip py-0 text-[0.6rem]">{sp.name.toLowerCase()}</span>{/if}{/each}
-              {#if it.notCarried}<span class="chip py-0 text-[0.6rem] uppercase">away</span>{/if}
-            </span>
+            <span class="w-14 shrink-0 text-xs opacity-70">Ammo</span>
             <span class="w-12 shrink-0 text-right text-xs tabular-nums max-sm:hidden" title="Quantity × weight">{round2(unitWeight(it) * it.quantity)} lb</span>
             <span class="w-16 shrink-0"><NumInput bind:value={() => unitValue(it), (v) => (it.price = it.ammo ? plainPrice(v, { ...it.ammo, price: it.price, weight: it.weight }, 'ammo') : v)} aria-label="{it.name || 'Ammunition'} value each in gp" title="Full value of one piece: masterwork, enhancement, special abilities and material included" /></span>
             <span class="flex w-12 shrink-0 items-center justify-end">
@@ -221,6 +218,14 @@
                 <RowMenu label={it.name || 'ammunition'} items={rowMenu(it)} />
               {/if}
             </span>
+            {#if it.ammo?.enhancement || it.ammo?.masterwork || it.ammo?.material || it.ammo?.specials.some((x) => x.name.trim()) || it.notCarried}
+              <span class="arms-chips">
+                {#if it.ammo?.enhancement}<span class="chip py-0 text-[0.6rem]">+{it.ammo.enhancement}</span>{:else if it.ammo?.masterwork}<span class="chip py-0 text-[0.6rem] uppercase">mwk</span>{/if}
+                {#if it.ammo?.material}<span class="chip py-0 text-[0.6rem]">{it.ammo.material.replace('-', ' ')}</span>{/if}
+                {#each it.ammo?.specials ?? [] as sp (sp.id)}{#if sp.name.trim()}<span class="chip py-0 text-[0.6rem]">{sp.name.toLowerCase()}</span>{/if}{/each}
+                {#if it.notCarried}<span class="chip py-0 text-[0.6rem] uppercase">away</span>{/if}
+              </span>
+            {/if}
           </li>
         {/each}
       </ul>
