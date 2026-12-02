@@ -8,6 +8,7 @@
   import UsesTracker from '../../lib/ui/UsesTracker.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const m = $derived(app.char.mythic);
   const dm = $derived(app.d.mythic);
@@ -19,6 +20,11 @@
     <p><strong>Mythic Paragon</strong>: your tier is considered 2 higher ({dm?.effectiveTier ?? 0}) for the potency of mythic abilities, feats and spells, such as Amazing Initiative. It doesn't unlock abilities or greater spell versions early, add mythic power, or change the surge die.</p>
     <p><strong>Mythic hit points</strong> and ability score increases use your actual tier and first path ({dm?.hp ?? 0} hp).</p>
     <p>A second path from Dual Path only grants access to that path's abilities; record them under Path Abilities.</p>
+    <InfoTips tips={[
+      ['Surge upgr.', 'Steps the surge die is raised by feats or abilities.'],
+      ['Mythic hit points', 'Path hit points per tier × tier, added to max HP.'],
+      ['Mythic Paragon', 'Your tier is considered 2 higher for determining the potency of mythic abilities, feats and spells. It doesn\'t grant access to mythic abilities or greater versions of mythic spells at a lower tier than you would normally need, nor does it grant additional uses of mythic power or adjust the dice you roll for your surge.'],
+    ]} />
   {/snippet}
   {#snippet actions()}
     <button type="button" class="head-btn" onclick={() => (m.powerUsed = 0)}>New day</button>

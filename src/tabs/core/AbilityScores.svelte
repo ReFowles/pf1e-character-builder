@@ -2,6 +2,7 @@
   import { ABILITIES, BONUS_TYPES, type BonusType } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import AbilityTable from '../../lib/ui/AbilityTable.svelte';
   import Select from '../../lib/ui/Select.svelte';
@@ -31,12 +32,20 @@
   const pb = $derived(app.d.pointBuy);
   /** Humans, half-elves and half-orcs choose their +2; flag it until one ability has a racial bonus. */
   const needsRacialPick = $derived(isPickOneRace(app.char.info.race) && !ABILITIES.some((a) => app.char.abilities[a].racial > 0));
+
+  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
+  const TIPS = [
+    ['Level column', 'Level-up increases (+1 at 4th, 8th, 12th, 16th and 20th level).'],
+    ['± column', 'A temporary change to the score: damage, drain, enhancement or anything short-term.'],
+    ['Point cost', 'With point buy on, the small "N pt" under a base score is what that score costs.'],
+  ] as const;
 </script>
 
 <Section id="abilities" editable>
   {#snippet info()}
     <BreakdownList items={ABILITIES.map((a) => ({ label: a.toUpperCase(), total: app.d.abilities[a].breakdown, signed: false }))} />
     <p>Temp columns show scores including temporary changes, active macros and conditions. Enter damage, drain or short-term changes in the ± column; use Edit to change base, racial, level-up (+1 at 4th, 8th, 12th, 16th and 20th level), and any extra columns you add (misc, enhancement, inherent…).</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   {#if needsRacialPick}
     <p class="rounded-sm border border-accent/50 bg-accent/10 px-2 py-1 text-sm print:hidden">

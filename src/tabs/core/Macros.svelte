@@ -18,6 +18,7 @@
   import { macroFromBuff } from '../../lib/rules/buffMacros';
   import { linkedItem, macroAvailable, macroEffects } from '../../lib/rules/itemMacros';
   import type { DbBuff } from '../../lib/db/types';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
   let open = $state<Record<string, boolean>>({});
@@ -76,6 +77,18 @@
     <p><strong>Extra dice</strong> roll along with weapon damage (never multiplied on a critical), attack rolls, saves or skill checks: pick what they apply to under "To". A flat bonus can ride along with them.</p>
     <p>One macro can build on another's dice: <code>@macro.&lt;name&gt;.dice</code> is the number of dice that macro adds while it's on (0 while off), e.g. <code>@macro.sneak-attack.dice</code>. For +1 damage per sneak attack die, add extra dice with 0 dice and a bonus of <code>@macro.sneak-attack.dice</code>.</p>
     {#each c.macros.filter((m) => m.active) as m (m.id)}<p><strong>{m.name}</strong>: {summary(m)}</p>{/each}
+    <InfoTips tips={[
+      ['Switch (left of the name)', 'Turns the macro on or off. A macro made from an item is greyed out and can\'t be switched on until that item is equipped and on you (or if the item is gone).'],
+      ['Applies to (key)', 'Which statistic the bonus changes. A key shown in red isn\'t a known key, so nothing will use it; pick one from the list.'],
+      ['Value or formula', 'A number or a formula. Formulas can use ' + FORMULA_REFS.join(' ') + '. A value shown in red has a formula error.'],
+      ['Number of dice (extra dice)', 'How many dice to roll: a number or formula (0 for a flat bonus only).'],
+      ['Flat bonus (extra dice)', 'A flat amount added to those dice: a number or formula, e.g. @macro.sneak-attack.dice. Never multiplied on a critical.'],
+      ['Damage type or label (extra dice)', 'Shown in the roll log beside the dice.'],
+      ['Applies to (extra dice)', 'What rolls these dice: weapon damage, attack rolls, saves or skill checks.'],
+      ['+ extra dice', 'Adds dice to weapon damage (never multiplied on a critical), attack rolls, saves or skill checks.'],
+      ['+ situational', 'Adds a bonus that only applies sometimes (+1 morale vs fear). It is shown beside its stat while the macro is on, never added to the total.'],
+      ['Shown with (situational key)', 'The statistic the situational note is shown beside; red means an unknown key.'],
+    ]} />
   {/snippet}
 
   <EditMode>

@@ -7,6 +7,7 @@
   import BonusList from '../../lib/ui/BonusList.svelte';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
   import HpBox from '../../lib/ui/HpBox.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
   const hp = $derived(app.d.hp);
@@ -52,6 +53,11 @@
       Nonlethal equal to current HP leaves you <strong>staggered</strong>; more, <strong>unconscious</strong>.
     </p>
     {#each app.d.conditionNotes as note (note)}<p class="text-xs">{note}</p>{/each}
+    <InfoTips tips={[
+      ['Bonus lines from a macro or item', 'Lines under a stat that come from an active macro can be switched off in Macros; lines from a worn item are changed in Equipment.'],
+      ['Situational bonuses', 'Bonuses that only apply sometimes are shown beside their stat (†), never added to the total.'],
+      ['NL', 'Adds nonlethal damage (instead of lethal).'],
+    ]} />
   {/snippet}
 
   <div class="flex items-center justify-between gap-2">

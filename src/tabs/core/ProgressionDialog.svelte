@@ -8,6 +8,7 @@
   import { classLabel } from '../../lib/ui/options';
   import { addFeatureUses, featureOnSheet, usesText } from '../../lib/rules/featureUses';
   import { ensureUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   interface Props {
     open: boolean;
@@ -79,6 +80,20 @@
 </script>
 
 <Modal bind:open title="{k ? classLabel(k) : 'Class'} progression" subtitle={db?.summary} width="max-w-5xl">
+  {#snippet info()}
+    <p>The class table, level by level: base attack, saves, spells per day and the features gained. Your current level is highlighted for classes you have levels in.</p>
+    <InfoTips
+      tips={[
+        ['Spell level columns', 'Hover or tap a spell-level heading (0, 1st, 2nd…) for what it holds: the spells per day of that level (cantrips/orisons for 0).'],
+        ['Character column', 'Features every character gains by total character level, such as feats and ability increases.'],
+        ['Feature chips', "Each feature's summary is its tooltip. A feature replaced by an archetype shows who replaces it, and an archetype's own feature shows the archetype's name before the summary."],
+        ['Lv (multiclass)', 'For multiclass characters: the character level at which you reach that class level.'],
+        ['Pool / Uses', 'How many uses or points the feature gives at your current level and ability scores.'],
+        ['+ Resources', 'Shown for features with a shared pool (ki, grit, arcane pool): adds the pool to Readiness → Resources, and abilities spend from it.'],
+        ['+ Abilities & Consumables', 'Shown for features with limited uses: tracks them under Abilities & Consumables on the Core tab.'],
+      ]}
+    />
+  {/snippet}
   {#if !k}
     <p>This class no longer exists.</p>
   {:else if classData.status === 'error'}

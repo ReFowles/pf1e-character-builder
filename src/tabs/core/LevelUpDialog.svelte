@@ -14,6 +14,7 @@
   import NumInput from '../../lib/ui/NumInput.svelte';
   import Select from '../../lib/ui/Select.svelte';
   import { classLabel } from '../../lib/ui/options';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   interface Props {
     open: boolean;
@@ -134,6 +135,18 @@
   title="Level {level} checklist"
   subtitle={sides.map((s) => `${classLabel(s.k)} ${s.classLevel}`).join(' / ') || undefined}
 >
+  {#snippet info()}
+    <p>A checklist of what this level gives you. Things the sheet can work out are updated for you; the rest are choices for you to make. Tick items off as you go.</p>
+    <InfoTips
+      tips={[
+        ['Average (N)', 'Sets the hit point roll to half the die plus 1, a common table rule.'],
+        ['Ability buttons (STR, DEX…)', 'The level-up ability increase: pick the ability to raise by 1. The button shows the full ability name on hover and your current score.'],
+        ['Feature rows', "Hover or tap a feature's name for its summary."],
+        ['+ Resources', 'For features with a shared pool (ki, grit, arcane pool): adds the pool to Readiness → Resources.'],
+        ['+ Abilities & Consumables', 'For features with limited uses: tracks their uses under Abilities & Consumables on the Core tab.'],
+      ]}
+    />
+  {/snippet}
   {#if !l}
     <p>This level no longer exists.</p>
   {:else}

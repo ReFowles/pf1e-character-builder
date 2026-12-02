@@ -5,6 +5,7 @@
   import { STACKING_TYPES } from '../../lib/rules/bonuses';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const vars = $derived(app.d.vars);
   const show = (k: string) => (Object.hasOwn(vars, k) ? String(vars[k]) : '—');
@@ -63,6 +64,10 @@
 </script>
 
 <Section id="settings-formulas" title="Formula guide">
+  {#snippet info()}
+    <p>Formulas work in macro effect values and extra dice, resource maximums (Readiness) and special ability max uses. Try one in the box on this card; errors turn the text red.</p>
+    <InfoTips tips={[['Number or formula', 'Fields that accept formulas take a plain number or a reference such as @bab, @cl or @str.mod. Hover one to see its result.']]} />
+  {/snippet}
   <div class="flex flex-col gap-4 text-sm">
     <div class="flex flex-col gap-1">
       <p>

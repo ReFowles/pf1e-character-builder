@@ -8,6 +8,7 @@
   import { app } from '../../lib/state.svelte';
   import Combobox from '../../lib/ui/Combobox.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import Select from '../../lib/ui/Select.svelte';
   import { fmt } from '../../lib/ui/format';
   import { raceDialog } from './raceDialogs.svelte';
@@ -185,6 +186,16 @@
 {/snippet}
 
 <Modal bind:open={raceDialog.open} title={r ? r.name : 'Race'} subtitle={r?.summary} width="max-w-3xl">
+  {#snippet info()}
+    <p>Look up a race's traits and copy them onto the sheet. Nothing changes until you press Apply to sheet. Homebrew races can still be typed into the Race field on the sheet.</p>
+    <InfoTips
+      tips={[
+        ['Race', 'Search the bundled races. Picking one shows its type, size, speeds, darkvision and source.'],
+        ['+2 to', 'For races with a flexible bonus (human, half-elf, half-orc): pick the ability that gets the racial +2.'],
+        ['Apply to sheet', 'Copies the race onto the sheet: ability modifiers, size, speed and traits. For a flexible race with no ability chosen yet it applies everything else; choose the +2 afterwards to fill in the ability (or enter it in the Racial column of Ability Scores). When the sheet already matches, the button gives way to a note saying so.'],
+      ]}
+    />
+  {/snippet}
   <div class="flex flex-wrap items-end gap-2">
     <label class="field w-56">
       <Combobox

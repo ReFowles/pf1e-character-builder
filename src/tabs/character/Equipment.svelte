@@ -12,6 +12,7 @@
   import { addItemAbility, discardItem, itemAbilities, syncItemMacro } from '../../lib/rules/itemMacros';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import DbPicker from '../../lib/ui/DbPicker.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
@@ -29,9 +30,9 @@
   /** The item in the Sell dialog. */
   let selling = $state<SaleTarget | null>(null);
   type GearRow = ({ kind: 'weapon'; piece: Weapon; section: 'offense' } | { kind: 'armor'; piece: ArmorPiece; section: 'defense' }) & { value: number; weight: number };
-  /** Weapons and armor, listed read-only under the gear. */
+  /** Weapons and armor, listed read-only under the gear. Unarmed strikes aren't gear. */
   const gear = $derived<GearRow[]>([
-    ...c.weapons.map((w) => ({ kind: 'weapon' as const, piece: w, section: 'offense' as const, value: d.weapons[w.id]?.value ?? w.price, weight: d.weapons[w.id]?.weight ?? w.weight })),
+    ...c.weapons.filter((w) => !w.unarmed).map((w) => ({ kind: 'weapon' as const, piece: w, section: 'offense' as const, value: d.weapons[w.id]?.value ?? w.price, weight: d.weapons[w.id]?.weight ?? w.weight })),
     ...c.armor.map((a) => ({ kind: 'armor' as const, piece: a, section: 'defense' as const, value: d.armor[a.id]?.value ?? a.price, weight: d.armor[a.id]?.weight ?? a.weight })),
   ]);
   const gearMenu = (g: GearRow) => [
@@ -143,6 +144,39 @@
     const slot = s === 'wrists' ? 'wrist' : s;
     return (MAGIC_SLOTS as readonly string[]).includes(slot) ? (slot as MagicSlot) : '';
   };
+
+  const TIPS = [
+    ['Hardness and HP (Edit)', 'Hardness and hit points of the item. Leave them blank to use the default for its type, material and enhancement; the HP box on the left is hit points left. A damaged item shows "hp left/max" and is broken at half its hit points.'],
+    ['Eqp', 'Equipped: tick it for gear you wear or wield. If the item has a slot, its name is shown with the slot in brackets, and it is listed under Magic Items. On weapon and armor rows, a ✓ means worn.'],
+    ['Wt ea.', 'Weight of one (edit mode).'],
+    ['Wt / Total', 'Quantity × weight, plus the weight of anything inside it.'],
+    ['gp ea.', 'Value of one, in gp. For weapons and armor it is the full value, with masterwork and enhancement included.'],
+    ['Ch.', 'Charges left (wands, staves).'],
+    ['+N under a container', 'The weight of its contents.'],
+    ['Effect chips', 'The bonuses an item gives. They apply while the item is equipped and on you; if it is not, they are dimmed and "Effects not applied: equip it (and keep it on you) to apply". A dashed chip is a switched effect, turned on and off in Macros.'],
+    ['⠿ handle', 'Drag to reorder within its container.'],
+    ['＋ (containers)', 'Add an item inside the container.'],
+    ['gp button', 'Sell the item.'],
+    ['Container', 'The item can hold other items.'],
+    ['Weightless', 'Its contents weigh nothing (bag of holding).'],
+    ['Away', 'Not on the character (mount, camp, home); its weight does not count.'],
+    ['Trade good', 'Gems, spices and ingots sell for their full value, not half.'],
+    ['Grants …', 'The item grants a special ability, shown under Abilities & Consumables while the item is on you (worn, if it has a slot).'],
+    ['+ Special ability', 'Adds a limited-use power of the item (bag of tricks, a ring\'s daily spell), tracked under Abilities & Consumables while the item is on you.'],
+    ['Used up', 'The item is used up as it is used: listed under Abilities & Consumables with a Use button.'],
+    ['Magic', 'A magic item: set its slot and effects.'],
+    ['Ch. (edit)', 'Charges left (wands, staves).'],
+    ['School', 'Aura school, as detect magic reads it.'],
+    ['CL', 'Caster level; the aura\'s strength follows from it (faint, moderate, strong or overwhelming).'],
+    ['Applies to', 'What an effect changes. Hover or tap shows the full name; a key shown in the accent color is unknown and does nothing.'],
+    ['switched', 'Only while switched on (boots of speed): a macro for this item toggles the effect, instead of it always applying while worn. The macro appears in Macros; it only works while the item is worn and not used up.'],
+    ['+ Effect', 'Adds a bonus this item gives while equipped, applied through the usual stacking rules.'],
+    ['Weapon/armor name', 'Click it to edit that weapon or armor in Offense or Defense.'],
+    ['hidden', 'The row is left off the sheet outside edit mode.'],
+    ['∅wt', 'Weightless (bank, bag of holding).'],
+    ['Weight (totals)', 'What you carry.'],
+    ['Value (totals)', 'Everything you own, carried or not.'],
+  ] as const;
 </script>
 
 <Section id="equipment" editable>
@@ -151,6 +185,7 @@
     <p>Value counts everything you own, carried or not, including stashed coins (1 pp = 10 gp, 1 sp = 0.1 gp, 1 cp = 0.01 gp).</p>
     <p>Weapons and armor are listed under your gear so everything you own is in one place; edit them in Offense and Defense (click a name). Their ⋯ menu sells, stashes or hides them. Gear sells for half its value (trade goods for full value) into your carried coins, with Undo on the toast.</p>
     <p>In Edit, the search can build potions, scrolls and wands from any spell at the standard price (level × caster level × 50, 25 or 750 gp; wands start with 50 charges, tracked in Ch.). Potions, scrolls, wands and alchemical gear are marked "Used up" and listed under Abilities & Consumables on the Core tab, where Use spends one. Tick Eqp for worn or wielded gear; equipped items with a slot (set in Edit) are listed under Magic Items. Load: {d.load} (light up to {d.capacity.light} lb, medium up to {d.capacity.medium} lb, heavy up to {d.capacity.heavy} lb).</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   <div class="grid grid-cols-3 gap-1 text-center text-sm sm:grid-cols-6">
     <div class="stat"><div class="font-bold">{d.capacity.light}</div><div class="field-label">Light load</div></div>

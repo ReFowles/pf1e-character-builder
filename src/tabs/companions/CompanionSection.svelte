@@ -14,6 +14,7 @@
   import { companionSectionId, companionTitle, removeCompanion } from '../../lib/companions';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import Field from '../../lib/ui/Field.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -76,6 +77,19 @@
   const sizeText = $derived(cd.size === x.size ? x.size : `${cd.size} (grown from ${x.size})`);
   // Special abilities from the progression table (the user's own are edited as chips).
   const tableSpecial = $derived(cd.special.filter((s) => !x.special.includes(s)));
+
+  const TIPS = [
+    ['Level ±', 'Adjusts the effective level: Boon Companion +4, ranger −3…'],
+    ['Apply base form', "Copies the base form's size, speed, saves, attacks and ability scores (eidolon)."],
+    ['Pool ±', 'Adjusts the evolution pool, e.g. an extra Evolution feat.'],
+    ['Pri', 'Primary natural attack (edit mode).'],
+    ['Fin', 'Weapon Finesse: Dex to hit (edit mode).'],
+    ['Attack bonus', 'Hover or tap the bonus to see its breakdown.'],
+    ['CS', 'Class skill.'],
+    ['Skill total and ranks', "The total's breakdown is shown on hover. When the ranks field says \"Using the master's N ranks\", your master's ranks in that skill are higher than the ones entered, so they are used."],
+    ['EP', 'Evolution points.'],
+    ['Remove (header)', 'Removes this companion.'],
+  ] as const;
 </script>
 
 <Section id={companionSectionId(x)} title={companionTitle(x)} editable>
@@ -110,6 +124,7 @@
         ...x.attacks.filter((a) => cd.attacks[a.id]).map((a) => ({ label: a.name || 'Attack', total: cd.attacks[a.id].attack })),
       ]}
     />
+    <InfoTips tips={TIPS} />
   {/snippet}
   <EditMode>
     {#snippet children(editing)}

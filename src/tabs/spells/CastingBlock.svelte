@@ -19,6 +19,7 @@
   import DynamicTable from '../../lib/ui/DynamicTable.svelte';
   import DbPicker from '../../lib/ui/DbPicker.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import { removeSpellBlock, spellSectionId, spellSectionTitle } from '../../lib/spellBlocks';
   import { breakdown, fmt, notesTip, tipLines } from '../../lib/ui/format';
@@ -148,6 +149,22 @@
   }
   /** Situational notes for a casting stat (Elven Magic's +2 vs spell resistance). */
   const castNotes = (keys: string[]) => app.d.notes.casting.filter((n) => keys.includes(n.key));
+
+  const TIPS = [
+    ['Per day', 'Base slots + ability bonus + misc. Cantrips and orisons are unlimited. Hover or tap a level\'s total to see the split; for level 0 it says they can be cast any number of times, and "Not castable" shows when you have no slots at that level.'],
+    ['Domain slot (+N/M)', 'Prepared/total of the extra domain spell slots at that level.'],
+    ['Prep', 'How many times the spell is prepared.'],
+    ['Rolls', 'The touch attack and damage dice you can roll for this spell.'],
+    ['Damage in the accent color', 'Not rollable dice; use a form like 1d6 or 2d8+3.'],
+    ['+ Macro', 'Copies the spell\'s bonuses in as a macro (Core tab).'],
+    ['Dice/level', 'Rolls the dice once per caster level (fireball: 1d6 per level, max 10).'],
+    ['Reset (header)', 'Resets slots and spells used.'],
+    ['Remove (header)', 'Removes this spellcasting section.'],
+    ['CL', 'Class level (plus prestige levels that advance it, when you have any) + misc + caster level bonuses. Where bonuses change it, the total with misc and bonuses is shown in the caster level tip.'],
+    ['Pen', 'Caster level + misc + spell penetration bonuses, rolled against spell resistance.'],
+    ['Cnc', 'Caster level + casting ability modifier + misc + concentration bonuses.'],
+    ['Domain slots (checkbox)', 'One extra domain spell slot per spell level (clerics).'],
+  ] as const;
 </script>
 
 {#snippet mark(keys: string[])}{#if castNotes(keys).length}<sup class="ml-0.5 text-xs font-normal opacity-60" aria-label="has situational notes">†</sup>{/if}{/snippet}
@@ -348,6 +365,7 @@
         </tr>
       </tbody>
     </table>
+    <InfoTips tips={TIPS} />
   {/snippet}
   <EditMode>
   {#snippet children(editing)}

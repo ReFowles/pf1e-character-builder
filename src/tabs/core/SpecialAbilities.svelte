@@ -19,6 +19,7 @@
   import { abilityAvailable, discardItem } from '../../lib/rules/itemMacros';
   import type { Item } from '../../lib/model/types';
   import type { PoolCost, SpecialAbility } from '../../lib/model/types';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
   const PERIODS: UsePeriod[] = ['round', 'minute', 'hour', 'day', 'week', 'month', 'year', 'other'];
@@ -71,6 +72,16 @@
     <p><strong>Consumables</strong> are listed from Equipment: gear marked "Used up" (potions, scrolls, wands, alchemist's fire) that's on you. Use spends a charge or one from the stack in Equipment, so there's one count. An empty wand stays (it still sells); a stack used up can be removed from your gear.</p>
     <p>Maximums can be formulas, e.g. <code>3 + @cha.mod</code>. "Reset rounds" and "New day" clear per-round and per-day counters; "New day" also refills Resources.</p>
     <p><strong>Pool costs</strong>: an ability that spends from a shared pool (abundant step: 2 ki, a deed: 1 grit) gets a cost instead of its own counter. Pools are Resources under Readiness; "Use" spends from the pool, so every ability that draws on it shares one count.</p>
+    <InfoTips tips={[
+      ['Reset rounds', 'Resets per-round uses.'],
+      ['Pool (cost)', 'Spend points from a shared pool (ki, grit, arcane pool) each use. Add a pool under Readiness → Resources first if you have none.'],
+      ['"missing pool"', 'The pool is gone from Readiness → Resources; pick another in Edit mode.'],
+      ['Left in the pool', 'Points left in the pool (Readiness → Resources).'],
+      ['Use (pool)', 'Spends the cost from the pool. It is disabled when the pool has too little left.'],
+      ['Consumable count', 'Charges left (wands, staves) or how many you have (potions, scrolls).'],
+      ['Use / Use + on', 'Use spends a charge or one from the stack. Use + on also switches on the item\'s buff macro (added at the item\'s caster level if you don\'t have it).'],
+      ['empty', 'An empty wand is still worth selling.'],
+    ]} />
   {/snippet}
   {#snippet actions()}
     <button type="button" class="head-btn" aria-label="Reset rounds" title="Reset per-round uses" onclick={() => reset('round')}><span class="max-sm:hidden">Reset rounds</span><span class="sm:hidden">Rounds ↺</span></button>

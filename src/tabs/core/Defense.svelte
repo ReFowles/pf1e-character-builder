@@ -21,6 +21,7 @@
   import { sortable } from '../../lib/ui/sortable';
   import { breakdown, fmt, notesTip, tipLines } from '../../lib/ui/format';
   import Select, { opts } from '../../lib/ui/Select.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
@@ -50,6 +51,30 @@
       ? `Miss chance: the highest applies (they don't stack)\n${d.concealment.sources.map((x) => `${x.source} ${x.value}%`).join('\n')}`
       : 'Miss chance from concealment (blur 20%, displacement 50%). Macros can raise it with the concealment key.',
   );
+
+  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
+  const TIPS = [
+    ['Hardness and HP (Edit)', 'Hardness and hit points of the item. Leave them blank to use the default for its type, material and enhancement; the HP box on the left is hit points left. A damaged item shows "hp left/max" and is broken at half its hit points.'],
+    ['Natural armor (field)', 'Base natural armor (race, form). Bonuses to it, such as an amulet of natural armor, go in the AC bonus list as Natural armor.'],
+    ['Natural armor (total)', 'Hover for how the total is made up.'],
+    ['Max Dex', "Highest Dex bonus to AC: the lowest of equipped armor, shield and your load's limit."],
+    ['ACP', "Armor check penalty on Str- and Dex-based skills (*): equipped armor and shield together, or your load's penalty if worse."],
+    ['Spell failure', 'Arcane spell failure: the sum of equipped armor and shield.'],
+    ['Concealment', "Miss chance from concealment (blur 20%, displacement 50%). Macros can raise it with the concealment key. The highest source applies (they don't stack); hover lists each source."],
+    ['Load', 'Carried weight against your carrying capacity (Equipment, Character tab). Medium and heavy loads cap Dex, add a check penalty and slow you.'],
+    ['Eq', 'Equipped. Stashed armor is disabled: bring it along to wear it.'],
+    ['Enh', 'Enhancement bonus.'],
+    ['Mwk', 'Masterwork: armor check penalty 1 lower (+150 gp). Enhanced armor and some special materials are always masterwork, so the box is locked on. Outside Edit it shows as a Mwk tag.'],
+    ['Material chip / Material', "The material's rules (hardness, armor check penalty, weight, price). With none picked, the choices are mithral, adamantine, darkwood, dragonhide."],
+    ['ACP (armor row)', "Armor check penalty. Masterwork armor is 1 lower than the armor's listed penalty."],
+    ['NP', 'Not proficient: armor check penalty also applies to attack rolls.'],
+    ['Qty', 'How many you carry; weight and value count each. ×N next to the name shows a stack.'],
+    ['gp', 'Includes masterwork (+150) and enhancement (bonus² × 1,000).'],
+    ['Away', "Stashed (at camp, on a mount): can't be worn and its weight doesn't count."],
+    ['CMD', 'Hover for the breakdown, flat-footed CMD and situational notes.'],
+    ['DR (armor N/—)', 'From adamantine armor; stacks with nothing, so enter the higher DR/— if you have another.'],
+    ['⋮⋮ handle', 'Drag to reorder.'],
+  ] as const;
 </script>
 
 <Section id="defense" editable>
@@ -68,6 +93,7 @@
     <p>Touch AC ignores armor, shield and natural armor bonuses. Flat-footed AC loses Dex and dodge bonuses. Flat-footed CMD is {d.cmdFlatFooted}.</p>
     <p>Max Dex and armor check penalty use the worst of your armor, shield and carried load.</p>
     <p>In Edit mode, armor values (gp) appear and resistances can be dragged by ⋮⋮ to reorder.</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   <EditMode>{#snippet children(editing)}
   <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/30 pb-1 text-sm">

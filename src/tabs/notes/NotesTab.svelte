@@ -3,6 +3,7 @@
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
   import type { Editor } from './editor';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import Bold from '@lucide/svelte/icons/bold';
   import Italic from '@lucide/svelte/icons/italic';
   import Underline from '@lucide/svelte/icons/underline';
@@ -139,6 +140,11 @@
   {#snippet info()}
     <p>One big page for session notes, NPCs, loot and plans. Formatting: bold, italic, headings, lists, task lists, quotes, links and tables; Markdown shortcuts work too (<code>#</code>, <code>-</code>, <code>1.</code>, <code>[ ]</code>, <code>**bold**</code>).</p>
     <p>Notes are saved with the character and stay out of the printed sheet unless you turn on the Notes tab under Settings → Layout &amp; print.</p>
+    <InfoTips tips={[
+      ['Toolbar shortcuts', 'Bold (⌘B), Italic (⌘I), Underline (⌘U), Undo (⌘Z), Redo (⇧⌘Z); on Windows use Ctrl instead of ⌘.'],
+      ['Table buttons', 'Insert table makes a 3×3 table with a header row. Add row below, Add column after, Delete row, Delete column and Delete table work on the cell your cursor is in.'],
+      ['Greyed-out buttons', 'Undo and Redo are greyed out when there is nothing to undo or redo; the toolbar is off until the editor has loaded.'],
+    ]} />
   {/snippet}
   <div class="flex flex-wrap items-center gap-y-0.5 border-b border-ink/20 pb-1 print:hidden" role="toolbar" aria-label="Formatting">
     {#each GROUPS as g, i (i)}

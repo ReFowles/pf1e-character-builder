@@ -2,9 +2,24 @@
   import { tick } from 'svelte';
   import { fmt } from '../ui/format';
   import TrashIcon from '../ui/TrashIcon.svelte';
+  import InfoPopover from '../ui/InfoPopover.svelte';
+  import InfoTips from '../ui/InfoTips.svelte';
   import { joinTerms, parseGroups } from './notation';
   import { roll, rolls } from './rolls.svelte';
   import type { RollResult } from './roll';
+
+  /** The hover tooltips of the roll log and its button, spelled out for the ℹ popover (phones have no hover). */
+  const TIPS = [
+    ['Dice button (bottom right)', 'Opens the roll log. Drag it to move it out of the way. A number shows rolls you have not looked at yet.'],
+    ['↻ (Roll again)', 'Roll this same roll again.'],
+    ['Delete (trash)', 'Remove this roll from the log.'],
+    ['d4 … d100', 'Roll one die of that size at once. The − and + beside it add or remove dice for a combined roll.'],
+    ['d + sides box', 'Roll one die with the number of sides typed in the box (rolled instantly, without the 3D dice).'],
+    ['Modifier and Add', 'Adds the chosen dice to the roll as a group together with this flat modifier, so you can build rolls like (1d6+2)+(3d4+4).'],
+    ['Expression line', 'The roll that will be made, e.g. 2d6+3. Hover or tap it to see the whole text if it is cut off.'],
+    ['Type a roll', 'Type notation such as d20+5 or (1d6+2)+(3d4+4) and press Go.'],
+    ['Clear', 'Empty the roll log.'],
+  ] as const;
 
   const DICE = [4, 6, 8, 10, 12, 20, 100];
   const MAX_COUNT = 50;
@@ -123,7 +138,8 @@
       {#if rolls.entries.length}
         <button type="button" class="btn ml-auto text-xs" onclick={() => rolls.clear()}>Clear</button>
       {/if}
-      <button type="button" class={['icon-btn', { 'ml-auto': !rolls.entries.length }]} aria-label="Close" onclick={() => rolls.toggle(false)}>✕</button>
+      <InfoPopover title="Rolls" class={rolls.entries.length ? '' : 'ml-auto'}><InfoTips tips={TIPS} /></InfoPopover>
+      <button type="button" class="icon-btn" aria-label="Close" onclick={() => rolls.toggle(false)}>✕</button>
     </div>
 
     <ol bind:this={list} class="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-3" aria-live="polite">

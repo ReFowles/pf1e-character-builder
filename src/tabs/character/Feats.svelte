@@ -8,6 +8,7 @@
   import type { Feat } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import DynamicTable from '../../lib/ui/DynamicTable.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
@@ -38,12 +39,15 @@
     if (grantsUnarmed(f.name) && !hasUnarmedSource(c) && c.weapons.some((w) => w.unarmed))
       app.notify('Improved Unarmed Strike removed. The unarmed strike stays (now 1d3 nonlethal).', { label: 'Remove it', run: () => removeUnarmed(app.char) });
   }
+
+  const TIPS = [['level feats', 'Feats gained from character level, out of the number you should have by now. Bonus feats from race or class are excluded.']] as const;
 </script>
 
 <Section id="feats" editable>
   {#snippet info()}
     <p>Characters gain a feat at 1st level and every odd level after ({expected} at level {app.d.level}). Bonus feats from race or class don't count toward that; mark them in Source (e.g. "Fighter bonus").</p>
     <p>Always-on feats such as Improved Initiative, Iron Will or Dodge add a row to that section's bonus list when picked (Weapon Focus adds +1 to all attacks: move it to the weapon's Atk misc if you carry several). Toughness is applied by name. Conditional feats (Power Attack, Deadly Aim…) are macros. Feats with limited uses (Stunning Fist, Combat Reflexes) also add a tracker under Abilities & Consumables.</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   {#snippet actions()}
     <span class="text-xs" title="Feats from character level (excludes bonus feats)">{general}/{expected} level feats</span>

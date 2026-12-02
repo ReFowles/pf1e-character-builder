@@ -2,6 +2,7 @@
   import { SIZES } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import Field from '../../lib/ui/Field.svelte';
   import Chips from '../../lib/ui/Chips.svelte';
   import Combobox from '../../lib/ui/Combobox.svelte';
@@ -35,6 +36,12 @@
   // Size-changing effects (Enlarge/Reduce Person) move the effective size; the select sets the base.
   const effective = $derived(app.d.effectiveSize);
   const shifted = $derived(effective !== ci.size);
+
+  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
+  const TIPS = [
+    ['Race details button (book icon)', 'Racial traits: applies ability modifiers, size and speed, and adds traits to the sheet.'],
+    ['Size', 'Closed, the box shows only the effective size letter (accent colour when an effect like Enlarge Person has shifted it); hover shows the effective size and the base size. Open it to set the base size.'],
+  ] as const;
 </script>
 
 <Section id="info" editable>
@@ -42,6 +49,7 @@
     <p><strong>Size</strong> ({effective}{shifted ? `, base ${ci.size}` : ''}) changes AC and attack rolls, CMB and CMD, Fly and Stealth, and carrying capacity. Active size effects like Enlarge Person change the displayed size; set the base size here.</p>
     <p>Languages can be added, renamed or removed in Edit mode.</p>
     <p><strong>Race</strong>: pick one from the list (or press the book) to see its traits. "Apply to sheet" copies its ability modifiers, size, speed, natural armor, flat racial bonuses, situational notes ("+2 vs poison") and languages; traits can be added to Traits or, for limited-use abilities, Abilities & Consumables.</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   <div class="grid grid-cols-2 gap-x-3 gap-y-1">
     <Field label="Character name"><input class="text-lg font-bold" bind:value={ci.name} /></Field>

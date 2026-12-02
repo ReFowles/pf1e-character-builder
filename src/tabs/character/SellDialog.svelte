@@ -9,6 +9,7 @@
   import { contentsOf, gearSaleValue, saleTotal, sellGear, sellItem } from '../../lib/rules/selling';
   import { app } from '../../lib/state.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import { gp } from '../../lib/ui/format';
 
@@ -67,6 +68,16 @@
 </script>
 
 <Modal bind:open title="Sell {name}" width="max-w-md">
+  {#snippet info()}
+    <p>Selling turns an item into gold, added to your carried coins; the toast offers Undo. Trade goods (gems, spices, ingots) sell for their full value, everything else for half. Weapons and armor count masterwork and enhancement, and a wand sells in proportion to its charges left.</p>
+    <InfoTips
+      tips={[
+        ['How many', 'Appears for a stack. Sell some of them or all of them; the price follows the number.'],
+        ['Sell its contents too', 'Appears for a container. Ticked, everything inside is sold with it; unticked, the contents stay in your gear. It is greyed out and locked when you sell only part of a stack, because contents go only with the whole container.'],
+        ['Sale total','The total gold you receive for this sale.'],
+      ]}
+    />
+  {/snippet}
   {#if thing}
     <div class="flex flex-col gap-3 p-3 text-sm">
       <p class="opacity-80">

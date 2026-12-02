@@ -13,6 +13,7 @@
   import EditMode from '../../lib/ui/EditMode.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import Combobox from '../../lib/ui/Combobox.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
@@ -92,6 +93,19 @@
     </p>
     <p><strong>Senses</strong> (darkvision, scent…) get a box each, like extra speeds; leave the range at 0 for a sense without one. Applying a race from Character Info adds its senses.</p>
     <p><strong>Resources</strong>: Used is what you've spent (− and + adjust it), Current is what's left (max − used). Refill all sets Used back to 0. The maximum can be a formula, e.g. <code>max(1, @wis.mod)</code>.</p>
+    <InfoTips tips={[
+      ['Bonus lines from a macro or item', 'Lines under a stat that come from an active macro can be switched off in Macros; lines from a worn item are changed in Equipment.'],
+      ['Situational bonuses', 'Bonuses that only apply sometimes are shown beside their stat (†), never added to the total.'],
+      ['Sense range', 'Range in feet; 0 for none.'],
+      ['Armored speed (Edit)', 'Speed in medium or heavy armor, or with a medium or heavy load. Leave blank to work it out from base speed (' + d.speed.reduced + ' ft). Never used while nothing slows you.'],
+      ['Speed box', d.speed.encumbered ? 'Reduced by ' + d.speed.reason + '. Base speed ' + c.speeds.base + ' ft.' : 'Base speed plus speed bonuses. When armor or load slows you, it shows the reduced speed and the reason.'],
+      ['Refill all', 'Refills every pool to its maximum.'],
+      ['Used', 'Uses spent.'],
+      ['Current', 'Uses left: max − used.'],
+      ['− / +', '− regains one use; + spends one.'],
+      ['Pool name', 'The pool\'s notes (if any) show when you hover the name.'],
+      ['Maximum', 'When the maximum is a formula, the value shown is its result; the formula is in Edit mode.'],
+    ]} />
   {/snippet}
   <div class="flex flex-wrap items-stretch gap-1.5">
     <Stat label="Initiative" value={d.init} size="md" roll notes={d.notes.init} />

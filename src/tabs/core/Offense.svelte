@@ -30,6 +30,7 @@
   import { round2 } from '../../lib/rules/math';
   import { MATERIALS, materialOptions } from '../../lib/rules/materials';
   import DurabilityFields from '../../lib/ui/DurabilityFields.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import { ensureUnarmed, isMonkWeapon, removeUnarmed } from '../../lib/rules/unarmed';
 
   function addWeapon(it: DbItem) {
@@ -111,6 +112,37 @@
       extras: wd.extraDamage.map((x) => ({ label: x.type || x.macro || 'extra', notation: x.notation })),
     });
   }
+
+  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
+  const TIPS = [
+    ['Hardness and HP (Edit)', 'Hardness and hit points of the item. Leave them blank to use the default for its type, material and enhancement; the HP box on the left is hit points left. A damaged item shows "hp left/max" and is broken at half its hit points.'],
+    ['Enhancement', "The weapon's enhancement bonus, added to attack and damage."],
+    ['Mwk', 'Masterwork: +1 to attack rolls (+300 gp). Enhanced weapons and some special materials are always masterwork, so the box is locked on.'],
+    ['Quantity ×', 'How many you carry; weight and value count each.'],
+    ['nonlethal chip', 'Untrained unarmed strikes deal nonlethal damage (−4 to attack to deal lethal) and provoke attacks of opportunity.'],
+    ['Material chip / Special material', "The material's rules (hardness, what it overcomes, price). A weapon that overcomes damage reduction adds \"Overcomes DR/…\". With no material set the field hints at the options: adamantine, cold iron, darkwood, mithral, alchemical silver."],
+    ['Attack', 'Hover (or open this popover) for the full attack breakdown, including every bonus and penalty.'],
+    ['Damage dice', 'Blank: an unarmed strike uses the dice worked out from class levels and feats (the source is named). Typed dice override it.'],
+    ['crit button', 'Rolls critical damage, multiplied by the weapon\'s critical multiplier.'],
+    ['Crit range', 'Threat range: 20 = natural 20 only; 19 for 19–20 (keen weapons, Improved Critical…).'],
+    ['Flurry line', 'The flurry attack line names its source and the penalty applied to every attack of the full attack.'],
+    ['Apply extra damage', 'Rolled with this weapon\'s damage while checked.'],
+    ['Extra dice', 'Dice rolled with this weapon\'s damage and never multiplied on a critical (Flaming, sneak attack…).'],
+    ['Extra dice chip', 'Click to switch it on (rolled with damage) or off. Dashed chips come from an active macro: switch those off in Macros.'],
+    ['Ammunition row', 'Hover for its details. − uses one, + adds one.'],
+    ['Ammo enhancement', 'Enhancement bonus (+1 arrows): +40 gp × bonus² a piece.'],
+    ['Ammo material', 'Special material (cold iron, alchemical silver, adamantine…); with one chosen it shows that material\'s rules.'],
+    ['Ammo Mwk', 'Masterwork: +6 gp a piece (enhanced ammunition always is).'],
+    ['Ammo price / weight', 'Plain price of one piece in gp (an arrow is 0.05) and its weight in lb (an arrow is 0.15).'],
+    ['+ Ammo', 'Track another kind of ammunition (cold iron arrows, +1 bolts…).'],
+    ['NP', 'Not proficient: −4 to attack rolls.'],
+    ['Handedness', 'Light, one-handed or two-handed (alchemical silver is priced by it).'],
+    ['Qty', 'How many you carry; weight and value count each.'],
+    ['Value', 'Includes masterwork (+300) and enhancement (bonus² × 2,000).'],
+    ['Away', "Stashed (at camp, on a mount): its weight doesn't count."],
+    ['Flurry', 'Usable in a flurry (unarmed strikes, monk weapons): shows the flurry attack line.'],
+    ['+ / − Unarmed strike', 'Adds an unarmed strike row (dice from class levels and feats), or removes it.'],
+  ] as const;
 </script>
 
 <Section id="offense" editable>
@@ -128,6 +160,7 @@
     <p><strong>Unarmed strike</strong> works out its own dice when Damage is blank: 1d3 nonlethal, lethal with Improved Unarmed Strike, and the monk table for monk and brawler levels and archetypes that use it (Sacred Fist, Iroran Paladin, Iron-Ring Striker, Sohei, Water Dancer…), scaled for size. The best class counts; only archetypes that say so stack. Picking those classes, archetypes or the feat adds the row; the button beside Find weapon adds or removes it.</p>
     <p><strong>Flurry</strong>: weapons marked Flurry show a second attack line for Flurry of Blows (monk: −2, monk level as BAB, extra attacks at 1st, 8th, 15th; unchained monk: extra attacks at full bonus at 1st and 11th) or Brawler's Flurry (−2, extra attacks at 2nd, 8th, 15th). Sacred Fist and Elemental Ascetic flurry like a monk on their own BAB; Sensei, Tetori, Water Dancer and Strangler don't flurry.</p>
     <p>Extra attacks come every 5 points of BAB above +5 (−5 each). Damage adds the damage ability modifier × its multiplier (½ off-hand, 1½ two-handed), enhancement and damage bonuses.</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   <div class="grid grid-cols-4 gap-2">
     <Stat label="BAB" value={d.bab} size="md" />

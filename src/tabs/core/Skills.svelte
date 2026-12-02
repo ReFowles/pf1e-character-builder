@@ -17,6 +17,7 @@
   import Chevron from '../../lib/ui/Chevron.svelte';
   import { sortable } from '../../lib/ui/sortable';
   import { breakdown, fmt, notesTip, plusNotation, tipLines } from '../../lib/ui/format';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
   // Keys follow the current skill list (Craft (alchemy)…); bonus rows on a key no longer listed still show.
@@ -160,6 +161,18 @@
     <p>Total = ranks + ability modifier + 3 for a class skill with at least one rank + size (Fly, Stealth) + armor check penalty ({app.d.acp}) where marked * + bonuses.</p>
     <p>A small +1d6 beside a total is a die an active macro adds to that check (Inspiration); it's rolled with the check.</p>
     <p><span class="font-bold text-accent">T</span> skills need at least one rank. In Edit mode, drag ⋮⋮ (or use the arrows) to reorder favorites.</p>
+    <InfoTips tips={[
+      ['Bonus lines from a macro or item', 'Lines under a stat that come from an active macro can be switched off in Macros; lines from a worn item are changed in Equipment.'],
+      ['Situational bonuses', 'Bonuses that only apply sometimes are shown beside their stat (†), never added to the total.'],
+      ['T', 'Trained only: the skill can only be used with at least one rank.'],
+      ['*', 'Armor check penalty applies to this skill.'],
+      ['†', 'The skill has situational bonuses (e.g. +2 vs fear from a macro); they show in its breakdown but are never added to the total.'],
+      ['★', 'Favorite: pins the skill to the sheet.'],
+      ['CS', 'Class skill.'],
+      ['⋮⋮', 'Drag to reorder favorites.'],
+      ['ranks spent / available', 'Ranks you have put into skills against the ranks your levels give you. Turns gold when you have spent more than you have.'],
+      ['Skill total', 'The full breakdown of the total (ranks, ability, class skill, bonuses) appears in the lists below.'],
+    ]} />
     <BreakdownList
       items={c.skills
         .map((s) => ({ s, sd: app.d.skills[s.id] }))

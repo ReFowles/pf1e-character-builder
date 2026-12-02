@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { uid } from '../model/id';
+  import InfoPopover from './InfoPopover.svelte';
 
   interface Props {
     open: boolean;
@@ -14,8 +15,12 @@
     children: Snippet;
     /** Pinned below the scrolling body. */
     footer?: Snippet;
+    /** Content for the ℹ popover left of the close button: what the controls do, including the hover-only tooltips. */
+    info?: Snippet;
+    /** Heading of the ℹ popover when the title is long or changes (defaults to the title). */
+    infoTitle?: string;
   }
-  let { open = $bindable(), title, subtitle, width = 'max-w-2xl', flyout = false, children, footer }: Props = $props();
+  let { open = $bindable(), title, subtitle, width = 'max-w-2xl', flyout = false, children, footer, info, infoTitle }: Props = $props();
 
   let dialog: HTMLDialogElement;
   const titleId = `modal-${uid()}`;
@@ -49,7 +54,10 @@
         <h2 id={titleId} class="font-display text-lg font-bold">{title}</h2>
         {#if subtitle}<p class="text-sm opacity-70">{subtitle}</p>{/if}
       </div>
-      <button type="button" class="icon-btn" aria-label="Close" onclick={() => dialog.close()}>✕</button>
+      <div class="flex items-center gap-1">
+        {#if info}<InfoPopover title={infoTitle ?? title}>{@render info()}</InfoPopover>{/if}
+        <button type="button" class="icon-btn" aria-label="Close" onclick={() => dialog.close()}>✕</button>
+      </div>
     </header>
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
       {@render children()}

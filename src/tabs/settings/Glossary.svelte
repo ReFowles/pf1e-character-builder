@@ -50,6 +50,9 @@
 </script>
 
 <Section id="settings-glossary" title="Glossary">
+  {#snippet info()}
+    <p>What the short labels on the sheet stand for, grouped by topic. Hover a label on the sheet for its breakdown, or look it up here.</p>
+  {/snippet}
   <p class="text-sm opacity-70">What the short labels on the sheet stand for.</p>
   <div class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
     {#each GROUPS as g (g.title)}

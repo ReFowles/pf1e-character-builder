@@ -2,11 +2,22 @@
   import { app } from '../state.svelte';
   import Select from './Select.svelte';
   import TrashIcon from './TrashIcon.svelte';
+  import InfoPopover from './InfoPopover.svelte';
+  import InfoTips from './InfoTips.svelte';
 
   // Import and export live in Settings → Help & data.
   const ACTIONS: { label: string; title?: string; run: () => void }[] = [
     { label: 'Print / PDF', title: 'Print, or choose “Save as PDF” in the print dialog', run: () => print() },
   ];
+
+  /** The hover tooltips of this bar, spelled out for the ℹ popover (phones have no hover). */
+  const TIPS = [
+    ['Character', 'Switch to another saved character. Characters are saved in this browser.'],
+    ['+ (New character)', 'Start a new blank character and switch to it.'],
+    ['Duplicate character', 'Copy the current character into a new one.'],
+    ['Delete character', 'Remove the current character from this browser. Export a JSON backup first (Settings → Help & data) if you may want it back.'],
+    ['Print / PDF', 'Opens the print dialog; choose “Save as PDF” there to make a PDF. Sections hidden for print in Settings → Layout & print are left out.'],
+  ] as const;
 
   const sorted = $derived([...app.roster].sort((a, b) => (a.name || '').localeCompare(b.name || '')));
 </script>
@@ -35,5 +46,6 @@
     {#each ACTIONS as a (a.label)}
       <button type="button" class="btn" title={a.title} onclick={a.run}>{a.label}</button>
     {/each}
+    <InfoPopover title="Top bar"><InfoTips tips={TIPS} /></InfoPopover>
   </div>
 </header>

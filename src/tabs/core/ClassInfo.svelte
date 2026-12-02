@@ -11,6 +11,7 @@
   import { subtypeKey } from '../../lib/rules/skills';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import Chevron from '../../lib/ui/Chevron.svelte';
   import SaveToggles from '../../lib/ui/SaveToggles.svelte';
@@ -192,6 +193,25 @@
       l.fcb = { kind: 'other', label: o.label, amount: o.amount };
     }
   }
+
+  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
+  const TIPS = [
+    ['Level checklist button', "Opens the level-up checklist for your current level (the table's row button opens it for that level)."],
+    ['Experience target', 'The next level\'s experience threshold for your XP track (change the track in Settings).'],
+    ['FC (favored class)', 'Marks a favored class. A favored prestige class needs the Favored Prestige Class feat.'],
+    ['Class level', 'Your levels in that class. When prestige advancement raises the caster level above it, hover shows the caster level.'],
+    ['PrC badge', 'Marks a prestige class.'],
+    ['Archetypes line', "The class's archetypes."],
+    ['Class progression table button', "Opens the class's progression table."],
+    ['Skill ranks per level', 'Ranks per level for the class (before Int modifier).'],
+    ['Gestalt', 'Second class taken at this level (gestalt games only).'],
+    ['FCB', 'Favored class bonus taken this level. Amount gained this level, e.g. 1/3 (fractions add up across levels).'],
+    ['Spellcasting', 'Casting classes this level advances by one caster level.'],
+    ['Max (1st level HP)', 'Max HP at 1st level (change in Settings).'],
+    ['Spell advancement: table / feat / —', 'table = advances by the class table; feat = extra advancement (Prestigious Spellcaster); — = no spellcasting advancement at this level.'],
+    ['Level-up checklist button', 'Opens that level\'s checklist.'],
+    ['FCB totals', 'Hover a total to see the rounded-down bonus the fractions give (e.g. total 2/3 → +0, 4/3 → +1).'],
+  ] as const;
 </script>
 
 <Section id="classes" editable>
@@ -203,6 +223,7 @@
     {#if c.gestalt}<p><strong>Gestalt</strong> (Settings): each level can add a second class. The level takes the better hit die, BAB, saves and skill ranks of the two, gets both classes' skills and features, and earns one favored class bonus if either side is favored. A class can't be taken on both sides.</p>{/if}
     <p><strong>Progression table</strong>: the table button beside a class name shows its levels, features and spells per day, with your levels highlighted. Pick archetypes there; they replace the features they change. <strong>+ Level</strong> opens a checklist of what to update (hit points, skill ranks, feats, ability scores, class features).</p>
     <p><strong>Prestige classes</strong> are in the class list under Prestige. Levels that grant "+1 level of existing spellcasting class" are ticked in Level history by the class table; tick an extra level for the Prestigious Spellcaster feat. Each tick adds one caster level (and spells per day) to that class's spells section.</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   <EditMode>
   {#snippet children(editing)}

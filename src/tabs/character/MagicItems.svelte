@@ -2,6 +2,7 @@
   import type { Item, MagicSlot } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import { effectLabel } from '../../lib/rules/itemEffects';
   import { auraStrength, auraText, aurasBySchool } from '../../lib/rules/items';
 
@@ -23,6 +24,10 @@
   /** Every magic item on you, by school: what detect magic picks up. */
   const auras = $derived(aurasBySchool(app.char.items));
   const extra = (it: Item) => [...it.effects.map(effectLabel), auraText(it.aura)].filter(Boolean).join(' · ');
+
+  const TIPS = [
+    ['Effect values in brackets', 'After an item\'s name: the bonuses it gives while equipped and on you, then its aura (school and strength). Set them in Equipment\'s edit mode.'],
+  ] as const;
 </script>
 
 {#snippet details(it: Item)}{#if extra(it)}<span class="ml-1 text-xs opacity-70">({extra(it)})</span>{/if}{/snippet}
@@ -32,6 +37,7 @@
     <p>Magic items come from your gear. In Equipment's edit mode, mark an item Magic, give it a slot and mark it equipped to list it here.</p>
     <p>Auras come with picked items (or set School and CL in Equipment's edit mode); strength follows the caster level: faint up to 5th, moderate to 11th, strong to 20th, overwhelming beyond. The Auras list groups every magic item on you, worn or not, by school, as detect magic reveals them.</p>
     <p>Items can carry effects (+ Effect in Equipment's edit mode) that apply while equipped and on you, such as a belt's enhancement bonus to Strength. Picking a stat belt or headband, cloak of resistance, ring of protection, amulet of natural armor or bracers of armor fills its effect in. Same-typed bonuses don't stack, so a belt and Bull's Strength give the higher of the two.</p>
+    <InfoTips tips={TIPS} />
   {/snippet}
   <table class="w-full text-sm">
     <tbody>

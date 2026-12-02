@@ -7,6 +7,7 @@
   import { addSpellBlock, removeSpellBlock, spellSectionId, spellSectionTitle } from '../../lib/spellBlocks';
   import { addCompanion, companionSectionId, companionTitle, removeCompanion } from '../../lib/companions';
   import Section from '../../lib/ui/Section.svelte';
+  import InfoTips from '../../lib/ui/InfoTips.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import FormulaGuide from './FormulaGuide.svelte';
   import Glossary from './Glossary.svelte';
@@ -36,6 +37,10 @@
 <!-- Sections the character adds and removes (spellcasting blocks, companions): a list with a remove button each, and an add button. -->
 {#snippet sectionList(id: string, title: string, rows: { key: string; title: string }[], noun: string, addLabel: string, onremove: (key: string) => void, onadd: () => void)}
   <Section {id} {title}>
+    {#snippet info()}
+      <p>Lists the {noun}s on this character. Add one with the button below; remove one with its ✕. Removing a {noun} deletes everything entered in it.</p>
+      <InfoTips tips={[['✕ (Remove)', `Removes this ${noun} from the character, with everything in it.`]]} />
+    {/snippet}
     <ul class="flex flex-col gap-1 text-sm">
       {#each rows as r (r.key)}
         <li class="flex items-center gap-1">
@@ -54,6 +59,15 @@
 <div class="grid items-start gap-3 sm:grid-cols-2">
   <div class="flex flex-col gap-3">
   <Section id="settings-help" title="Help & data">
+    {#snippet info()}
+      <p>Characters are saved in this browser only. Export a JSON backup before clearing site data or switching devices; import adds the file as a new character.</p>
+      <InfoTips tips={[
+        ['Export JSON', 'Downloads the current character as a backup file.'],
+        ['Import JSON', 'Adds a character from a backup file as a new character; it never overwrites one.'],
+        ['About & Licenses', 'Credits and the licenses of the rules data.'],
+        ['Show Walkthrough Again', 'Replays the first-run tour of the sheet.'],
+      ]} />
+    {/snippet}
     <div class="flex flex-wrap gap-2">
       <button type="button" class="btn" onclick={() => app.exportJson()}>Export JSON (This Character)</button>
       <button type="button" class="btn" onclick={() => app.importJson()}>Import JSON (New Character)</button>
@@ -63,12 +77,25 @@
     <p class="text-sm opacity-70">Characters are saved in this browser. Export a JSON backup before clearing site data or switching devices.</p>
   </Section>
   <Section id="settings-appearance" title="Appearance">
+    {#snippet info()}
+      <p>How the sheet looks on this device.</p>
+      <InfoTips tips={[['Dark mode', 'Saved on this device. Printing always uses the light theme.']]} />
+    {/snippet}
     <label class="flex items-center gap-2 text-sm" title="Saved on this device. Printing always uses the light theme.">
       <input type="checkbox" bind:checked={() => theme.dark, (v) => (theme.dark = v)} />
       Dark mode
     </label>
   </Section>
   <Section id="settings-dice" title="Dice">
+    {#snippet info()}
+      <p>Click initiative, saves, attacks, skills, ability modifiers or caster level to roll; weapons roll damage and criticals. Results go to the roll log (the d20 button on every tab). Saved on this device.</p>
+      <InfoTips tips={[
+        ['3D dice', 'Physics-based dice; loads about 2 MB the first time. Turning it off drops the 3D scene and rolls instantly.'],
+        ['Dice colour', 'The colour of the 3D dice.'],
+        ['Size (2–9)', 'How large the 3D dice appear.'],
+        ['Test roll', 'Rolls 2d20+1d6 so you can see your settings.'],
+      ]} />
+    {/snippet}
     <p class="text-sm opacity-70">Click initiative, saves, attacks, skills, ability modifiers or caster level to roll; weapons roll damage and criticals. Results go to the roll log (the d20 button in the header). Saved on this device.</p>
     <label class="flex items-center gap-2 text-sm">
       <!-- Switching 3D off drops the dice scene and its canvas. -->
@@ -90,6 +117,19 @@
   </div>
   <div class="flex flex-col gap-3">
   <Section id="settings-rules" title="Rules">
+    {#snippet info()}
+      <p>House rules and options for this character.</p>
+      <InfoTips tips={[
+        ['Experience track', 'Slow, medium or fast XP progression, or milestones if you do not track XP.'],
+        ['Max hit points at first level', 'Your first level takes the full hit die instead of a roll.'],
+        ['Hero points', 'Shows the Pathfinder Unchained-style luck pool under Readiness. Their count is kept while the rule is off.'],
+        ['Gestalt', 'Each level advances two classes; a level takes the better hit die, BAB, saves and skill ranks of its two classes. Pick each level\'s second class in Classes → Level history.'],
+        ['Point buy', 'Prices the base ability scores against a budget.'],
+        ['Point buy budget / One free 18', 'The points you can spend; the free 18 lets one score reach 18 without paying for it.'],
+        ["Richard's Point Buy", 'Variant costs: 11-14 cost 1 point each, 15-16 cost 2, 17-18 cost 3.'],
+        ['Critical hits', 'Multiply the total: roll damage normally, then multiply the whole total (×2, ×3…). Multiply the dice: roll multiplied dice (×2 means twice as many dice), with the bonus multiplied too.'],
+      ]} />
+    {/snippet}
     <label class="field">
       <Select bind:value={c.xp.track} options={[...opts(['slow', 'medium', 'fast'] as const), { value: 'milestone' as const, label: 'Milestones (no XP)' }]} aria-label="Experience track" />
       <span class="field-label">Experience track</span>
@@ -145,6 +185,14 @@
     </p>
   </Section>
   <Section id="settings-tabs" title="Tabs">
+    {#snippet info()}
+      <p>Turn optional tabs on or off. Turning a tab off hides it; it does not delete what you entered.</p>
+      <InfoTips tips={[
+        ['Companions tab', 'Familiars, animal companions, eidolons…'],
+        ['Spells tab', 'Spellcasting sections for casters.'],
+        ['Mythic tab', 'Mythic tier, path abilities and the surge die.'],
+      ]} />
+    {/snippet}
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.companionTab} />
       Companions tab (familiars, animal companions, eidolons…)
@@ -170,6 +218,15 @@
 </div>
 <div class="mt-3">
   <Section id="settings-layout" title="Layout & print">
+    {#snippet info()}
+      <p>Hide a section on screen or leave it out of the printed sheet. Collapse sections with the chevron in their header. Drag ⠿ (or focus it and press ↑/↓) to change the order on phones and small screens.</p>
+      <InfoTips tips={[
+        ['Reset layout', 'Shows every section on screen and in print again, in the default order.'],
+        ['⠿ drag handle', 'Drag (or focus it and press ↑/↓) to change the order on small screens.'],
+        ['Screen / Print', 'Show the section on screen, and include it in the printed sheet.'],
+        ['Whole tab', 'Leave the entire tab out of the printout.'],
+      ]} />
+    {/snippet}
     {#snippet actions()}
       <button
         type="button"
