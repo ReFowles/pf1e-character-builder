@@ -539,6 +539,14 @@
     display: flex;
     flex-direction: column;
   }
+  /* Equipment rows carry up to seven buttons in Edit: two columns keep the row short. */
+  .dyn-table.equip-table:not(.keep-table) > tbody:not(.dyn-item) > tr:has(> td.row-actions) {
+    padding-right: 3.25rem;
+  }
+  .dyn-table.equip-table:not(.keep-table) tbody td.row-actions > div {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
   .dyn-table:not(.keep-table) tbody tr.has-detail {
     border-bottom: 0;
     padding-bottom: 0;
