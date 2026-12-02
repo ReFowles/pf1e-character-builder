@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DbArchetype, DbClass } from '../db/types';
 import { make } from '../model/defaults';
-import { characterLevelsFor, findDbClass, isFeature, progression, spellGains, universalGains } from './progression';
+import { characterLevelsFor, findDbClass, grantedFeat, isFeature, progression, spellGains, universalGains } from './progression';
 
 const feature = (name: string, levels: number[], labels?: string[]) => ({ name, levels, labels, summary: '', description: '' });
 
@@ -102,6 +102,19 @@ describe('character levels', () => {
     expect(universalGains(1)).toEqual({ feat: true, ability: false });
     expect(universalGains(4)).toEqual({ feat: false, ability: true });
     expect(universalGains(12)).toEqual({ feat: false, ability: true });
+  });
+});
+
+describe('grantedFeat', () => {
+  it('reads the feat a feature hands over', () => {
+    expect(grantedFeat({ name: 'Stunning Fist', summary: 'At 1st level, the monk gains Stunning Fist as a bonus feat, even if he does not meet the prerequisites.' })).toBe('Stunning Fist');
+    expect(grantedFeat({ name: 'Throw Anything', description: 'An alchemist gains the Throw Anything feat as a bonus feat.' })).toBe('Throw Anything');
+    expect(grantedFeat({ name: 'Sacred Summons', summary: 'The cleric gains Sacred SummonsUM as a bonus feat.' })).toBe('Sacred Summons');
+  });
+  it('leaves features that are more than the feat, and plain features', () => {
+    expect(grantedFeat({ name: 'Unarmed Strike', summary: 'A monk gains Improved Unarmed Strike as a bonus feat.' })).toBeNull();
+    expect(grantedFeat({ name: 'Feinting Feat', summary: 'She gains one of the following as a bonus feat.' })).toBeNull();
+    expect(grantedFeat({ name: 'Bravery', summary: '+1 on Will saves against fear.' })).toBeNull();
   });
 });
 

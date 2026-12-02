@@ -142,6 +142,18 @@ export function isFeature(entry: string, feature: string): boolean {
   return n === f || (n.startsWith(`${f} `) && /^[+−-]?\d/.test(n.slice(f.length + 1)));
 }
 
+/**
+ * The feat a class feature simply hands over ("At 1st level, the monk gains Stunning Fist as a bonus feat"),
+ * or null. Only features named after the feat count: Unarmed Strike also grants a feat, but is an ability of its own.
+ */
+export function grantedFeat(f: { name: string; summary?: string; description?: string }): string | null {
+  const m = /gains? (?:the )?(.{1,60}?)(?: feat)? as a bonus feat/i.exec(`${f.summary ?? ''} ${f.description ?? ''}`);
+  if (!m) return null;
+  // Drop a glued-on source code ("Sacred SummonsUM") or a page reference in brackets.
+  const feat = m[1].replace(/\s*\([^)]*\d[^)]*\)$/, '').replace(/(?<=[a-z])[A-Z]{2,4}$/, '').trim();
+  return feat.toLowerCase() === f.name.trim().toLowerCase() ? feat : null;
+}
+
 /** Rewards every character gets at a character level: a feat at odd levels, +1 to an ability score every fourth. */
 export function universalGains(characterLevel: number): { feat: boolean; ability: boolean } {
   return { feat: characterLevel % 2 === 1, ability: characterLevel > 0 && characterLevel % 4 === 0 };

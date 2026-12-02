@@ -4,9 +4,12 @@
 // `@class.<name>.level` when the feature is added.
 import type { DbClassFeature, DbFeat, DbUses } from '../db/types';
 import { make } from '../model/defaults';
+import { uid } from '../model/id';
 import type { Character, ClassDef, Origin, Resource, SpecialAbility } from '../model/types';
 import { slug } from '../slug';
 import { tryEvaluate } from './expr';
+import { bonusRowsFor } from './featBonuses';
+import { grantedFeat } from './progression';
 import { CLASS_LEVEL } from './usesFormula';
 
 export { CLASS_LEVEL, POOL_FEATURES, translateFormula, usePeriod } from './usesFormula';
@@ -43,9 +46,23 @@ export function addFeatureUses(c: Character, k: ClassDef, f: Pick<DbClassFeature
   if (!target || !f.uses || featureOnSheet(c, k, f.name)) return null;
   const origin: Origin = { kind: 'class', ref: k.id };
   const formula = (x: string) => forClass(x, k);
-  if (target === 'pool') c.resources.push(poolFrom(f.name, f.uses, origin, f.summary, formula));
-  else c.specialAbilities.push(abilityFrom(f.name, f.uses, k.name, origin, f.summary, formula));
+  // "The monk gains Stunning Fist as a bonus feat" says nothing about the ability, so it isn't copied into the notes.
+  const notes = grantedFeat(f) ? '' : f.summary;
+  if (target === 'pool') c.resources.push(poolFrom(f.name, f.uses, origin, notes, formula));
+  else c.specialAbilities.push(abilityFrom(f.name, f.uses, k.name, origin, notes, formula));
   return target;
+}
+
+/** Whether a feat a class feature grants is on the sheet. */
+export const bonusFeatOnSheet = (c: Pick<Character, 'feats'>, feat: string) => c.feats.some((x) => sameName(x.name, feat));
+
+/** Put a feat a class feature grants in Feats (once), with its always-on bonus rows. Returns whether it was added. */
+export function addBonusFeat(c: Character, k: Pick<ClassDef, 'name'>, feat: string, level: number): boolean {
+  if (bonusFeatOnSheet(c, feat)) return false;
+  c.feats.push({ ...make.feat(level), name: feat, source: `${k.name} bonus` });
+  const rows = bonusRowsFor(feat, uid);
+  if (rows.length && !c.bonuses.some((b) => b.source === rows[0].source)) c.bonuses.push(...rows);
+  return true;
 }
 
 /** Put a feat's uses on the sheet as a Special Ability (once). */

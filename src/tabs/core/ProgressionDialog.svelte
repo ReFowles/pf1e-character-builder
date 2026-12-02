@@ -1,12 +1,12 @@
 <script lang="ts">
   import { make } from '../../lib/model/defaults';
   import { classData } from '../../lib/db/classData.svelte';
-  import { archetypesFor, characterLevelsFor, findDbClass, isFeature, progression, spellTableFor, universalGains, type ProgressionFeature } from '../../lib/rules/progression';
+  import { archetypesFor, characterLevelsFor, findDbClass, grantedFeat, isFeature, progression, spellTableFor, universalGains, type ProgressionFeature } from '../../lib/rules/progression';
   import { app } from '../../lib/state.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
   import Combobox from '../../lib/ui/Combobox.svelte';
   import { classLabel } from '../../lib/ui/options';
-  import { addFeatureUses, featureOnSheet, usesText } from '../../lib/rules/featureUses';
+  import { addBonusFeat, addFeatureUses, bonusFeatOnSheet, featureOnSheet, usesText } from '../../lib/rules/featureUses';
   import { ensureUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
   import InfoTips from '../../lib/ui/InfoTips.svelte';
 
@@ -64,10 +64,19 @@
   }
 
   const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
-  const onSheet = (name: string) => !!k && c.classAbilities.some((a) => a.classId === k.id && isFeature(a.name, name));
+  // A feature that is just a bonus feat (Stunning Fist, Endurance) goes to Feats, not Class Abilities.
+  const onSheet = (f: ProgressionFeature) => {
+    const feat = grantedFeat(f);
+    return !!k && ((!!feat && bonusFeatOnSheet(c, feat)) || c.classAbilities.some((a) => a.classId === k.id && isFeature(a.name, f.name)));
+  };
 
   function addToSheet(f: ProgressionFeature, level: number) {
-    if (!k || onSheet(f.name)) return;
+    if (!k || onSheet(f)) return;
+    const feat = grantedFeat(f);
+    if (feat) {
+      if (addBonusFeat(c, k, feat, charLevels[level - 1] ?? level)) app.notify(`${feat} added to Feats`);
+      return;
+    }
     // The Class Abilities level is the character level the feature arrives at, not the class level.
     c.classAbilities.push({ ...make.classAbility(k.id, charLevels[level - 1] ?? level), name: f.name, description: f.summary || f.description });
     app.notify(`${f.name} added to Class Abilities`);
@@ -193,10 +202,10 @@
               <button type="button" class="btn" title={f.pool ? 'A shared pool: abilities spend from it (Readiness → Resources)' : 'Track its uses under Abilities & Consumables'} onclick={() => trackUses(f)}>{f.pool ? '+ Resources' : '+ Abilities & Consumables'}</button>
             {/if}
           {/if}
-          {#if onSheet(f.name)}
+          {#if onSheet(f)}
             <span class="text-xs opacity-60">On the sheet ✓</span>
           {:else if !f.replacedBy}
-            <button type="button" class="btn" onclick={() => addToSheet(f, picked!.level)}>Add to Class Abilities</button>
+            <button type="button" class="btn" onclick={() => addToSheet(f, picked!.level)}>{grantedFeat(f) ? 'Add to Feats' : 'Add to Class Abilities'}</button>
           {/if}
         </div>
         <p class="whitespace-pre-line">{f.description || f.summary || 'No description in the class data.'}</p>

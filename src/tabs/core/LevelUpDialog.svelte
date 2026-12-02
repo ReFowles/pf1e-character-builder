@@ -5,10 +5,10 @@
   import { derive } from '../../lib/rules/derive';
   import { levelClassIds } from '../../lib/rules/gestalt';
   import { prestigeLevelOf } from '../../lib/rules/prestige';
-  import { archetypesFor, findDbClass, isFeature, progression, spellGains, spellTableFor, universalGains, type ProgressionFeature } from '../../lib/rules/progression';
+  import { archetypesFor, findDbClass, grantedFeat, isFeature, progression, spellGains, spellTableFor, universalGains, type ProgressionFeature } from '../../lib/rules/progression';
   import { roll } from '../../lib/dice/rolls.svelte';
   import { goToSection } from '../../lib/ui/goToSection';
-  import { addFeatureUses, featureOnSheet, usesText } from '../../lib/rules/featureUses';
+  import { addBonusFeat, addFeatureUses, bonusFeatOnSheet, featureOnSheet, usesText } from '../../lib/rules/featureUses';
   import { app } from '../../lib/state.svelte';
   import Modal from '../../lib/ui/Modal.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
@@ -96,15 +96,22 @@
   }
 
   // --- Feats: the level's own feat plus class bonus feats ("Bonus Feats", "Bloodline Feat", "Combat Feat"…).
-  const bonusFeats = $derived(sides.flatMap((s) => s.features.filter((f) => /\bfeats?\b/i.test(f.name)).map((f) => ({ k: s.k, f }))));
+  const bonusFeats = $derived(sides.flatMap((s) => s.features.filter((f) => /\bfeats?\b/i.test(f.name) || grantedFeat(f)).map((f) => ({ k: s.k, f }))));
   const featsNeeded = $derived((u.feat ? 1 : 0) + bonusFeats.length);
   const featsTaken = $derived(c.feats.filter((f) => f.level === level).length);
 
   // --- Class features
-  const onSheet = (k: ClassDef, name: string) => c.classAbilities.some((a) => a.classId === k.id && isFeature(a.name, name));
+  // A feature that is just a bonus feat (Stunning Fist, Endurance) goes to Feats, not Class Abilities.
+  const onSheet = (k: ClassDef, f: ProgressionFeature) => {
+    const feat = grantedFeat(f);
+    return (!!feat && bonusFeatOnSheet(c, feat)) || c.classAbilities.some((a) => a.classId === k.id && isFeature(a.name, f.name));
+  };
   function toggleFeature(k: ClassDef, f: ProgressionFeature) {
     const i = c.classAbilities.findIndex((a) => a.classId === k.id && isFeature(a.name, f.name));
+    const feat = grantedFeat(f);
     if (i >= 0) c.classAbilities.splice(i, 1);
+    else if (feat && bonusFeatOnSheet(c, feat)) c.feats = c.feats.filter((x) => x.name.trim().toLowerCase() !== feat.toLowerCase());
+    else if (feat) addBonusFeat(c, k, feat, level);
     else c.classAbilities.push({ ...make.classAbility(k.id, level), name: f.name, description: f.summary || f.description });
   }
 
@@ -246,7 +253,7 @@
       {/if}
 
       {#each sides as s (s.k.id)}
-        {@const done = s.features.every((f) => onSheet(s.k, f.name))}
+        {@const done = s.features.every((f) => onSheet(s.k, f))}
         {@const spellbook = !!s.spells && spellTableFor(c, s.k) === 'wizard' && /wizard|arcanist/i.test(s.k.name)}
         {@const key = `spells:${s.k.id}`}
         <li class="item">
@@ -263,10 +270,10 @@
               {#each s.features as f, i (i)}
                 <div class="flex flex-wrap items-start gap-x-2">
                   <label class="flex items-start gap-2" title={f.summary}>
-                    <input type="checkbox" class="mt-1" checked={onSheet(s.k, f.name)} onchange={() => toggleFeature(s.k, f)} />
+                    <input type="checkbox" class="mt-1" checked={onSheet(s.k, f)} onchange={() => toggleFeature(s.k, f)} />
                     <span>
                       <span class={{ 'text-accent': f.archetype }}>{f.label}</span>
-                      <span class="text-xs opacity-60">{f.first ? 'new' : 'improves'}{f.archetype ? ` · ${f.archetype}` : ''}</span>
+                      <span class="text-xs opacity-60">{f.first ? 'new' : 'improves'}{f.archetype ? ` · ${f.archetype}` : ''}{grantedFeat(f) ? ' · bonus feat, goes to Feats' : ''}</span>
                     </span>
                   </label>
                   {#if f.uses}

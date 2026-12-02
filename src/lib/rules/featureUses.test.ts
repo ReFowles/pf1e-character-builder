@@ -3,7 +3,7 @@ import classesJson from '../../../public/data/classes.json';
 import type { DbClass } from '../db/types';
 import { make, newCharacter } from '../model/defaults';
 import { derive } from './derive';
-import { addFeatUses, addFeatureUses, featureOnSheet, fromClass, removeClassUses, translateFormula } from './featureUses';
+import { addBonusFeat, addFeatUses, addFeatureUses, featureOnSheet, fromClass, removeClassUses, translateFormula } from './featureUses';
 
 const classes = classesJson as unknown as DbClass[];
 const feature = (cls: string, name: string) => classes.find((c) => c.name === cls)!.features.find((f) => f.name === name)!;
@@ -42,6 +42,22 @@ describe('class features with uses', () => {
     // 4 + Con 2 + 2 × (3 − 1) rounds per day.
     expect(derive(c).uses[rage.uses[0].id]).toBe(10);
     expect(addFeatureUses(c, barb, feature('Barbarian', 'Rage'))).toBeNull();
+  });
+
+  it('tracks Stunning Fist at the monk formula without the "gains a bonus feat" text', () => {
+    const { c, monk } = barbarianMonk();
+    expect(addFeatureUses(c, monk, feature('Monk', 'Stunning Fist'))).toBe('ability');
+    const fist = c.specialAbilities.at(-1)!;
+    expect(fist.notes).toBe('');
+    // Monk 4 + floor(3 other levels / 4).
+    expect(derive(c).uses[fist.uses[0].id]).toBe(4);
+  });
+
+  it('puts a granted feat in Feats once, marked as the class bonus', () => {
+    const { c, monk } = barbarianMonk();
+    expect(addBonusFeat(c, monk, 'Stunning Fist', 4)).toBe(true);
+    expect(c.feats.at(-1)).toMatchObject({ name: 'Stunning Fist', level: 4, source: 'Monk bonus' });
+    expect(addBonusFeat(c, monk, 'stunning fist', 4)).toBe(false);
   });
 
   it('adds Ki Pool as a Resource, not a Special Ability', () => {
