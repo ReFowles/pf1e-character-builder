@@ -367,6 +367,17 @@
   .sorting {
     @apply cursor-grabbing select-none;
   }
+  /* The row being dragged looks picked up; the rest step back. */
+  [data-dragging] {
+    @apply relative z-10 rounded-sm bg-accent/10 shadow-lg outline-2 -outline-offset-1 outline-accent;
+  }
+  tr[data-dragging] > td,
+  tbody[data-dragging] td {
+    @apply bg-accent/10;
+  }
+  .sorting [data-sort-index]:not([data-dragging]) {
+    @apply opacity-60;
+  }
   /* Spell slots table, boxed beside the casting stats. */
   .spell-table-box {
     @apply m-1 flex max-w-full min-w-0 flex-col items-start overflow-x-auto rounded-md border border-ink/40 p-1.5;
@@ -499,9 +510,34 @@
   .dyn-table:not(.keep-table) tbody td.cell-grow {
     flex: 1 1 7rem;
   }
+  /* Row actions (drag, ↑ ↓, eye, ✕, ⋯) stand in a column at the right edge, outside the fields. */
+  .dyn-table:not(.keep-table),
+  .dyn-table:not(.keep-table) > tbody {
+    display: block;
+  }
+  .dyn-table:not(.keep-table) > tbody.dyn-item,
+  .dyn-table:not(.keep-table) > tbody:not(.dyn-item) > tr {
+    position: relative;
+  }
+  .dyn-table:not(.keep-table) > tbody.dyn-item:has(td.row-actions),
+  .dyn-table:not(.keep-table) > tbody:not(.dyn-item) > tr:has(> td.row-actions),
+  .dyn-table:not(.keep-table) > tbody:not(.dyn-item) > tr:has(> td.row-actions) + tr.detail-row {
+    padding-right: 1.75rem;
+  }
+  /* Tall enough for the whole column when the row can be reordered. */
+  .dyn-table:not(.keep-table) > tbody.dyn-item:has([data-sort-handle]),
+  .dyn-table:not(.keep-table) > tbody:not(.dyn-item) > tr:has(> td.row-actions [data-sort-handle]) {
+    min-height: 6.5rem;
+  }
   .dyn-table:not(.keep-table) tbody td.row-actions {
-    flex: 0 0 auto;
-    flex-direction: row;
+    position: absolute;
+    top: 0.125rem;
+    right: 0;
+    flex: none;
+  }
+  .dyn-table:not(.keep-table) tbody td.row-actions > div {
+    display: flex;
+    flex-direction: column;
   }
   .dyn-table:not(.keep-table) tbody tr.has-detail {
     border-bottom: 0;

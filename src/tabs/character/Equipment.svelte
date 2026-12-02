@@ -269,7 +269,7 @@
                   </div>
                 </td>
               {:else}
-                <td class="w-6 align-middle"><RowMenu label={it.name || 'item'} items={rowMenu(it)} /></td>
+                <td class="row-actions w-6 align-middle"><RowMenu label={it.name || 'item'} items={rowMenu(it)} /></td>
               {/if}
             </tr>
             {#if editing}
@@ -393,7 +393,7 @@
                   {#if p.notCarried}<span class="chip ml-1 py-0 text-[0.6rem] uppercase">away</span>{/if}
                   {#if p.hidden}<span class="chip ml-1 py-0 text-[0.6rem] uppercase" title="Left off the sheet outside edit mode">hidden</span>{/if}
                 </td>
-                <td class="w-6 align-middle"><RowMenu label={p.name || g.kind} items={gearMenu(g)} /></td>
+                <td class="row-actions w-6 align-middle"><RowMenu label={p.name || g.kind} items={gearMenu(g)} /></td>
               </tr>
             {/each}
           </tbody>
