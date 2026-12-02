@@ -37,6 +37,18 @@ export interface DbFeat {
   uses?: DbUses;
 }
 
+/** A character trait or drawback (pf-content's pf-traits pack). */
+export interface DbTrait {
+  name: string;
+  /** combat, faith, magic, social, race, region, religion, campaign, drawback… */
+  category: string;
+  /** What it needs or belongs to: a race, a deity, a region. */
+  tags: string[];
+  summary: string;
+  description: string;
+  source: string;
+}
+
 export interface DbWeapon {
   damage: string;
   crit: string;
@@ -252,4 +264,5 @@ export interface DbData {
   evolutions: DbEvolution[];
   races: DbRace[];
   buffs: DbBuff[];
+  traits: DbTrait[];
 }

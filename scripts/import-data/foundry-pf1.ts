@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
-import type { DbAltRaceTrait, DbArchetype, DbBuff, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell } from '../../src/lib/db/types.ts';
+import type { DbAltRaceTrait, DbArchetype, DbBuff, DbArchetypeFeature, DbClass, DbClassFeature, DbCompanion, DbEvolution, DbFeat, DbItem, DbRace, DbRaceTrait, DbSpell, DbTrait } from '../../src/lib/db/types.ts';
 import { ABILITIES, BONUS_TYPES, SAVES } from '../../src/lib/model/types.ts';
 import { parseSpellLikes } from '../../src/lib/rules/spellLikes.ts';
 import { POOL_FEATURES, translateBuffFormula, translateFormula, usePeriod } from '../../src/lib/rules/usesFormula.ts';
@@ -176,6 +176,23 @@ const feats: DbFeat[] = [
   ...load('feats').filter((d) => d.system.subType === 'feat' || !d.system.subType),
   ...(opts.content ? load('pf-feats', opts.content).filter((d) => d.type === 'feat') : []),
 ].map(feat);
+
+// --- Traits ------------------------------------------------------------------
+// Character traits and drawbacks come only from pf-content's pf-traits pack.
+function trait(d: Doc): DbTrait {
+  const description = text(d.system.description?.value);
+  const benefit = description.match(/(?:Benefits?|Effects?):\s*([^\n]+)/)?.[1];
+  if (!benefit) fallback('trait summary from its first line');
+  return {
+    name: d.name,
+    category: String(d.system.traitType ?? ''),
+    tags: d.system.tags ?? [],
+    summary: text(firstSentence(benefit ?? description), 200),
+    description,
+    source: source(d.system),
+  };
+}
+const traits: DbTrait[] = opts.content ? load('pf-traits', opts.content).filter((d) => d.type === 'feat' && d.system.subType === 'trait').map(trait) : [];
 
 // --- Items, weapons, armor ---------------------------------------------------
 function price(p: any): string {
@@ -923,7 +940,7 @@ const byKindAndName = (a: DbCompanion[]) => byName(a.map((c) => ({ ...c, name: `
 // Companions and evolutions come only from pf-content; a system-only run leaves those files alone.
 const outputs: Record<string, unknown[]> = { spells: byName(spells), feats: byName(feats), items: byName(items), classes: byName(classOut), races: byName(races), buffs: byName(buffs) };
 if (opts.archetypes) outputs.archetypes = archetypes.sort((a, b) => a.classId.localeCompare(b.classId) || a.name.localeCompare(b.name));
-if (opts.content) Object.assign(outputs, { companions: byKindAndName(companions), evolutions: byName(evolutions) });
+if (opts.content) Object.assign(outputs, { companions: byKindAndName(companions), evolutions: byName(evolutions), traits: byName(traits) });
 for (const [name, data] of Object.entries(outputs)) {
   if (only && !only.has(name)) continue;
   const json = JSON.stringify(data);
