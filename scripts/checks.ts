@@ -1117,6 +1117,36 @@ await toggleEdit('classes');
   await ctx.close();
 }
 
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await seedCharacter(p, JSON.parse(readFileSync('scripts/fixtures/valeros.json', 'utf8')));
+  console.log('— trait lookup and compendium');
+  await p.goto(`${args.url}/#character`);
+  const traits = p.locator('[data-section=traits]');
+  await traits.locator('.section-head').getByRole('button', { name: /^Edit / }).click();
+  const traitNames = () => traits.getByLabel('Trait name').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  await p.getByRole('button', { name: '⌕ Find trait' }).click();
+  await p.getByLabel('Find trait', { exact: true }).fill('indomitable faith');
+  await p.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: /^Indomitable Faith/ }).first().click();
+  check('a picked trait is added with its category', (await traitNames()).includes('Indomitable Faith') && (await traits.getByLabel('Category').last().inputValue()) === 'Faith', (await traitNames()).join(', '));
+  await p.goto(`${args.url}/#settings`);
+  const comp = p.locator('[data-section=settings-compendium]');
+  await comp.getByLabel('Search the compendium').fill('fireball');
+  const results = comp.getByRole('list', { name: 'Search results' });
+  await expectText('the compendium finds a spell by name', results.locator('li').first(), /Fireball[\s\S]*Spell/i);
+  await results.locator('li').first().getByRole('button').click();
+  const entry = p.getByRole('dialog', { name: 'Fireball' });
+  await expectText('and shows it in full', entry, /Range[\s\S]*long/i);
+  await entry.getByRole('button', { name: 'Close' }).click();
+  await comp.getByLabel('Search the compendium').fill('stunning fist');
+  await expectText('one search covers feats and class features', results, /Feat[\s\S]*Class feature/i);
+  await comp.getByRole('button', { name: 'Feats', exact: true }).click();
+  check('a kind can be left out of the search', (await results.locator('li', { hasText: /Stunning Fist\s*Feat\b/i }).count()) === 0);
+  await ctx.close();
+}
+
 if (errors.length) {
   failed += errors.length;
   console.log('page errors:', errors);
