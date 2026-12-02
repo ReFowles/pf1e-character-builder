@@ -45,7 +45,7 @@ export const MACRO_LIBRARY: LibraryMacro[] = [
   m('shooting-into-melee', 'Shooting into Melee', 'condition', [['attack.ranged', -4]], 'Precise Shot removes this.'),
   m('two-weapon-fighting', 'Two-Weapon Fighting', 'feat', [['attack', -2]],
     'With the feat and a light off-hand weapon. Main hand -4 / off-hand -8 without the feat.'),
-  m('rapid-shot', 'Rapid Shot', 'feat', [['attack.ranged', -2]], 'One extra ranged attack at highest bonus.'),
+  m('rapid-shot', 'Rapid Shot', 'feat', [['attack.ranged', -2], ['attack.extra.ranged', 1]], 'One extra ranged attack at your highest bonus in a full attack; shown on each ranged weapon.'),
   m('nonlethal', 'Nonlethal Damage', 'condition', [['attack.melee', -4]],
     'Dealing nonlethal damage with a lethal melee weapon. Not needed with nonlethal weapons such as a sap or unarmed strike.'),
   // Always-on feats (Toughness, Improved Initiative, Iron Will…) are not macros:
@@ -83,8 +83,8 @@ export const MACRO_LIBRARY: LibraryMacro[] = [
   m('prayer', 'Prayer', 'spell', [['attack', 1, 'luck'], ['damage', 1, 'luck'], ['save', 1, 'luck'], ['skills', 1, 'luck']]),
   m('heroism', 'Heroism', 'spell', [['attack', 2, 'morale'], ['save', 2, 'morale'], ['skills', 2, 'morale']]),
   m('greater-heroism', 'Greater Heroism', 'spell', [['attack', 4, 'morale'], ['save', 4, 'morale'], ['skills', 4, 'morale']]),
-  m('haste', 'Haste', 'spell', [['attack', 1], ['ac', 1, 'dodge'], ['save.ref', 1, 'dodge'], ['speed', 30, 'enhancement']],
-    'One extra attack at your highest bonus when making a full attack.'),
+  m('haste', 'Haste', 'spell', [['attack', 1], ['attack.extra', 1], ['ac', 1, 'dodge'], ['save.ref', 1, 'dodge'], ['speed', 30, 'enhancement']],
+    'One extra attack at your highest bonus when making a full attack; shown on each weapon.'),
   m('divine-favor', 'Divine Favor', 'spell', [['attack', 1, 'luck'], ['damage', 1, 'luck']], '+1 per three caster levels (max +3).'),
   // One size step covers AC, attack, CMB/CMD, Fly, Stealth, carrying capacity and weapon dice.
   m('enlarge-person', 'Enlarge Person', 'spell', [['size.steps', 1], ['ability.str', 2, 'size'], ['ability.dex', -2, 'size']],

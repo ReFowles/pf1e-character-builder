@@ -14,13 +14,15 @@
     size?: 'sm' | 'md' | 'lg';
     /** Text to show instead of the number (e.g. iterative attacks). */
     display?: string;
+    /** Each attack's bonus when they don't step down by 5 (extra attacks at the highest bonus). */
+    attacks?: number[];
     class?: string;
     /** Click to roll d20 + value; a title overrides the label in the roll log. */
     roll?: boolean | { title?: string; subtitle?: string; extras?: { label: string; notation: string }[] };
     /** Situational notes: listed in the tooltip and marked †, never added. */
     notes?: NoteDerived[];
   }
-  let { label, value, signed = true, size = 'sm', display, class: cls = '', roll = false, notes = [] }: Props = $props();
+  let { label, value, signed = true, size = 'sm', display, attacks, class: cls = '', roll = false, notes = [] }: Props = $props();
   const SIZES = { sm: 'text-xl', md: 'text-2xl', lg: 'text-3xl' };
   const n = $derived(typeof value === 'number' ? value : value.total);
   const tip = $derived(typeof value === 'number' ? undefined : breakdown(value));
@@ -39,7 +41,7 @@
     use:rollable={{ title: rollTitle, subtitle: rollSubtitle, bonus: n, parts, extras, tip: tipWithDice, disabled: !roll || iterative }}
   >
     {#if iterative}
-      <Iterative text={display!} onroll={roll ? { title: rollTitle, subtitle: rollSubtitle, bonus: n, parts, extras, tip: tipWithDice } : undefined} />
+      <Iterative text={display!} onroll={roll ? { title: rollTitle, subtitle: rollSubtitle, bonus: n, parts, extras, tip: tipWithDice, bonuses: attacks } : undefined} />
     {:else}{display ?? (signed ? fmt(n) : n)}{/if}{#if notes.length}<sup class="ml-0.5 text-xs font-normal opacity-60" aria-label="has situational notes">†</sup>{/if}
   </div>
   <div class="field-label">{label}</div>

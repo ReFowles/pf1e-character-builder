@@ -14,7 +14,7 @@
   import DbPicker from '../../lib/ui/DbPicker.svelte';
   import type { DbItem } from '../../lib/db/types';
   import { parseGp } from '../../lib/model/migrate';
-  import { iterativeText } from '../../lib/rules/tables';
+  import { iterativeText, iteratives } from '../../lib/rules/tables';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
   import Iterative from '../../lib/ui/Iterative.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
@@ -71,7 +71,7 @@
     { value: 'two-handed' as const, label: 'Two-handed' },
     { value: 'ranged' as const, label: 'Ranged' },
   ];
-  const KEYS = ['attack', 'attack.melee', 'attack.ranged', 'damage', 'damage.melee', 'damage.ranged', 'cmb'];
+  const KEYS = ['attack', 'attack.melee', 'attack.ranged', 'attack.extra', 'attack.extra.melee', 'attack.extra.ranged', 'damage', 'damage.melee', 'damage.ranged', 'cmb'];
 
   const COLUMNS = ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'];
   const weaponName = (w: Weapon) => w.name || 'Weapon';
@@ -159,13 +159,14 @@
     <p>Ranged weapons track ammunition: one row per kind (arrows, cold iron arrows…) with − to use one. Dashed chips are extra dice from active macros.</p>
     <p><strong>Unarmed strike</strong> works out its own dice when Damage is blank: 1d3 nonlethal, lethal with Improved Unarmed Strike, and the monk table for monk and brawler levels and archetypes that use it (Sacred Fist, Iroran Paladin, Iron-Ring Striker, Sohei, Water Dancer…), scaled for size. The best class counts; only archetypes that say so stack. Picking those classes, archetypes or the feat adds the row; the button beside Find weapon adds or removes it.</p>
     <p><strong>Flurry</strong>: weapons marked Flurry show a second attack line for Flurry of Blows (monk: −2, monk level as BAB, extra attacks at 1st, 8th, 15th; unchained monk: extra attacks at full bonus at 1st and 11th) or Brawler's Flurry (−2, extra attacks at 2nd, 8th, 15th). Sacred Fist and Elemental Ascetic flurry like a monk on their own BAB; Sensei, Tetori, Water Dancer and Strangler don't flurry.</p>
-    <p>Extra attacks come every 5 points of BAB above +5 (−5 each). Damage adds the damage ability modifier × its multiplier (½ off-hand, 1½ two-handed), enhancement and damage bonuses.</p>
+    <p>Extra attacks come every 5 points of BAB above +5 (−5 each). Haste and Rapid Shot add one more at your highest bonus (the <em>Extra attacks</em> bonus key; ki and similar can use it too), shown on every weapon's attack line and flurry.</p>
+    <p>Damage adds the damage ability modifier × its multiplier (½ off-hand, 1½ two-handed), enhancement and damage bonuses.</p>
     <InfoTips tips={TIPS} />
   {/snippet}
   <div class="grid grid-cols-4 gap-2">
     <Stat label="BAB" value={d.bab} size="md" />
-    <Stat label="Melee" value={d.attack.melee} display={iterativeText(d.bab, d.attack.melee.total)} size="md" roll={{ title: 'Melee attack', extras: d.attackDice.melee }} notes={d.notes.attack.melee} />
-    <Stat label="Ranged" value={d.attack.ranged} display={iterativeText(d.bab, d.attack.ranged.total)} size="md" roll={{ title: 'Ranged attack', extras: d.attackDice.ranged }} notes={d.notes.attack.ranged} />
+    <Stat label="Melee" value={d.attack.melee} display={iterativeText(d.bab, d.attack.melee.total, d.extraAttacks.melee)} attacks={iteratives(d.bab, d.extraAttacks.melee).map((b) => b + d.attack.melee.total - d.bab)} size="md" roll={{ title: 'Melee attack', extras: d.attackDice.melee }} notes={d.notes.attack.melee} />
+    <Stat label="Ranged" value={d.attack.ranged} display={iterativeText(d.bab, d.attack.ranged.total, d.extraAttacks.ranged)} attacks={iteratives(d.bab, d.extraAttacks.ranged).map((b) => b + d.attack.ranged.total - d.bab)} size="md" roll={{ title: 'Ranged attack', extras: d.attackDice.ranged }} notes={d.notes.attack.ranged} />
     <Stat label="CMB" value={d.cmb} size="md" roll={{ title: 'Combat maneuver' }} notes={d.notes.cmb} />
   </div>
 
@@ -208,7 +209,7 @@
         {/if}
         <div class="field" title={wd ? attackTip(w, wd) : ''}>
           <div class="px-1 leading-7 font-bold tabular-nums">
-            <Iterative text={wd?.attacks.map(fmt).join('/') ?? ''} onroll={wd ? { title: `${weaponName(w)} attack`, bonus: wd.attacks[0], parts: partsOf(wd.attackBreakdown), extras: wd.attackDice, tip: attackTip(w, wd) } : undefined} />
+            <Iterative text={wd?.attacks.map(fmt).join('/') ?? ''} onroll={wd ? { title: `${weaponName(w)} attack`, bonus: wd.attacks[0], parts: partsOf(wd.attackBreakdown), extras: wd.attackDice, tip: attackTip(w, wd), bonuses: wd.attacks } : undefined} />
           </div>
           <span class="field-label">Attack</span>
         </div>

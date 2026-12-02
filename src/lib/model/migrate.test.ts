@@ -236,3 +236,14 @@ describe('schema 17 → 18', () => {
     expect(out.weapons[1].unarmed).toBeUndefined();
   });
 });
+
+describe('schema 18 → 19', () => {
+  it('gives saved Haste and Rapid Shot macros their extra attack once', () => {
+    const macro = (libraryId: string, effects: object[] = []) => ({ id: libraryId, name: libraryId, libraryId, effects });
+    const out = migrate({ schemaVersion: 18, macros: [macro('haste'), macro('rapid-shot'), macro('bless'), macro('haste', [{ key: 'attack.extra' }])] });
+    expect(out.macros[0].effects).toMatchObject([{ key: 'attack.extra', value: '1' }]);
+    expect(out.macros[1].effects).toMatchObject([{ key: 'attack.extra.ranged' }]);
+    expect(out.macros[2].effects).toEqual([]);
+    expect(out.macros[3].effects).toHaveLength(1);
+  });
+});

@@ -139,16 +139,16 @@ export function bonusSpells(abilityMod: number, spellLevel: number): number {
   return 1 + Math.floor((abilityMod - spellLevel) / 4);
 }
 
-/** Iterative attack bonuses for a BAB: [+11, +6, +1]. */
-export function iteratives(bab: number): number[] {
+/** Iterative attack bonuses for a BAB: [+11, +6, +1]. `extra` more attacks come first at the highest bonus (haste: [+11, +11, +6, +1]). */
+export function iteratives(bab: number, extra = 0): number[] {
   const out = [bab];
   for (let b = bab - 5; b >= 1 && out.length < 4; b -= 5) out.push(b);
-  return out;
+  return [...Array(Math.max(0, extra)).fill(bab), ...out];
 }
 
 /** Attack line for a BAB plus other modifiers: "+11/+6/+1". */
-export function iterativeText(bab: number, total: number): string {
-  return iteratives(bab)
+export function iterativeText(bab: number, total: number, extra = 0): string {
+  return iteratives(bab, extra)
     .map((b) => b + total - bab)
     .map((n) => (n >= 0 ? `+${n}` : `${n}`))
     .join('/');

@@ -92,6 +92,8 @@ export interface WeaponDerived {
   attacks: number[];
   /** Damage dice adjusted for size changes (Enlarge Person...). */
   damageDice: string;
+  /** Extra attacks at the highest bonus in a full attack (haste, rapid shot), already in `attacks` and the flurry lines. */
+  extraAttacks: number;
   /** Dice before size changes: the typed dice, or an unarmed strike's automatic ones. */
   baseDice: string;
   /** Unarmed strikes: what sets the dice and whether they're lethal. */
@@ -211,6 +213,8 @@ export interface Derived {
   skillRanks: { spent: number; available: number };
   classSkills: Set<string>;
   weapons: Record<string, WeaponDerived>;
+  /** Extra attacks at the highest bonus for melee and ranged weapons (haste, rapid shot). */
+  extraAttacks: { melee: number; ranged: number };
   /** Flurries the classes grant (Flurry of Blows, Brawler's Flurry), in BAB terms. */
   flurries: Flurry[];
   armor: Record<string, ArmorDerived>;
@@ -622,6 +626,9 @@ export function derive(c: Character): Derived {
 
   const init = stack([bonus('init', mods.dex, 'DEX'), ...set.list(['init'])]);
 
+  // Extra attacks at the highest bonus: the highest `attack.extra` (haste) plus the highest for the weapon's kind (rapid shot).
+  const highest = (key: string) => Math.max(0, ...set.list([key]).map((b) => Math.trunc(b.value)));
+  const extraAttacks = { melee: highest('attack.extra') + highest('attack.extra.melee'), ranged: highest('attack.extra') + highest('attack.extra.ranged') };
   const weapons: Record<string, WeaponDerived> = {};
   const unarmed = unarmedStrike(c, classLevels);
   const flurries = flurriesFor(c, classLevels, bab);
@@ -652,11 +659,12 @@ export function derive(c: Character): Derived {
     ]);
     const damageBonus = damageBreakdown.total;
     weapons[w.id] = {
-      attacks: iteratives(bab).map((b) => b + offset),
+      attacks: iteratives(bab, extraAttacks[w.kind]).map((b) => b + offset),
+      extraAttacks: extraAttacks[w.kind],
       damageDice: scaleDice(baseDice, sizeSteps),
       baseDice,
       unarmed: w.unarmed ? unarmed : null,
-      flurries: w.flurry ? flurries.map((f) => ({ ...f, attacks: f.attacks.map((b) => b + offset) })) : [],
+      flurries: w.flurry ? flurries.map((f) => ({ ...f, attacks: [...Array(extraAttacks[w.kind]).fill(f.attacks[0]), ...f.attacks].map((b) => b + offset) })) : [],
       damageBonus,
       attackBreakdown,
       damageBreakdown,
@@ -823,6 +831,7 @@ export function derive(c: Character): Derived {
     skillRanks: { spent, available },
     classSkills,
     weapons,
+    extraAttacks,
     flurries,
     armor,
     weight,

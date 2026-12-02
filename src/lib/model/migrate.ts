@@ -262,6 +262,16 @@ STEPS[17] = (d) => ({
   weapons: arr(d.weapons).map((w) => (/^\s*unarmed( strike)?\s*$/i.test(String(w.name ?? '')) ? { ...w, unarmed: true, flurry: true } : w)),
 });
 
+STEPS[18] = (d) => ({
+  ...d,
+  // Haste and Rapid Shot now add an extra attack at the highest bonus.
+  macros: arr(d.macros).map((m) => {
+    const id = String(m.libraryId ?? '') || String(m.name ?? '').trim().toLowerCase().replace(/\s+/g, '-');
+    const key = id === 'haste' ? 'attack.extra' : id === 'rapid-shot' ? 'attack.extra.ranged' : '';
+    return key && !arr(m.effects).some((e) => e.key === key) ? { ...m, effects: [...arr(m.effects), { id: uid(), key, value: '1', type: 'untyped' }] } : m;
+  }),
+});
+
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
   let out = data;

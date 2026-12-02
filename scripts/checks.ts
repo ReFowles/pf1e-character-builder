@@ -1041,7 +1041,8 @@ await toggleEdit('classes');
   p.on('pageerror', (e) => errors.push(e.message));
   // Valeros retrained as an 8th-level monk.
   const k = { ...fixture.classes[0], name: 'Monk', presetId: 'monk', bab: '3/4', archetypes: [] };
-  const monk = { ...fixture, classes: [k], favoredClassIds: [k.id], levels: Array.from({ length: 8 }, (_, i) => ({ ...fixture.levels[0], id: `monk-${i}`, classId: k.id, gestaltClassId: '' })) };
+  const haste = { id: 'haste-1', name: 'Haste', category: 'spell', libraryId: 'haste', active: false, effects: [{ id: 'h1', key: 'attack.extra', value: '1', type: 'untyped' }], damageDice: [], situational: [], notes: '' };
+  const monk = { ...fixture, macros: [...fixture.macros, haste], classes: [k], favoredClassIds: [k.id], levels: Array.from({ length: 8 }, (_, i) => ({ ...fixture.levels[0], id: `monk-${i}`, classId: k.id, gestaltClassId: '' })) };
   await seedCharacter(p, monk);
   console.log('— unarmed strike and flurry');
   await p.goto(`${args.url}/#core`);
@@ -1056,6 +1057,15 @@ await toggleEdit('classes');
   await p.goto(`${args.url}/#core`);
   await expectText('flurry of blows shows four attacks', offense.getByText('Flurry of Blows', { exact: true }).locator('..'), /Flurry of Blows\s*[+-]\d+\/[+-]\d+\/[+-]\d+\/[+-]\d+$/i);
   check('only the unarmed strike flurries', (await offense.getByText('Flurry of Blows', { exact: true }).count()) === 1);
+  // Haste: one more attack at the highest bonus, on the Melee stat and on each weapon.
+  const meleeLine = offense.locator('.stat', { has: p.locator('.field-label', { hasText: /^Melee$/ }) }).locator('.stat-value');
+  const hasteBefore = (await meleeLine.innerText()).trim();
+  await p.goto(`${args.url}/#core`);
+  await p.getByLabel('Activate Haste').check({ force: true });
+  const hasteAfter = (await meleeLine.innerText()).trim();
+  const pieces = (t: string) => t.split('/').length;
+  check('Haste adds an attack at the highest bonus', pieces(hasteAfter) === pieces(hasteBefore) + 1 && hasteAfter.split('/')[0] === hasteAfter.split('/')[1], `${hasteBefore} → ${hasteAfter}`);
+  await p.getByLabel('Activate Haste').uncheck({ force: true });
   await editOffense();
   await offense.getByRole('button', { name: '− Unarmed strike' }).click();
   check('the button removes it again', (await offense.getByRole('button', { name: '+ Unarmed strike' }).count()) === 1);

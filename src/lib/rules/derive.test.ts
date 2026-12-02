@@ -3,6 +3,7 @@ import { make, newCharacter } from '../model/defaults';
 import type { Character } from '../model/types';
 import { derive } from './derive';
 import { evaluate } from './expr';
+import { iteratives } from './tables';
 
 /** Level 3 human fighter: Str 16, Dex 14, Con 14, chain shirt + heavy shield. */
 function fighter(): Character {
@@ -419,5 +420,27 @@ describe('macro dice, AC sub-totals and concealment', () => {
     expect(d.weight.weapons - after.weight.weapons).toBeCloseTo(1.5);
     expect(d.wealth.weapons - after.wealth.weapons).toBeCloseTo(460.5);
   });
-});
 
+  it('adds extra attacks at the highest bonus (haste, rapid shot) without stacking the same key', () => {
+    const c = fighter();
+    c.levels = Array.from({ length: 11 }, () => make.level(c.classes[0].id));
+    c.weapons.push({ ...make.weapon(), name: 'Longbow', kind: 'ranged', attackAbility: 'dex', damage: '1d8' });
+    const [sword, bow] = c.weapons;
+    const on = (key: string, value = '1') => c.macros.push({ ...make.macro(), name: key, active: true, effects: [{ ...make.macroEffect(), key, value }] });
+    const attacks = (w: typeof sword) => derive(c).weapons[w.id].attacks;
+    const plain = attacks(sword);
+    expect(plain).toHaveLength(3);
+    on('attack.extra');
+    on('attack.extra'); // a second haste doesn't add another
+    expect(attacks(sword)).toEqual([plain[0], ...plain]);
+    expect(derive(c).extraAttacks).toEqual({ melee: 1, ranged: 1 });
+    on('attack.extra.ranged'); // rapid shot: ranged weapons only
+    expect(derive(c).weapons[bow.id].extraAttacks).toBe(2);
+    expect(derive(c).weapons[sword.id].extraAttacks).toBe(1);
+  });
+
+  it('keeps every iterative attack when extras are added', () => {
+    expect(iteratives(16)).toEqual([16, 11, 6, 1]);
+    expect(iteratives(16, 1)).toEqual([16, 16, 11, 6, 1]);
+  });
+});
