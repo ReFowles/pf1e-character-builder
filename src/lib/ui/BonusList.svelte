@@ -32,7 +32,7 @@
 </script>
 
 {#if rows.length || sourced.length || section.editing}
-  <Subsection plain name="bonuses" title={label} class={['text-sm', { 'print:hidden': rows.length === 0 && sourced.length === 0 }]} bodyClass="flex flex-col gap-1">
+  <Subsection plain name="bonuses" title={label} class={['text-sm', { 'print:hidden': rows.length === 0 && sourced.length === 0 }]} bodyClass={[section.editing ? 'flex flex-col gap-1' : 'grid grid-cols-1 gap-x-6 gap-y-1 @2xl:grid-cols-2 @5xl:grid-cols-3 *:min-w-0']}>
     {#snippet actions()}
       {#if section.editing}
         <button type="button" class="icon-btn print:hidden" aria-label="Add {label}" onclick={() => app.char.bonuses.push({ ...make.bonus(), key: keys[0] })}>＋</button>

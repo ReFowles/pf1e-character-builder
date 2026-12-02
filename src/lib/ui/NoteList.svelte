@@ -32,7 +32,7 @@
 </script>
 
 {#if shown.length || fromMacros.length || section.editing}
-  <Subsection plain name="situational" title={label} hint="Bonuses that only apply sometimes: shown beside their stat (†) and in its tooltip, never added to the total" class={['text-sm', { 'print:hidden': !shown.length && !fromMacros.length }]} bodyClass="flex flex-col gap-1">
+  <Subsection plain name="situational" title={label} hint="Bonuses that only apply sometimes: shown beside their stat (†) and in its tooltip, never added to the total" class={['text-sm', { 'print:hidden': !shown.length && !fromMacros.length }]} bodyClass={[section.editing ? 'flex flex-col gap-1' : 'grid grid-cols-1 gap-x-6 gap-y-1 @2xl:grid-cols-2 @5xl:grid-cols-3 *:min-w-0']}>
     {#snippet actions()}
       {#if section.editing}
         <button type="button" class="icon-btn print:hidden" aria-label="Add situational note" onclick={() => app.char.situational.push(make.situationalNote(keys[0]))}>＋</button>
