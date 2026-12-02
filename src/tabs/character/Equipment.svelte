@@ -20,6 +20,7 @@
   import { gp, lb } from '../../lib/ui/format';
   import Select, { opts } from '../../lib/ui/Select.svelte';
   import RowMenu from '../../lib/ui/RowMenu.svelte';
+  import Coins from '@lucide/svelte/icons/coins';
   import SellDialog, { type SaleTarget } from './SellDialog.svelte';
   import { goToSection } from '../../lib/ui/goToSection';
   import type { ArmorPiece, Weapon } from '../../lib/model/types';
@@ -56,7 +57,9 @@
   // The database picker finds gear, or builds potions, scrolls and wands from the spell list.
   let pickerMode = $state<'gear' | ConsumableKind>('gear');
   let spellLevel = $state<number | null>(null);
-  const anyCharges = $derived(c.items.some((it) => it.charges > 0));
+  const LOADS = ['light', 'medium', 'heavy'] as const;
+  /** Items whose charges show on their own row outside edit mode: wands and staves, not every item. */
+  const showsCharges = (it: Item) => it.consumable === 'charges' || it.charges > 0;
 
   const parentOf = (it: Item) => (it.containerId && c.items.some((x) => x.id === it.containerId) ? it.containerId : null);
 
@@ -151,12 +154,12 @@
     ['Wt ea.', 'Weight of one (edit mode).'],
     ['Wt / Total', 'Quantity × weight, plus the weight of anything inside it.'],
     ['gp ea.', 'Value of one, in gp. For weapons and armor it is the full value, with masterwork and enhancement included.'],
-    ['Ch.', 'Charges left (wands, staves).'],
+    ['Ch.', 'Charges left, shown beside the name of an item that has charges (wands, staves).'],
     ['+N under a container', 'The weight of its contents.'],
     ['Effect chips', 'The bonuses an item gives. They apply while the item is equipped and on you; if it is not, they are dimmed and "Effects not applied: equip it (and keep it on you) to apply". A dashed chip is a switched effect, turned on and off in Macros.'],
     ['⠿ handle', 'Drag to reorder within its container.'],
     ['＋ (containers)', 'Add an item inside the container.'],
-    ['gp button', 'Sell the item.'],
+    ['Coins button', 'Sell the item.'],
     ['Container', 'The item can hold other items.'],
     ['Weightless', 'Its contents weigh nothing (bag of holding).'],
     ['Away', 'Not on the character (mount, camp, home); its weight does not count.'],
@@ -189,9 +192,14 @@
     <InfoTips tips={TIPS} />
   {/snippet}
   <div class="grid grid-cols-3 gap-1 text-center text-sm sm:grid-cols-6">
-    <div class="stat"><div class="font-bold">{d.capacity.light}</div><div class="field-label">Light load</div></div>
-    <div class="stat"><div class="font-bold">{d.capacity.medium}</div><div class="field-label">Medium load</div></div>
-    <div class="stat"><div class="font-bold">{d.capacity.heavy}</div><div class="field-label">Heavy load</div></div>
+    <!-- The box for the load being carried is highlighted (overloaded marks Heavy). -->
+    {#each LOADS as l (l)}
+      {@const current = d.load === l || (l === 'heavy' && d.load === 'overloaded')}
+      <div class={['stat', { 'border-accent bg-accent/10 print:bg-transparent': current }]} aria-current={current || undefined} title={current ? `Current load: ${d.load}` : undefined}>
+        <div class="font-bold">{d.capacity[l]}</div>
+        <div class={['field-label capitalize', { 'text-accent opacity-100': current }]}>{#if current}<span aria-hidden="true">✓ </span>{/if}{l} load</div>
+      </div>
+    {/each}
     <div class="stat"><div class="font-bold">{d.capacity.liftOverHead}</div><div class="field-label">Over head</div></div>
     <div class="stat"><div class="font-bold">{d.capacity.liftOffGround}</div><div class="field-label">Off ground</div></div>
     <div class="stat"><div class="font-bold">{d.capacity.pushDrag}</div><div class="field-label">Push/drag</div></div>
@@ -208,7 +216,6 @@
             {#if editing}<th class="text-center" title="Weight of one">Wt ea.</th>{/if}
             <th class="text-center" title="Quantity × weight, plus contents">{editing ? 'Total' : 'Wt'}</th>
             <th class="text-center" title="Value of one, in gp">gp ea.</th>
-            {#if anyCharges && !editing}<th class="text-center" title="Charges left (wands)">Ch.</th>{/if}
             <th>Notes</th>
             <th><span class="sr-only">Actions</span></th>
           </tr>
@@ -224,6 +231,12 @@
                 <div class="flex items-center gap-1">
                   {#if depth}<span class="opacity-40">└</span>{/if}
                   <input class="w-full" class:font-semibold={it.isContainer} bind:value={it.name} aria-label="Item name" />
+                  {#if !editing && showsCharges(it)}
+                    <label class="inline-flex shrink-0 items-center gap-1" title="Charges left">
+                      <span class="field-label">Ch.</span>
+                      <NumInput class="w-11" bind:value={it.charges} aria-label="{it.name || 'Item'} charges" />
+                    </label>
+                  {/if}
                 </div>
               </td>
               {#if editing}<td data-label="Wt ea." class="w-12 align-middle"><NumInput bind:value={it.weight} aria-label="Weight each" /></td>{/if}
@@ -232,7 +245,6 @@
                 {#if it.isContainer}<div class="opacity-60" title="Contents">+{round2(contentsWeight(it.id))}</div>{/if}
               </td>
               <td data-label="gp ea." class="w-16 align-middle"><NumInput bind:value={it.price} aria-label="Value each in gp" /></td>
-              {#if anyCharges && !editing}<td data-label="Ch." class="w-12 align-middle"><NumInput bind:value={it.charges} aria-label="{it.name || 'Item'} charges" /></td>{/if}
               <td data-label="Notes" class="align-middle">
                 {#if !editing && it.magic && it.effects.length}
                   <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
@@ -252,7 +264,7 @@
                     <button type="button" class="icon-btn" aria-label="Move {it.name} up" disabled={isEdge(it, -1)} onclick={() => move(it, -1)}>↑</button>
                     <button type="button" class="icon-btn" aria-label="Move {it.name} down" disabled={isEdge(it, 1)} onclick={() => move(it, 1)}>↓</button>
                     {#if it.isContainer}<button type="button" class="icon-btn" title="Add item inside" aria-label="Add item inside {it.name}" onclick={() => addItem(it.id)}>＋</button>{/if}
-                    <button type="button" class="icon-btn text-[0.6rem] font-bold" title="Sell…" aria-label="Sell {it.name}" onclick={() => (selling = { kind: 'item', item: it })}>gp</button>
+                    <button type="button" class="icon-btn" title="Sell…" aria-label="Sell {it.name}" onclick={() => (selling = { kind: 'item', item: it })}><Coins size={14} /></button>
                     <button type="button" class="icon-btn text-accent" aria-label="Remove {it.name}" onclick={() => remove(it)}>✕</button>
                   </div>
                 </td>
@@ -358,13 +370,13 @@
               </tr>
             {/if}
           {:else}
-            <tr><td colspan="10" class="py-2 text-center text-sm italic opacity-60">No gear yet.<EditHint /></td></tr>
+            <tr><td colspan="9" class="py-2 text-center text-sm italic opacity-60">No gear yet.<EditHint /></td></tr>
           {/each}
         </tbody>
         {#if gear.length}
           <!-- Weapons and armor are edited in Offense and Defense; here they're listed so everything owned is in one place. -->
           <tbody>
-            <tr><td colspan="10" class="pt-2"><span class="subhead block border-0">Weapons & armor</span></td></tr>
+            <tr><td colspan="9" class="pt-2"><span class="subhead block border-0">Weapons & armor</span></td></tr>
             {#each gear as g (g.piece.id)}
               {@const p = g.piece}
               <tr class={[{ 'opacity-50': p.notCarried }]}>
@@ -376,7 +388,6 @@
                 {#if editing}<td data-label="Wt ea." class="w-12 text-center align-middle tabular-nums">{round2(g.weight)}</td>{/if}
                 <td data-label={editing ? 'Total' : 'Wt'} class="w-14 text-center align-middle text-xs tabular-nums">{round2(g.weight * p.quantity)}</td>
                 <td data-label="gp ea." class="w-16 text-center align-middle tabular-nums" title="Full value: masterwork and enhancement included">{g.value.toLocaleString()}</td>
-                {#if anyCharges && !editing}<td></td>{/if}
                 <td data-label="Notes" class="align-middle text-xs">
                   <span class="opacity-70">{g.kind === 'weapon' ? 'Weapon' : (p as ArmorPiece).kind === 'shield' ? 'Shield' : 'Armor'}</span>
                   {#if p.notCarried}<span class="chip ml-1 py-0 text-[0.6rem] uppercase">away</span>{/if}
