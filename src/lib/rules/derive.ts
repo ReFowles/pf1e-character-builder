@@ -18,7 +18,7 @@ import { BonusSet, bonus, stack, type Bonus, type Total } from './bonuses';
 import { findCondition } from './conditions';
 import { tryEvaluate, type Vars } from './expr';
 import { abilityMod, round2 } from './math';
-import { effectiveAcp, gearValue, isMasterwork } from './gear';
+import { compositeBow, effectiveAcp, gearValue, isMasterwork } from './gear';
 import { MATERIALS, armorAfterMaterial, materialDamage, materialWeight } from './materials';
 import { armorDurability, weaponDurability, type Durability } from './durability';
 import { SKILL_BY_KEY, isClassSkill, subtypeKey, type SkillDef } from './skills';
@@ -640,6 +640,8 @@ export function derive(c: Character): Derived {
     const keys = ['attack', `attack.${w.kind}`];
     const durability = weaponDurability(w);
     const broken = durability?.broken ? -2 : 0;
+    // A composite bow adds Strength to damage up to its rating, whatever the damage ability is set to.
+    const bow = w.strRating !== null ? compositeBow(w.strRating, mods.str) : null;
     const attackBreakdown = stack([
       babPart,
       bonus('attack', mods[w.attackAbility], w.attackAbility.toUpperCase()),
@@ -647,13 +649,14 @@ export function derive(c: Character): Derived {
       { key: 'attack', value: w.enhancement || (isMasterwork(w) ? 1 : 0), type: 'enhancement', source: w.enhancement ? 'Enhancement' : 'Masterwork' },
       bonus('attack', w.attackMisc, 'Misc'),
       bonus('attack', w.nonProficient ? -4 : 0, 'Not proficient'),
+      bonus('attack', bow?.attack ?? 0, `Str below the bow's +${w.strRating} rating`),
       bonus('attack', broken, 'Broken'),
       ...set.list(keys),
     ]);
     const offset = attackBreakdown.total - bab;
-    const dmgMod = w.damageAbility === 'none' ? 0 : Math.floor(mods[w.damageAbility] * w.damageMultiplier);
+    const dmgMod = bow ? bow.damage : w.damageAbility === 'none' ? 0 : Math.floor(mods[w.damageAbility] * w.damageMultiplier);
     const damageBreakdown = stack([
-      bonus('damage', dmgMod, w.damageAbility === 'none' ? 'No ability' : `${w.damageAbility.toUpperCase()}${w.damageMultiplier !== 1 ? ` (×${w.damageMultiplier})` : ''}`),
+      bonus('damage', dmgMod, bow ? `STR (bow rated +${w.strRating})` : w.damageAbility === 'none' ? 'No ability' : `${w.damageAbility.toUpperCase()}${w.damageMultiplier !== 1 ? ` (×${w.damageMultiplier})` : ''}`),
       { key: 'damage', value: w.enhancement, type: 'enhancement', source: 'Enhancement' },
       bonus('damage', w.damageMisc, 'Misc'),
       bonus('damage', materialDamage(w.material), 'Alchemical silver'),

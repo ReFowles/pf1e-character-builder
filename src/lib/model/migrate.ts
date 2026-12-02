@@ -3,7 +3,7 @@ import { splitCrit } from './crit';
 import { isClassSkill } from '../rules/skills';
 import { RETIRED_MACRO_FEATS, bonusRowsFor, featKey } from '../rules/featBonuses';
 import { round2 } from '../rules/math';
-import { enchantCost } from '../rules/gear';
+import { compositeCost, enchantCost, ratingFromName } from '../rules/gear';
 import { presetEffects } from '../rules/itemEffects';
 import { coinsToGp } from '../rules/tables';
 import { consumableKindOf } from '../rules/consumables';
@@ -294,6 +294,19 @@ STEPS[19] = (d) => {
   });
   return { ...d, items, weapons };
 };
+
+STEPS[20] = (d) => ({
+  ...d,
+  // Composite bows got a Strength rating, read from the name. A price that already had the rating in it keeps its total.
+  weapons: arr(d.weapons).map((w) => {
+    const name = String(w.name ?? '');
+    const strRating = ratingFromName(name);
+    if (strRating === null) return { ...w, strRating: null };
+    const cost = compositeCost({ strRating, name });
+    const price = Number(w.price) || 0;
+    return { ...w, strRating, price: price - cost >= (/short/i.test(name) ? 75 : 100) ? price - cost : price };
+  }),
+});
 
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { make, newCharacter } from '../model/defaults';
 import { derive } from './derive';
-import { effectiveAcp, gearValue, isMasterwork } from './gear';
+import { compositeBow, effectiveAcp, gearValue, isMasterwork, plainPrice, ratingFromName } from './gear';
 
 describe('gear', () => {
   it('prices masterwork and enhanced weapons', () => {
@@ -79,3 +79,36 @@ describe('ammunition', () => {
   });
 });
 
+describe('composite bows', () => {
+  it('reach the weapon on the sheet: capped damage and the attack penalty', () => {
+    const c = newCharacter();
+    c.abilities.str.base = 16;
+    const bow = { ...make.weapon(), name: 'Composite longbow', kind: 'ranged' as const, attackAbility: 'dex' as const, damageAbility: 'none' as const, damage: '1d8', strRating: 1 };
+    c.weapons.push(bow);
+    expect(derive(c).weapons[bow.id].damageBonus).toBe(1);
+    const base = derive(c).weapons[bow.id].attacks[0];
+    bow.strRating = 5;
+    expect(derive(c).weapons[bow.id].damageBonus).toBe(3);
+    expect(derive(c).weapons[bow.id].attacks[0]).toBe(base - 2);
+  });
+
+  it('add Strength to damage up to the rating, and penalise attacks when the archer is too weak', () => {
+    expect(compositeBow(2, 3)).toEqual({ damage: 2, attack: 0 });
+    expect(compositeBow(2, 2)).toEqual({ damage: 2, attack: 0 });
+    expect(compositeBow(4, 3)).toEqual({ damage: 3, attack: -2 });
+    // A Strength penalty always applies, and a plain composite bow (rating 0) adds nothing.
+    expect(compositeBow(0, -1)).toEqual({ damage: -1, attack: -2 });
+    expect(compositeBow(0, 3)).toEqual({ damage: 0, attack: 0 });
+  });
+
+  it('read their rating from the name', () => {
+    expect([ratingFromName('Composite longbow (+2)'), ratingFromName('Composite Shortbow'), ratingFromName('composite longbow +3 Str'), ratingFromName('Longbow'), ratingFromName('Longsword (+1)')]).toEqual([2, 0, 3, null, null]);
+  });
+
+  it('cost 100 gp a point (75 for a shortbow), and typing a total still finds the plain price', () => {
+    const bow = { name: 'Composite longbow', price: 100, masterwork: false, enhancement: 0, strRating: 2 };
+    expect(gearValue(bow, 'weapon')).toBe(300);
+    expect(gearValue({ ...bow, name: 'Composite shortbow', price: 75 }, 'weapon')).toBe(225);
+    expect(plainPrice(300, bow, 'weapon')).toBe(100);
+  });
+});

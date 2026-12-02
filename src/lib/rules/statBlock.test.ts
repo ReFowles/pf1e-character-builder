@@ -29,7 +29,7 @@ describe('stat block', () => {
     expect(text).toMatch(/^AC 21, touch 13, flat-footed 19 \(.*\+6 armor.*\+2 shield.*\)$/m);
     expect(text).toMatch(/^Fort \+5, Ref \+4, Will \+0$/m);
     expect(text).toMatch(/^Melee \+1 longsword \+4 \(1d8\+8\/19–20\)$/m);
-    expect(text).toMatch(/^Ranged composite longbow \(\+2\) \+4 \(1d8\+3\/×3\)$/m);
+    expect(text).toMatch(/^Ranged composite longbow \(\+2\) \+4 \(1d8\+2\/×3\)$/m);
     expect(text).toMatch(/^Str 17, Dex 14, Con 14, Int 12, Wis 10, Cha 8$/m);
     expect(text).toMatch(/^Skills .*Perception \+6/m);
     expect(text).toMatch(/^Feats Cleave, Dodge, Iron Will, Power Attack/m);

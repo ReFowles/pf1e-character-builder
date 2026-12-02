@@ -270,3 +270,17 @@ describe('schema 19 → 20', () => {
     expect(c.items[0].ammo).toBeNull();
   });
 });
+
+describe('schema 20 → 21', () => {
+  it('gives composite bows their Strength rating from the name, keeping a price that already included it', () => {
+    const out = migrate({
+      schemaVersion: 20,
+      weapons: [
+        { name: 'Composite longbow (+2)', price: 300 },
+        { name: 'Composite longbow (+2)', price: 100 },
+        { name: 'Longsword', price: 15 },
+      ],
+    });
+    expect(out.weapons.map((w: { strRating: number | null; price: number }) => [w.strRating, w.price])).toEqual([[2, 100], [2, 100], [null, 15]]);
+  });
+});

@@ -13,6 +13,28 @@ interface Enchantable {
   price: number;
   material?: MaterialId;
   specials?: Pick<GearSpecial, 'bonus' | 'price'>[];
+  /** Composite bows (see `compositeCost`). */
+  strRating?: number | null;
+  name?: string;
+}
+
+/** What a composite bow's Strength rating adds to its price: 100 gp a point for a longbow, 75 gp for a shortbow. */
+export const compositeCost = (g: { strRating?: number | null; name?: string }) => Math.max(0, g.strRating ?? 0) * (/short/i.test(g.name ?? '') ? 75 : 100);
+
+/**
+ * A composite bow in the hands of someone with this Strength modifier: the damage it adds (their
+ * modifier, capped at the bow's rating; a penalty always applies) and the −2 on attacks when they
+ * are too weak for it.
+ */
+export function compositeBow(strRating: number, strMod: number): { damage: number; attack: number } {
+  return { damage: Math.min(strMod, Math.max(0, strRating)), attack: strMod < strRating ? -2 : 0 };
+}
+
+/** Read a bow's rating from its name ("Composite longbow (+2)", "composite shortbow +1 Str"); 0 for a plain composite bow, null for anything else. */
+export function ratingFromName(name: string): number | null {
+  if (!/composite/i.test(name)) return null;
+  const m = /\(\s*\+?(\d+)(?:\s*str(?:ength)?)?\s*\)/i.exec(name) ?? /\+(\d+)\s*str/i.exec(name);
+  return m ? Number(m[1]) : 0;
 }
 
 /** The enhancement a piece is priced as: its own bonus plus its special abilities' (a +1 flaming sword: 2). */
@@ -41,7 +63,8 @@ function priced(g: Enchantable & Partial<Pick<Weapon, 'weight' | 'handedness'>> 
 }
 
 /** Full value in gp: the plain item's price plus masterwork, enhancement and special material. */
-export const gearValue = (g: Enchantable & { weight?: number; handedness?: Weapon['handedness']; kind?: string; category?: string }, kind: GearKind) => round2(itemValue(priced(g, kind), kind));
+export const gearValue = (g: Enchantable & { weight?: number; handedness?: Weapon['handedness']; kind?: string; category?: string }, kind: GearKind) =>
+  round2(itemValue(priced(g, kind), kind) + (kind === 'weapon' ? compositeCost(g) : 0));
 
 /** Armor check penalty (a number ≤ 0): masterwork armor and shields are 1 easier, mithral 3, a darkwood shield 2. */
 export const effectiveAcp = (a: { masterwork: boolean; enhancement: number; checkPenalty: number; material?: MaterialId; kind?: 'armor' | 'shield' }) =>
@@ -49,7 +72,7 @@ export const effectiveAcp = (a: { masterwork: boolean; enhancement: number; chec
 
 /** The plain price that makes the full value `total` once masterwork, enhancement and material are added (typing a total into the gp field). */
 export const plainPrice = (total: number, g: Enchantable & { weight?: number; handedness?: Weapon['handedness']; kind?: string; category?: string }, kind: GearKind) =>
-  plainPriceFor(total, priced(g, kind), kind);
+  plainPriceFor(total - (kind === 'weapon' ? compositeCost(g) : 0), priced(g, kind), kind);
 
 /** The stored check penalty that gives the typed (already eased) penalty once masterwork or the material is applied. */
 export const storedAcp = (typed: number, g: { masterwork: boolean; enhancement: number; material?: MaterialId; kind?: 'armor' | 'shield' }) => {

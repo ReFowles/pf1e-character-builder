@@ -197,6 +197,11 @@ export interface Weapon extends Identified {
   hpDamage: number;
   /** Price of the plain weapon in gp; masterwork and enhancement costs are added on top (see rules/gear.ts). */
   price: number;
+  /**
+   * Composite bows: the Strength rating the bow is built for. Its user adds their Strength bonus to damage up to
+   * this, and takes −2 on attacks if their modifier is lower. null for every other weapon.
+   */
+  strRating: number | null;
   /** Ammunition this weapon can fire: ids of items in Equipment (several weapons can share a stack). */
   ammoIds: string[];
   /** Special abilities (flaming, keen); they raise the price as extra enhancement or by a flat amount. */
