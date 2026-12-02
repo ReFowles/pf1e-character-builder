@@ -12,6 +12,8 @@ export interface SortableOptions {
 export function sortable(node: HTMLElement, options: SortableOptions) {
   let opts = options;
   let from = -1;
+  /** The row in hand, marked so it can look picked up. Rows are keyed, so the element moves with it. */
+  let held: HTMLElement | null = null;
   node.dataset.sortable = '';
 
   // A row belongs to this list only if no nested sortable list sits between them.
@@ -30,6 +32,8 @@ export function sortable(node: HTMLElement, options: SortableOptions) {
     from = Number(row!.dataset.sortIndex);
     node.setPointerCapture(e.pointerId);
     node.classList.add('sorting');
+    held = row!;
+    held.dataset.dragging = '';
   }
 
   function move(e: PointerEvent) {
@@ -45,6 +49,8 @@ export function sortable(node: HTMLElement, options: SortableOptions) {
     from = -1;
     node.releasePointerCapture(e.pointerId);
     node.classList.remove('sorting');
+    delete held?.dataset.dragging;
+    held = null;
   }
 
   node.addEventListener('pointerdown', down);
