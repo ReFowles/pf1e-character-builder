@@ -461,6 +461,11 @@
     padding: 0.35rem 0;
     border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 15%, transparent);
   }
+  /* As on wider screens, no rule under the last row. */
+  .dyn-table:not(.keep-table, .cards) > tbody.dyn-item:nth-last-child(1 of .dyn-item) > tr:last-child,
+  .dyn-table:not(.keep-table, .cards) > tbody:not(.dyn-item) > tr:nth-last-child(1 of :not(.print-row)) {
+    border-bottom: 0;
+  }
   .dyn-table:not(.keep-table) tbody td {
     display: flex;
     flex: 1 1 6rem;
