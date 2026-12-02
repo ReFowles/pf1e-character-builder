@@ -1060,6 +1060,28 @@ await toggleEdit('classes');
   await ctx.close();
 }
 
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  // Valeros as an 8th-level warpriest, then a sacred fist.
+  const k = { ...fixture.classes[0], name: 'Warpriest', presetId: 'warpriest', bab: '3/4', archetypes: [] };
+  const wp = { ...fixture, classes: [k], favoredClassIds: [k.id], levels: Array.from({ length: 8 }, (_, i) => ({ ...fixture.levels[0], id: `wp-${i}`, classId: k.id, gestaltClassId: '' })) };
+  await seedCharacter(p, wp);
+  console.log('— archetype unarmed strikes');
+  await p.goto(`${args.url}/#core`);
+  const offense = p.locator('[data-section=offense]');
+  check('a plain warpriest has no flurry', (await offense.getByText('Flurry of Blows', { exact: true }).count()) === 0);
+  await p.getByRole('button', { name: 'Warpriest progression table' }).click();
+  const prog = p.getByRole('dialog', { name: 'Warpriest progression' });
+  await prog.getByLabel('Add an archetype').fill('Sacred Fist');
+  await p.locator('.select-list:popover-open').getByRole('option', { name: 'Sacred Fist', exact: true }).click();
+  await prog.getByRole('button', { name: 'Close' }).click();
+  await expectText('Sacred Fist adds an unarmed strike at the monk table', offense.getByText(/^1d10/).first(), /^1d10/);
+  await expectText('and flurries on the warpriest BAB', offense.getByText('Flurry of Blows', { exact: true }).locator('..'), /Flurry of Blows\s*[+-]\d+\/[+-]\d+\/[+-]\d+\/[+-]\d+$/i);
+  await ctx.close();
+}
+
 if (errors.length) {
   failed += errors.length;
   console.log('page errors:', errors);

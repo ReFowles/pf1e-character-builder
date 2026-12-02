@@ -93,17 +93,14 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 **Shipped.** `Weapon.unarmed` and `Weapon.flurry` (schema 18; rows named "Unarmed strike" were marked, keeping typed dice as an override). `rules/unarmed.ts`: blank damage on an unarmed row comes from the best of Monk, Monk (Unchained) and Brawler levels on the monk table (they don't stack), else 1d3 (nonlethal without Improved Unarmed Strike), scaled from Medium to the character's size; temporary size changes apply on top. `derive()` gives each flurry-marked weapon its flurry lines: Monk (Two-Weapon Fighting style at −2, monk level as BAB, extra attacks at 1st/8th/15th), Unchained Monk (extra attacks at the highest bonus at 1st and 11th) and Brawler's Flurry (−2, from 2nd, extra attacks at 2nd/8th/15th). Picking one of those classes or the feat adds the row; removing the last source offers to remove it; "+ / − Unarmed strike" in Offense's edit mode does it by hand. Weapons picked from the data are marked Flurry when they're monk weapons (curated names).
 
-### 4b. Archetypes (next)
+### 4b. Archetypes
 
-**Goal.** Archetypes that change unarmed damage or flurry follow from `ClassDef.archetypes`, through a curated table in `rules/unarmed.ts` (`{ class, archetype, unarmedAs?, flurry? }`), unit-tested per entry against the archetype text in `public/data/archetypes.json`.
+**Shipped.** `unarmedProgression()` in `rules/unarmed.ts` reads `ClassDef.archetypes`, following each archetype's text in `public/data/archetypes.json` (one unit test per rule). Unarmed damage on the monk table: warpriest Sacred Fist and magus Esoteric (class level), paladin Iroran Paladin (half, minimum 1), bloodrager Bloody-Knuckled Rowdy (level − 2 from 3rd), and magus Iron-Ring Striker and samurai Brawling Blademaster, the only two whose levels stack with other classes'. Monk changes: Sohei stops at 1d6, Water Dancer is 4 levels lower, Softstrike is 4 lower when lethal and 4 higher when nonlethal (shown in the damage tooltip, up to 4d8); Menhir Guardian (claws), Exemplar and Strangler replace unarmed strike. Flurries: Sensei, Tetori, Water Dancer and Strangler lose theirs; Sacred Fist and Elemental Ascetic (Elemental Flurry) flurry like a monk on their own BAB. Picking or removing an archetype adds the Offense row or offers to remove it.
 
-- **Unarmed damage as a monk** from other classes: warpriest Sacred Fist, paladin Iroran Paladin, magus Iron-Ring Striker, bloodrager Bloody-Knuckled Rowdy, kineticist Elemental Ascetic, and the others the data lists; check each for its effective level (some are "level − 3", some full).
-- **Flurry changed or removed**: Sensei and Monk of the Empty Hand lose flurry; Zen Archer flurries with bows; Sohei with any weapon group it picks; Master of Many Styles and Martial Artist variants. Sacred Fist gains Flurry of Blows (as monk, warpriest level as BAB).
-- **Brawler archetypes** that alter Brawler's Flurry (Hinyasi, Verdant Grappler, Winding Path Renegade).
-- **Check first.** Whether a stacking clause exists for any archetype that adds levels to another class's unarmed damage (default stays "best, no stacking").
+- **Not done.** Flurry with other weapons (Far Strike thrown weapons, Sohei weapon training, Menhir Guardian claws, Hellcat light mace) is the per-weapon Flurry box, not automatic. Conditional ones (druid Skinshaper while skinshaping, Medium of the Master while channeling a champion) and ki-spent extra attacks stay manual. Zen Archer isn't in the bundled data, and the data's "Monk of the Empty Hand" carries Menhir Guardian's features, so it's left out until the import is checked.
 
 ---
 
 ## Build order
 
-Everything above is built except 4b. Remaining smaller items are listed under each section as **Not done** or **Still to do**.
+Everything above is built. Remaining smaller items are listed under each section as **Not done** or **Still to do**.

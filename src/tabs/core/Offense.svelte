@@ -87,6 +87,7 @@
     [
       `${wd.damageDice || '—'}${wd.damageDice !== wd.baseDice ? ` (${wd.baseDice} before size change)` : ''}`,
       wd.unarmed && (w.damage.trim() ? `Typed dice; clear them for ${wd.unarmed.dice} (${wd.unarmed.source})` : `Unarmed: ${wd.unarmed.source}`),
+      wd.unarmed?.nonlethalDice && !w.damage.trim() && `${wd.unarmed.nonlethalDice} when dealing nonlethal damage`,
       wd.unarmed && !wd.unarmed.lethal && 'Nonlethal: −4 to attack to deal lethal damage. Provokes attacks of opportunity without Improved Unarmed Strike.',
       breakdown(wd.damageBreakdown),
       ...wd.extraDamage.map((x) => `${plusNotation(x.notation)} ${x.type || x.macro || 'extra'}${x.macro ? ` (${x.macro})` : ''}, not multiplied on a critical`),
@@ -124,8 +125,8 @@
       ]}
     />
     <p>Ranged weapons track ammunition: one row per kind (arrows, cold iron arrows…) with − to use one. Dashed chips are extra dice from active macros.</p>
-    <p><strong>Unarmed strike</strong> works out its own dice when Damage is blank: 1d3 nonlethal, lethal with Improved Unarmed Strike, and the monk table for monk and brawler levels (the best class; they don't stack), scaled for size. Picking those classes or the feat adds the row; the button beside Find weapon adds or removes it.</p>
-    <p><strong>Flurry</strong>: weapons marked Flurry show a second attack line for Flurry of Blows (monk: −2, monk level as BAB, extra attacks at 1st, 8th, 15th; unchained monk: extra attacks at full bonus at 1st and 11th) or Brawler's Flurry (−2, extra attacks at 2nd, 8th, 15th).</p>
+    <p><strong>Unarmed strike</strong> works out its own dice when Damage is blank: 1d3 nonlethal, lethal with Improved Unarmed Strike, and the monk table for monk and brawler levels and archetypes that use it (Sacred Fist, Iroran Paladin, Iron-Ring Striker, Sohei, Water Dancer…), scaled for size. The best class counts; only archetypes that say so stack. Picking those classes, archetypes or the feat adds the row; the button beside Find weapon adds or removes it.</p>
+    <p><strong>Flurry</strong>: weapons marked Flurry show a second attack line for Flurry of Blows (monk: −2, monk level as BAB, extra attacks at 1st, 8th, 15th; unchained monk: extra attacks at full bonus at 1st and 11th) or Brawler's Flurry (−2, extra attacks at 2nd, 8th, 15th). Sacred Fist and Elemental Ascetic flurry like a monk on their own BAB; Sensei, Tetori, Water Dancer and Strangler don't flurry.</p>
     <p>Extra attacks come every 5 points of BAB above +5 (−5 each). Damage adds the damage ability modifier × its multiplier (½ off-hand, 1½ two-handed), enhancement and damage bonuses.</p>
   {/snippet}
   <div class="grid grid-cols-4 gap-2">

@@ -7,6 +7,7 @@
   import Combobox from '../../lib/ui/Combobox.svelte';
   import { classLabel } from '../../lib/ui/options';
   import { addFeatureUses, featureOnSheet, usesText } from '../../lib/rules/featureUses';
+  import { ensureUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
 
   interface Props {
     open: boolean;
@@ -45,8 +46,21 @@
     if (!k || !isPick || !options.some((a) => a.name === name)) return;
     if (!k.archetypes.includes(name)) k.archetypes.push(name);
     query = '';
+    unarmedAfterArchetype(name);
   }
-  const removeArchetype = (name: string) => k && (k.archetypes = k.archetypes.filter((n) => n !== name));
+  function removeArchetype(name: string) {
+    if (!k) return;
+    k.archetypes = k.archetypes.filter((n) => n !== name);
+    unarmedAfterArchetype(name);
+  }
+  /** Archetypes can bring unarmed strikes (Sacred Fist) or take them away (Strangler). */
+  function unarmedAfterArchetype(name: string) {
+    if (hasUnarmedSource(c)) {
+      if (ensureUnarmed(c)) app.notify(`${name}: unarmed strike added to Offense`);
+    } else if (c.weapons.some((w) => w.unarmed)) {
+      app.notify(`Nothing on the sheet improves unarmed strikes now. The unarmed strike stays (1d3 nonlethal).`, { label: 'Remove it', run: () => removeUnarmed(app.char) });
+    }
+  }
 
   const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
   const onSheet = (name: string) => !!k && c.classAbilities.some((a) => a.classId === k.id && isFeature(a.name, name));

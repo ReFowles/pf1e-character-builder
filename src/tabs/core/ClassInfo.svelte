@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { UNARMED_CLASSES, ensureUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
+  import { UNARMED_CLASSES, classGrantsFlurry, classGrantsUnarmed, ensureUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
   import { fromClass, removeClassUses } from '../../lib/rules/featureUses';
   import { classKnowledges, make } from '../../lib/model/defaults';
   import { toggle } from '../../lib/arrays';
@@ -127,7 +127,7 @@
     // Its tracked abilities and pools (Rage, Ki Pool) stay unless you say so.
     const left = fromClass(c, k.id);
     // Its unarmed strike row too, unless another class or Improved Unarmed Strike still improves it.
-    const unarmed = !!k.presetId && k.presetId in UNARMED_CLASSES && !hasUnarmedSource(c) && c.weapons.some((w) => w.unarmed);
+    const unarmed = (classGrantsUnarmed(k) || classGrantsFlurry(k)) && !hasUnarmedSource(c) && c.weapons.some((w) => w.unarmed);
     const n = left.abilities.length + left.pools.length + +unarmed;
     if (n) {
       const names = [...left.abilities, ...left.pools].map((x) => x.name).concat(unarmed ? ['Unarmed strike'] : []).join(', ');
