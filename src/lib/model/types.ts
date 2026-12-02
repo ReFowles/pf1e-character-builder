@@ -575,6 +575,40 @@ export interface CraftProject extends Identified {
   /** Finished and handed to Equipment. */
   done: boolean;
   notes: string;
+  /** The item as picked from the rules data (weight, slot, aura, effects), copied into Equipment when it is finished; null for a typed-in project. */
+  template: Item | null;
+  /** A custom magic item's parts, priced by the builder; null when the price was typed or came from the rules data. */
+  build: CraftBuild | null;
+}
+
+export const CRAFT_EFFECTS = [
+  'ability', 'armor', 'naturalArmor', 'deflection', 'acOther', 'saveResistance', 'saveOther', 'skill', 'weapon', 'bonusSpell', 'spellResistance',
+  'spellScroll', 'spellPotion', 'spellWand', 'spellCommand', 'spellContinuous', 'flat',
+] as const;
+export type CraftEffectKind = (typeof CRAFT_EFFECTS)[number];
+
+/** One thing a custom magic item does, as the pricing table sees it. */
+export interface CraftComponent extends Identified {
+  kind: CraftEffectKind;
+  /** What it is, in the player's words ("+2 Dexterity", "fly"). */
+  label: string;
+  /** Size of a bonus, the spell resistance granted, or gp for a flat amount. */
+  bonus: number;
+  /** Spell effects: spell level (0 counts as ½) and caster level. */
+  spellLevel: number;
+  casterLevel: number;
+  /** Continuous effects: the spell's own duration, which scales the price. */
+  duration: 'rounds' | 'minutes' | 'tenMinutes' | 'hours' | 'day';
+  /** Command-word and use-activated effects: uses per day; 0 for unlimited. */
+  perDay: number;
+}
+
+export interface CraftBuild {
+  components: CraftComponent[];
+  /** Takes no body slot: twice the price. */
+  slotless: boolean;
+  /** Other adjustments in percent (−10 needs a skill to use, −30 a class or alignment). */
+  adjust: number;
 }
 
 export interface Crafting {

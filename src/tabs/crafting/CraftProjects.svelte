@@ -1,6 +1,11 @@
 <script lang="ts">
   import { make } from '../../lib/model/defaults';
-  import type { CraftProject } from '../../lib/model/types';
+  import type { CraftProject, Item } from '../../lib/model/types';
+  import { consumablePrice, consumableSpec, type ConsumableKind } from '../../lib/rules/consumables';
+  import { consumableItem, itemFromDb } from '../../lib/rules/dbItems';
+  import { auraText } from '../../lib/rules/items';
+  import DbPicker from '../../lib/ui/DbPicker.svelte';
+  import CustomItemDialog from './CustomItemDialog.svelte';
   import { craftDc, craftedItem, isComplete, logSession, materialsCost, sessionProgress, sessionsLeft } from '../../lib/rules/crafting';
   import { addGp, payGp } from '../../lib/rules/selling';
   import { app } from '../../lib/state.svelte';
@@ -22,6 +27,19 @@
   let results = $state<Record<string, number | undefined>>({});
   const resultFor = (p: CraftProject) => results[p.id] ?? 10 + checkFor(p).total;
   const unit = (p: CraftProject, n: number) => (p.kind === 'magic' ? (n === 1 ? 'day' : 'days') : n === 1 ? 'week' : 'weeks');
+
+  // Looking up an existing item (or a potion, scroll or wand of a spell) to craft.
+  let pickerMode = $state<'gear' | ConsumableKind>('gear');
+  /** A project for an item from the rules data: magic items are made with the tab's skill against their caster level. */
+  function addFromItem(item: Item, cl: number) {
+    c.crafting.projects.push({ ...make.craftProject(item.magic ? 'magic' : 'mundane'), name: item.name, price: item.price, cl: Math.max(1, cl), template: item });
+  }
+  /** The project whose price builder is open. */
+  let building = $state<CraftProject | null>(null);
+  function addCustom() {
+    c.crafting.projects.push({ ...make.craftProject('magic'), build: { components: [make.craftComponent()], slotless: false, adjust: 0 } });
+    building = c.crafting.projects[c.crafting.projects.length - 1];
+  }
 
   function pay(p: CraftProject) {
     const cost = materialsCost(p);
@@ -61,7 +79,9 @@
     ['Pay materials', 'Takes the materials cost out of your carried coins, making change. Undo on the toast puts it back.'],
     ['Log 8 hours / Log a week', 'Adds a day\'s pace (magic) or a week\'s check × DC in silver (mundane) to the progress. A mundane week uses the check result typed beside it, or taking 10 if left alone.'],
     ['Worked / days', 'Market price done so far and sessions logged. Both can be typed over to correct them.'],
-    ['Add to Equipment', 'Puts the finished item in your gear with its price and caster level.'],
+    ['Add to Equipment', 'Puts the finished item in your gear with its price and caster level. An item picked from the rules data keeps its weight, slot, aura and bonuses.'],
+    ['+ Custom magic item / Price builder', 'Works out a new magic item\'s price from what it does (bonuses, spell effects, slot), using the Core Rulebook\'s pricing table. The project\'s price follows the build.'],
+    ['Find item to craft', 'Looks up gear and magic items in the rules data and starts a project at their price and caster level. Switch the list to potions, scrolls or wands to make one from a spell at the standard price.'],
   ] as const;
 </script>
 
@@ -88,7 +108,7 @@
               <Field label="Kind">
                 <Select bind:value={p.kind} options={[{ value: 'magic' as const, label: 'Magic' }, { value: 'mundane' as const, label: 'Mundane' }]} aria-label="Kind of item" />
               </Field>
-              <Field label="Price (gp)"><NumInput bind:value={p.price} aria-label="Market price in gp" /></Field>
+              <Field label={p.build ? 'Price (built)' : 'Price (gp)'}><NumInput bind:value={p.price} aria-label="Market price in gp" title={p.build ? 'Worked out by the price builder; open it to change what the item does' : undefined} /></Field>
             </div>
             {#if editing}
               <div class="grid grid-cols-[4rem_4rem_minmax(0,1fr)] gap-1.5">
@@ -129,6 +149,7 @@
               <span class="opacity-70">{unit(p, p.sessions)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2 print:hidden">
+              {#if p.build && !p.done}<button type="button" class="btn" title="Change what the item does and reprice it" onclick={() => (building = p)}>Price builder…</button>{/if}
               {#if p.done}
                 <span class="text-sm opacity-70">In Equipment ✓</span>
               {:else}
@@ -158,8 +179,42 @@
         {#snippet tools()}
           <button type="button" class="add-btn" onclick={() => c.crafting.projects.push(make.craftProject('magic'))}>+ Magic item</button>
           <button type="button" class="add-btn" onclick={() => c.crafting.projects.push(make.craftProject('mundane'))}>+ Mundane item</button>
+          <button type="button" class="add-btn" title="Work out a new magic item's price from what it does" onclick={addCustom}>+ Custom magic item</button>
+          <Select
+            class="w-40 text-sm"
+            bind:value={pickerMode}
+            options={[
+              { value: 'gear' as const, label: 'Gear & magic items' },
+              { value: 'potion' as const, label: 'Potions (by spell)' },
+              { value: 'scroll' as const, label: 'Scrolls (by spell)' },
+              { value: 'wand' as const, label: 'Wands (by spell)' },
+            ]}
+            aria-label="What to look up"
+          />
+          {#if pickerMode === 'gear'}
+            <DbPicker kind="items" label="Find item to craft" onpick={(it) => addFromItem(itemFromDb(it), it.aura?.cl ?? 0)}>
+              {#snippet detail(it)}{it.category}{it.slot ? ` · ${it.slot}` : ''}{it.aura ? ` · ${auraText(it.aura)}` : ''} · {it.price}{/snippet}
+            </DbPicker>
+          {:else}
+            {@const kind = pickerMode}
+            <DbPicker
+              kind="spells"
+              label="Find {kind} spell to craft"
+              filter={(sp) => !!consumableSpec(sp, kind)}
+              onpick={(sp) => {
+                const spec = consumableSpec(sp, kind)!;
+                addFromItem(consumableItem(kind, sp, spec), spec.casterLevel);
+              }}
+            >
+              {#snippet detail(sp)}
+                {@const spec = consumableSpec(sp, kind)}
+                {#if spec}level {spec.level} · CL {spec.casterLevel} · {consumablePrice(kind, spec.level, spec.casterLevel).toLocaleString()} gp{/if}
+              {/snippet}
+            </DbPicker>
+          {/if}
         {/snippet}
       </DynamicList>
     {/snippet}
   </EditMode>
+  <CustomItemDialog bind:project={building} />
 </Section>

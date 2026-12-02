@@ -1,9 +1,8 @@
 <script lang="ts">
   import { make } from '../../lib/model/defaults';
-  import { parseGp } from '../../lib/model/migrate';
-  import { COIN_KINDS, MAGIC_SLOTS, type Item, type MagicSlot } from '../../lib/model/types';
-  import { effectLabel, presetEffects } from '../../lib/rules/itemEffects';
-  import { uid } from '../../lib/model/id';
+  import { COIN_KINDS, type Item } from '../../lib/model/types';
+  import { effectLabel } from '../../lib/rules/itemEffects';
+  import { consumableItem, itemFromDb } from '../../lib/rules/dbItems';
   import { moveItem } from '../../lib/arrays';
   import { sortable } from '../../lib/ui/sortable';
   import { round2 } from '../../lib/rules/math';
@@ -27,7 +26,7 @@
   import SellDialog, { type SaleTarget } from './SellDialog.svelte';
   import { goToSection } from '../../lib/ui/goToSection';
   import type { ArmorPiece, Weapon } from '../../lib/model/types';
-  import { CONSUMABLE_CHARGES, CONSUMABLE_MAX_LEVEL, consumableKindOf, consumableName, consumablePrice, consumableSpec, isAlchemicalGear, type ConsumableKind } from '../../lib/rules/consumables';
+  import { CONSUMABLE_MAX_LEVEL, consumablePrice, consumableSpec, isAlchemicalGear, type ConsumableKind } from '../../lib/rules/consumables';
 
   const c = $derived(app.char);
   const d = $derived(app.d);
@@ -151,10 +150,6 @@
     return !siblings[siblings.indexOf(it) + dir];
   };
 
-  const toSlot = (s: string): MagicSlot | '' => {
-    const slot = s === 'wrists' ? 'wrist' : s;
-    return (MAGIC_SLOTS as readonly string[]).includes(slot) ? (slot as MagicSlot) : '';
-  };
 
   const TIPS = [
     ['Hardness and HP (Edit)', 'Hardness and hit points of the item. Leave them blank to use the default for its type, material and enhancement; the HP box on the left is hit points left. A damaged item shows "hp left/max" and is broken at half its hit points.'],
@@ -368,12 +363,7 @@
               label="Find gear or magic item"
               filter={(it) => (!it.weapon || isAlchemicalGear(it.name) || it.category === 'ammo') && !it.armor}
               onpick={(it) => {
-                const slot = it.category === 'magic' ? toSlot(it.slot) || 'slotless' : '';
-                // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
-                const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
-                const magic = it.category === 'magic' || !!it.aura;
-                const charges = it.charges ?? 0;
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: charges ? 'charges' : consumableKindOf(it), charges, tradeGood: it.category === 'tradeGoods', ammo: it.category === 'ammo' ? make.ammo() : null, aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
+                c.items.push(itemFromDb(it));
                 // Powers used so often a day or week (bag of tricks, metamagic rods) become a linked special ability.
                 if (it.uses) {
                   addItemAbility(c, c.items[c.items.length - 1], it.uses);
@@ -399,17 +389,7 @@
                 return !!spec && (spellLevel === null || spec.level === spellLevel);
               }}
               onpick={(sp) => {
-                const spec = consumableSpec(sp, kind)!;
-                c.items.push({
-                  ...make.item(),
-                  name: consumableName(kind, sp.name, spec),
-                  price: consumablePrice(kind, spec.level, spec.casterLevel),
-                  magic: true,
-                  charges: CONSUMABLE_CHARGES[kind],
-                  consumable: kind === 'wand' ? 'charges' : 'quantity',
-                  aura: { school: sp.school, cl: spec.casterLevel },
-                  notes: sp.summary,
-                });
+                c.items.push(consumableItem(kind, sp, consumableSpec(sp, kind)!));
               }}
             >
               {#snippet detail(sp)}

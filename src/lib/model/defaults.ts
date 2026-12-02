@@ -10,6 +10,7 @@ import type {
   CompanionKind,
   CompanionSkill,
   AmmoInfo,
+  CraftComponent,
   CraftProject,
   CraftSpeedStep,
   GearSpecial,
@@ -137,7 +138,8 @@ export const make = {
     flurry: false,
   }),
   craftStep: (label = '', op: CraftSpeedStep['op'] = 'mul', value = 2, dc = 0, enabled = true): CraftSpeedStep => ({ id: uid(), label, op, value, dc, enabled }),
-  craftProject: (kind: CraftProject['kind'] = 'magic'): CraftProject => ({ id: uid(), name: '', kind, price: 0, cl: 1, dc: 15, dcMod: 0, skillId: '', progress: 0, sessions: 0, paid: false, done: false, notes: '' }),
+  craftProject: (kind: CraftProject['kind'] = 'magic'): CraftProject => ({ id: uid(), name: '', kind, price: 0, cl: 1, dc: 15, dcMod: 0, skillId: '', progress: 0, sessions: 0, paid: false, done: false, notes: '', template: null, build: null }),
+  craftComponent: (kind: CraftComponent['kind'] = 'ability'): CraftComponent => ({ id: uid(), kind, label: '', bonus: 2, spellLevel: 1, casterLevel: 1, duration: 'minutes', perDay: 0 }),
   /** What marks an item as ammunition (see `ammoItem` for the whole item). */
   ammo: (): AmmoInfo => ({ masterwork: false, enhancement: 0, material: '', specials: [] }),
   special: (name = '', bonus = 0, price = 0): GearSpecial => ({ id: uid(), name, bonus, price }),

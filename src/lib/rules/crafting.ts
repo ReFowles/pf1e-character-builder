@@ -9,6 +9,7 @@
 // Mundane items: materials cost a third of the price; each week, check result × DC is the
 // progress in silver pieces.
 import { make } from '../model/defaults';
+import { uid } from '../model/id';
 import type { Character, CraftProject, CraftSpeedStep, Item } from '../model/types';
 import { stack, type Bonus, type Total } from './bonuses';
 import { round2 } from './math';
@@ -67,7 +68,9 @@ export function logSession(p: CraftProject, amount: number): void {
 }
 
 /** The finished item, ready for Equipment. */
-export function craftedItem(p: Pick<CraftProject, 'name' | 'kind' | 'price' | 'cl'>): Item {
+export function craftedItem(p: Pick<CraftProject, 'name' | 'kind' | 'price' | 'cl' | 'template'>): Item {
+  // An item picked from the rules data keeps what came with it (weight, slot, aura, effects, charges).
+  if (p.template) return { ...p.template, id: uid(), name: p.name || p.template.name, price: p.price, effects: p.template.effects.map((e) => ({ ...e, id: uid() })) };
   return { ...make.item(), name: p.name || 'Crafted item', price: p.price, magic: p.kind === 'magic', aura: { school: '', cl: p.kind === 'magic' ? p.cl : 0 } };
 }
 

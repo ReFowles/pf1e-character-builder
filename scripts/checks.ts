@@ -1207,6 +1207,21 @@ await toggleEdit('classes');
   await p.goto(`${args.url}/#character`);
   const names = await p.locator('[data-section=equipment] input[aria-label="Item name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   check('the finished item lands in Equipment', names.includes('Cloak of Elvenkind'), names.join(', '));
+  // A custom item is priced from what it does; an existing one comes from the rules data.
+  await p.locator('nav').getByRole('button', { name: 'Crafting', exact: true }).click();
+  await projects.getByRole('button', { name: '+ Custom magic item' }).click();
+  const builder = p.getByRole('dialog').filter({ hasText: 'Price builder' });
+  await builder.getByLabel('Bonus', { exact: true }).fill('4');
+  await builder.getByLabel('Bonus', { exact: true }).blur();
+  await expectText('a +4 ability bonus is priced at 16,000 gp', builder.locator('footer'), /16,000 gp/);
+  await builder.getByRole('button', { name: '+ Effect' }).click();
+  await expectText('a second, lesser bonus counts at 1½: 22,000 gp', builder.locator('footer'), /22,000 gp[\s\S]*11,000 gp/);
+  await builder.getByRole('button', { name: 'Done' }).click();
+  check('the project takes the built price', (await projects.getByLabel('Market price in gp').last().inputValue()) === '22000', await projects.getByLabel('Market price in gp').last().inputValue());
+  await projects.getByRole('button', { name: '⌕ Find item to craft' }).click();
+  await p.getByLabel('Find item to craft', { exact: true }).fill('cloak of resistance +1');
+  await p.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: /^Cloak of Resistance \+1/ }).first().click();
+  check('an item from the rules data starts a project at its price', (await projects.getByLabel('Item being crafted').last().inputValue()) === 'Cloak of Resistance +1' && (await projects.getByLabel('Market price in gp').last().inputValue()) === '1000', await projects.getByLabel('Market price in gp').last().inputValue());
   await ctx.close();
 }
 
