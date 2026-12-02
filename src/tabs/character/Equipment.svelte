@@ -38,8 +38,8 @@
   const gearMenu = (g: GearRow) => [
     { label: 'Sell…', title: 'Sell for half its full value; the gold goes into carried coins', run: () => (selling = g.kind === 'weapon' ? { kind: 'weapon', piece: g.piece } : { kind: 'armor', piece: g.piece }) },
     {
-      label: g.piece.notCarried ? 'Bring it along' : 'Leave it behind (away)',
-      title: 'Away weapons and armor don’t count toward carried weight; armor left behind comes off',
+      label: g.piece.notCarried ? 'Pick up' : 'Drop',
+      title: 'Away weapons and armor don’t count toward carried weight; dropped armor comes off',
       run: () => {
         g.piece.notCarried = !g.piece.notCarried;
         if (g.kind === 'armor' && g.piece.notCarried) g.piece.equipped = false;
@@ -50,7 +50,7 @@
   ];
   const rowMenu = (it: Item) => [
     { label: 'Sell…', title: 'Sell for half its value (trade goods: full value); the gold goes into carried coins', run: () => (selling = { kind: 'item', item: it }) },
-    { label: it.notCarried ? 'Bring it along' : 'Leave it behind (away)', title: 'Away gear (at camp, on a mount) doesn’t count toward carried weight', run: () => (it.notCarried = !it.notCarried) },
+    { label: it.notCarried ? 'Pick up' : 'Drop', title: 'Away gear (at camp, on a mount) doesn’t count toward carried weight', run: () => (it.notCarried = !it.notCarried) },
   ];
 
   // The database picker finds gear, or builds potions, scrolls and wands from the spell list.

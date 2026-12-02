@@ -62,7 +62,7 @@
     ['Spell failure', 'Arcane spell failure: the sum of equipped armor and shield.'],
     ['Concealment', "Miss chance from concealment (blur 20%, displacement 50%). Macros can raise it with the concealment key. The highest source applies (they don't stack); hover lists each source."],
     ['Load', 'Carried weight against your carrying capacity (Equipment, Character tab). Medium and heavy loads cap Dex, add a check penalty and slow you.'],
-    ['Eq', 'Equipped. Stashed armor is disabled: bring it along to wear it.'],
+    ['Eq', 'Equipped. Dropped armor is disabled: pick it up to wear it.'],
     ['Enh', 'Enhancement bonus.'],
     ['Mwk', 'Masterwork: armor check penalty 1 lower (+150 gp). Enhanced armor and some special materials are always masterwork, so the box is locked on. Outside Edit it shows as a Mwk tag.'],
     ['Material chip / Material', "The material's rules (hardness, armor check penalty, weight, price). With none picked, the choices are mithral, adamantine, darkwood, dragonhide."],
@@ -152,7 +152,7 @@
       {#if editing}<th class="text-center">gp</th>{/if}
     {/snippet}
     {#snippet row(a)}
-      <td data-label="Eq" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} disabled={a.notCarried} aria-label="Equipped" title={a.notCarried ? 'Stashed away: bring it along to wear it' : undefined} /></td>
+      <td data-label="Eq" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} disabled={a.notCarried} aria-label="Equipped" title={a.notCarried ? 'Dropped: pick it up to wear it' : undefined} /></td>
       {#if editing}
         <td data-label="Enh" class="cell-fit w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>
         <td data-label="Mwk" class="cell-fit text-center align-middle">

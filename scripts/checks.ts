@@ -861,14 +861,14 @@ await toggleEdit('classes');
   await p.getByRole('dialog', { name: 'Sell Longsword' }).getByRole('button', { name: 'Sell', exact: true }).click();
   check('a sold weapon leaves Offense and pays into coins', (await gearRow('Longsword').count()) === 0 && Number(await carriedGp()) > gpBeforeSword, `${gpBeforeSword} → ${await carriedGp()}`);
   await gearRow('Breastplate').getByRole('button', { name: /^Actions for / }).click();
-  await p.getByRole('menuitem', { name: 'Leave it behind (away)' }).click();
+  await p.getByRole('menuitem', { name: 'Drop' }).click();
   check('armor left behind is marked away', (await gearRow('Breastplate').getByText('away').count()) === 1);
   await gearRow('Breastplate').getByRole('button', { name: 'Breastplate', exact: true }).click();
   await p.waitForTimeout(400);
   check('clicking a name goes to Defense', p.url().endsWith('#core') && (await p.locator('[data-section=defense]').isVisible()));
   await p.goto(`${args.url}/#character`);
   await gearRow('Breastplate').getByRole('button', { name: /^Actions for / }).click();
-  await p.getByRole('menuitem', { name: 'Bring it along' }).click();
+  await p.getByRole('menuitem', { name: 'Pick up' }).click();
 
   console.log('— stashing armor');
   await p.goto(`${args.url}/#core`);
