@@ -374,6 +374,10 @@
   .sorting {
     @apply cursor-grabbing select-none;
   }
+  /* Equipment's weapons, armor and ammunition: one line each, wrapping on narrow screens. */
+  .arms-row {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-ink/10 py-1;
+  }
   /* NPC stat block: one readable column, like a printed Bestiary entry. */
   .stat-block {
     @apply mx-auto w-full max-w-2xl text-sm leading-snug;

@@ -88,6 +88,10 @@
     return out;
   });
 
+  /** Gear rows: everything but ammunition, which is listed with the weapons. */
+  const gearTree = $derived(tree.filter((x) => !x.item.ammo));
+  const ammoItems = $derived(c.items.filter((it) => it.ammo));
+
   const counted = $derived(new Set(carriedItems(c.items).map((i) => i.id)));
   const worn = $derived(new Set(wornItems(c.items).map((i) => i.id)));
 
@@ -135,12 +139,12 @@
   }
   /** Drag: move the dragged item to where the one under the pointer sits, among items in the same container. Returns its new place in the list. */
   function drag(from: number, to: number): number | void {
-    const a = tree[from]?.item;
-    const b = tree[to]?.item;
+    const a = gearTree[from]?.item;
+    const b = gearTree[to]?.item;
     if (!a || !b || a === b || parentOf(a) !== parentOf(b)) return from;
     moveItem(c.items, c.items.indexOf(a), c.items.indexOf(b));
     // Containers carry their contents, so the list position isn't simply `to`.
-    return tree.findIndex((x) => x.item === a);
+    return gearTree.findIndex((x) => x.item === a);
   }
   const isEdge = (it: Item, dir: -1 | 1) => {
     const siblings = c.items.filter((x) => parentOf(x) === parentOf(it));
@@ -174,51 +178,60 @@
   ] as const;
 </script>
 
-<!-- Weapons and armor are edited in Offense and Defense; here they're listed so everything owned is in one place. -->
-{#snippet gearRows(kind: 'weapon' | 'armor', title: string)}
-  {@const rows = gear.filter((g) => g.kind === kind)}
-  {#if rows.length}
-    <Subsection name={kind === 'weapon' ? 'weapons' : 'armor'} {title} class="print:hidden">
-      <table class="dyn-table">
-        <thead>
-          <tr>
-            {#if kind === 'armor'}<th class="text-center" title="Worn">Eqp</th>{/if}
-            <th class="text-center">Qty</th>
-            <th>{kind === 'weapon' ? 'Weapon' : 'Armor / shield'}</th>
-            <th class="text-center" title="Quantity × weight">Wt</th>
-            <th class="text-center" title="Value of one, in gp">gp ea.</th>
-            <th>Notes</th>
-            <th><span class="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each rows as g (g.piece.id)}
-            {@const p = g.piece}
-            <tr class={[{ 'opacity-50': p.notCarried }]}>
-              {#if kind === 'armor'}<td data-label="Eqp" class="cell-fit w-8 text-center align-middle">{#if (p as ArmorPiece).equipped && !p.notCarried}<span title="Worn">✓</span>{:else}<span class="opacity-40">–</span>{/if}</td>{/if}
-              <td data-label="Qty" class="cell-fit w-12 text-center align-middle tabular-nums">{p.quantity}</td>
-              <td data-label={kind === 'weapon' ? 'Weapon' : 'Armor / shield'} class="min-w-36 align-middle">
-                <button type="button" class="w-full truncate px-1 text-left underline decoration-ink/30 underline-offset-2 hover:decoration-ink" title="Edit in {g.section === 'offense' ? 'Offense' : 'Defense'}" onclick={() => goToSection(g.section)}>{p.name || (g.kind === 'weapon' ? 'Weapon' : 'Armor')}</button>
-              </td>
-              <td data-label="Wt" class="cell-fit w-14 text-center align-middle text-xs tabular-nums">{round2(g.weight * p.quantity)}</td>
-              <td data-label="gp ea." class="cell-fit w-16 text-center align-middle tabular-nums" title="Full value: masterwork and enhancement included">{g.value.toLocaleString()}</td>
-              <td data-label="Notes" class="align-middle text-xs">
-                {#if g.kind === 'armor'}<span class="opacity-70">{g.piece.kind === 'shield' ? 'Shield' : 'Armor'}</span>{/if}
-                {#if p.enhancement}<span class="chip ml-1 py-0 text-[0.6rem]">+{p.enhancement}</span>{:else if p.masterwork}<span class="chip ml-1 py-0 text-[0.6rem] uppercase">mwk</span>{/if}
-                {#if p.material}<span class="chip ml-1 py-0 text-[0.6rem]">{p.material.replace('-', ' ')}</span>{/if}
-                {#if p.notCarried}<span class="chip ml-1 py-0 text-[0.6rem] uppercase">away</span>{/if}
-                {#if p.hidden}<span class="chip ml-1 py-0 text-[0.6rem] uppercase" title="Left off the sheet outside edit mode">hidden</span>{/if}
-              </td>
-              <td class="row-actions align-middle whitespace-nowrap">
-                <div class="flex items-center">
-                  <button type="button" class="icon-btn" title="Settings: enhancement, material, quantity, away" aria-label="Settings for {p.name || g.kind}" onclick={() => (settings = g.kind === 'weapon' ? { kind: 'weapon', piece: g.piece } : { kind: 'armor', piece: g.piece })}><Settings size={14} /></button>
-                  <RowMenu label={p.name || g.kind} items={gearMenu(g)} />
-                </div>
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+<!-- Weapons, armor and ammunition in one group, two to a row on wide screens. Weapons and armor are edited in Offense and Defense (or from the gear button); ammunition is edited here. -->
+{#snippet arms(editing: boolean)}
+  {#if gear.length || ammoItems.length}
+    <Subsection name="arms" title="Weapons & armor" class="print:hidden">
+      <ul class="grid gap-x-6 text-sm @3xl:grid-cols-2" aria-label="Weapons, armor and ammunition">
+        {#each gear as g (g.piece.id)}
+          {@const p = g.piece}
+          <li class={['arms-row', { 'opacity-50': p.notCarried }]}>
+            <span class="w-4 shrink-0 text-center" title={g.kind === 'armor' && g.piece.equipped && !p.notCarried ? 'Worn' : undefined}>{g.kind === 'armor' && g.piece.equipped && !p.notCarried ? '✓' : ''}</span>
+            <span class="w-9 shrink-0 text-center tabular-nums" title="Quantity">{p.quantity}</span>
+            <button type="button" class="min-w-16 flex-1 truncate text-left underline decoration-ink/30 underline-offset-2 hover:decoration-ink" title="Edit in {g.section === 'offense' ? 'Offense' : 'Defense'}" onclick={() => goToSection(g.section)}>{p.name || (g.kind === 'weapon' ? 'Weapon' : 'Armor')}</button>
+            <span class="flex shrink-0 flex-wrap items-center gap-1 text-xs">
+              <span class="opacity-70">{g.kind === 'weapon' ? 'Weapon' : g.piece.kind === 'shield' ? 'Shield' : 'Armor'}</span>
+              {#if p.enhancement}<span class="chip py-0 text-[0.6rem]">+{p.enhancement}</span>{:else if p.masterwork}<span class="chip py-0 text-[0.6rem] uppercase">mwk</span>{/if}
+              {#if p.material}<span class="chip py-0 text-[0.6rem]">{p.material.replace('-', ' ')}</span>{/if}
+              {#if p.notCarried}<span class="chip py-0 text-[0.6rem] uppercase">away</span>{/if}
+              {#if p.hidden}<span class="chip py-0 text-[0.6rem] uppercase" title="Left off the sheet outside edit mode">hidden</span>{/if}
+            </span>
+            <span class="w-12 shrink-0 text-right text-xs tabular-nums max-sm:hidden" title="Quantity × weight">{round2(g.weight * p.quantity)} lb</span>
+            <span class="w-16 shrink-0 text-right tabular-nums" title="Full value of one: masterwork, enhancement and material included">{g.value.toLocaleString()} gp</span>
+            <span class="flex w-12 shrink-0 items-center justify-end">
+              <button type="button" class="icon-btn" title="Settings: enhancement, material, special abilities, quantity, away" aria-label="Settings for {p.name || g.kind}" onclick={() => (settings = g.kind === 'weapon' ? { kind: 'weapon', piece: g.piece } : { kind: 'armor', piece: g.piece })}><Settings size={14} /></button>
+              <RowMenu label={p.name || g.kind} items={gearMenu(g)} />
+            </span>
+          </li>
+        {/each}
+        {#each ammoItems as it (it.id)}
+          <li class={['arms-row', { 'opacity-50': !counted.has(it.id) }]}>
+            <span class="w-4 shrink-0"></span>
+            <NumInput class="w-9 shrink-0" bind:value={it.quantity} aria-label="{it.name || 'Ammunition'} quantity" title="Pieces left" />
+            <input class="min-w-16 flex-1" bind:value={it.name} placeholder="arrows" aria-label="Ammunition name" />
+            <span class="flex shrink-0 flex-wrap items-center gap-1 text-xs">
+              <span class="opacity-70">Ammo</span>
+              {#if it.ammo?.enhancement}<span class="chip py-0 text-[0.6rem]">+{it.ammo.enhancement}</span>{:else if it.ammo?.masterwork}<span class="chip py-0 text-[0.6rem] uppercase">mwk</span>{/if}
+              {#if it.ammo?.material}<span class="chip py-0 text-[0.6rem]">{it.ammo.material.replace('-', ' ')}</span>{/if}
+              {#each it.ammo?.specials ?? [] as sp (sp.id)}{#if sp.name.trim()}<span class="chip py-0 text-[0.6rem]">{sp.name.toLowerCase()}</span>{/if}{/each}
+              {#if it.notCarried}<span class="chip py-0 text-[0.6rem] uppercase">away</span>{/if}
+            </span>
+            <span class="w-12 shrink-0 text-right text-xs tabular-nums max-sm:hidden" title="Quantity × weight">{round2(unitWeight(it) * it.quantity)} lb</span>
+            <span class="w-16 shrink-0"><NumInput bind:value={() => unitValue(it), (v) => (it.price = it.ammo ? plainPrice(v, { ...it.ammo, price: it.price, weight: it.weight }, 'ammo') : v)} aria-label="{it.name || 'Ammunition'} value each in gp" title="Full value of one piece: masterwork, enhancement, special abilities and material included" /></span>
+            <span class="flex w-12 shrink-0 items-center justify-end">
+              <button type="button" class="icon-btn" title="Settings: enhancement, material, special abilities, weight, away" aria-label="Settings for {it.name || 'ammunition'}" onclick={() => (settings = { kind: 'item', item: it })}><Settings size={14} /></button>
+              {#if editing}
+                <button type="button" class="icon-btn text-accent" aria-label="Remove {it.name || 'ammunition'}" onclick={() => remove(it)}>✕</button>
+              {:else}
+                <RowMenu label={it.name || 'ammunition'} items={rowMenu(it)} />
+              {/if}
+            </span>
+          </li>
+        {/each}
+      </ul>
+      {#if editing}
+        <button type="button" class="add-btn self-start" title="Arrows, bolts, bullets: link them to a weapon in Offense" onclick={() => c.items.push(make.ammoItem())}>+ Ammunition</button>
+      {/if}
     </Subsection>
   {/if}
 {/snippet}
@@ -227,8 +240,8 @@
   {#snippet info()}
     <p>Carried weight counts weapons, armor, gear and coins. Items in a weightless container (bag of holding) or marked away (on a mount, at home) don't count, nor do their contents.</p>
     <p>Value counts everything you own, carried or not, including stashed coins (1 pp = 10 gp, 1 sp = 0.1 gp, 1 cp = 0.01 gp).</p>
-    <p>Weapons and armor are listed first so everything you own is in one place; edit them in Offense and Defense (click a name), or use the gear button for enhancement, material and quantity. Their ⋯ menu sells, drops or hides them. Gear sells for half its value (trade goods for full value) into your carried coins, with Undo on the toast.</p>
-    <p>In Edit, the search can build potions, scrolls and wands from any spell at the standard price (level × caster level × 50, 25 or 750 gp; wands start with 50 charges, tracked in Ch.). Potions, scrolls, wands and alchemical gear are marked "Used up" and listed under Abilities & Consumables on the Core tab, where Use spends one. Tick Eqp for worn or wielded gear; equipped items with a slot (set with the gear button) are listed under Magic Items. Each heading (Weapons, Armor, Gear, Currency, Carried weight & value) collapses. Load: {d.load} (light up to {d.capacity.light} lb, medium up to {d.capacity.medium} lb, heavy up to {d.capacity.heavy} lb).</p>
+    <p>Weapons, armor and ammunition are listed first so everything you own is in one place. Edit weapons and armor in Offense and Defense (click a name) or with the gear button; ammunition is edited here, and weapons in Offense link to it. The ⋯ menu sells, drops or hides them. Gear sells for half its value (trade goods for full value) into your carried coins, with Undo on the toast.</p>
+    <p>In Edit, the search can build potions, scrolls and wands from any spell at the standard price (level × caster level × 50, 25 or 750 gp; wands start with 50 charges, tracked in Ch.). Potions, scrolls, wands and alchemical gear are marked "Used up" and listed under Abilities & Consumables on the Core tab, where Use spends one. Tick Eqp for worn or wielded gear; equipped items with a slot (set with the gear button) are listed under Magic Items. Each heading (Weapons & armor, Gear, Currency, Carried weight & value) collapses. Load: {d.load} (light up to {d.capacity.light} lb, medium up to {d.capacity.medium} lb, heavy up to {d.capacity.heavy} lb).</p>
     <InfoTips tips={TIPS} />
   {/snippet}
   <div class="grid grid-cols-3 gap-1 text-center text-sm sm:grid-cols-6">
@@ -247,8 +260,7 @@
 
   <EditMode>
     {#snippet children(editing)}
-      {@render gearRows('weapon', 'Weapons')}
-      {@render gearRows('armor', 'Armor')}
+      {@render arms(editing)}
 
       <Subsection name="gear" title="Gear" bodyClass="flex flex-col gap-2">
       <table class="dyn-table equip-table print:hidden">
@@ -265,7 +277,7 @@
           </tr>
         </thead>
         <tbody use:sortable={{ onmove: drag }}>
-          {#each tree as { item: it, depth }, ti (it.id)}
+          {#each gearTree as { item: it, depth }, ti (it.id)}
             <tr class={[{ 'opacity-50': !counted.has(it.id) }]} data-sort-index={editing ? ti : undefined}>
               <td data-label="Eqp" class="cell-fit w-8 text-center align-middle">
                 <input type="checkbox" bind:checked={it.equipped} aria-label="{it.name || 'Item'} equipped" title="Equipped{it.slot ? ` (${it.slot})` : ''}" />
@@ -294,11 +306,6 @@
                   <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
                   <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1" title={worn.has(it.id) ? 'Effects apply while equipped' : 'Effects not applied: equip it (and keep it on you) to apply'}>
                     {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) || e.suppressed || (e.activated && !switchedOn(it)), 'border-dashed': e.activated, 'line-through': e.suppressed }]} title={e.suppressed ? 'Suppressed: gives nothing until it is un-suppressed in the item settings' : e.activated ? 'Switched on and off in Macros' : undefined}>{effectLabel(e)}</span>{/each}
-                    <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
-                  </div>
-                {:else if it.ammo}
-                  <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1">
-                    <span class="chip py-0 text-xs" title="Ammunition: link it to a weapon in Offense">ammo{it.ammo.enhancement ? ` +${it.ammo.enhancement}` : it.ammo.masterwork ? ' mwk' : ''}{it.ammo.material ? ` ${it.ammo.material.replace('-', ' ')}` : ''}{it.ammo.specials.length ? ` ${it.ammo.specials.map((x) => x.name.toLowerCase()).join(', ')}` : ''}</span>
                     <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
                   </div>
                 {:else}

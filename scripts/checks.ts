@@ -858,7 +858,7 @@ await toggleEdit('classes');
   await editEq();
 
   console.log('— weapons and armor in Equipment');
-  const gearRow = (name: string) => p.locator('[data-section=equipment] tbody tr', { has: p.getByRole('button', { name, exact: true }) });
+  const gearRow = (name: string) => p.locator('[data-section=equipment] li', { has: p.getByRole('button', { name, exact: true }) });
   check('weapons and armor are listed under the gear', (await gearRow('Longsword').count()) === 1 && (await gearRow('Breastplate').count()) === 1);
   const gpBeforeSword = Number(await carriedGp());
   await gearRow('Longsword').getByRole('button', { name: /^Actions for / }).click();
