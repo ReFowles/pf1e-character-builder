@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import type { DbAltRaceTrait, DbRaceTrait } from '../../lib/db/types';
   import { ABILITIES, ABILITY_NAMES, type Ability } from '../../lib/model/types';
   import { addRacialTrait, applyRace, dropAlternate, isAppliedTrait, raceAbilities, raceBonuses, raceNotes, raceSenses, removeRacialTrait, replacedTraits, takeAlternate, takenAlternates, traitSpecialAbilities } from '../../lib/rules/race';
@@ -249,13 +250,11 @@
       {/if}
     </section>
 
-    <section class="flex flex-col gap-2">
-      <h3 class="subhead">Racial traits</h3>
+    <Subsection title="Racial traits" bodyClass="flex flex-col gap-2">
       <p class="text-xs opacity-70">Select the traits to put on the sheet. Choosing an alternate takes the standard traits it replaces off the list.</p>
       {#each groups as [group, traits] (group)}
         <!-- The standard traits are mostly what Sheet changes already shows, so they start folded. -->
-        <details class="flex flex-col gap-1" open={group !== STANDARD}>
-          <summary class="field-label mb-1">{group}{group === STANDARD ? ` (${traits.length})` : ''}</summary>
+        <Subsection plain title={group} count={group === STANDARD ? traits.length : undefined} defaultOpen={group !== STANDARD}>
           <div class="flex flex-col gap-1">
             {#each traits as t (t.name)}
               {#if isAppliedTrait(t)}
@@ -273,19 +272,17 @@
               {/if}
             {/each}
           </div>
-        </details>
+        </Subsection>
       {/each}
-    </section>
+    </Subsection>
 
     {#if alternates.length}
-      <section class="flex flex-col gap-2" aria-labelledby="alt-traits-head">
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 id="alt-traits-head" class="subhead">Alternate racial traits ({alternates.length})</h3>
-          <span class="flex-1"></span>
+      <Subsection title="Alternate racial traits" count={alternates.length}>
+        {#snippet actions()}
           {#if alternates.length > 6}
             <input class="w-72 max-w-full text-sm" type="search" bind:value={altFilter} placeholder="Filter by name or what it replaces" aria-label="Filter alternate racial traits" />
           {/if}
-        </div>
+        {/snippet}
         <div class="flex flex-col gap-1">
           {#each shownAlts as a (a.name)}
             {@const clash = picked.has(a.name) ? [] : clashes(a)}
@@ -294,7 +291,7 @@
             <p class="text-sm italic opacity-60">No alternate traits match.</p>
           {/each}
         </div>
-      </section>
+      </Subsection>
     {/if}
   {/if}
 

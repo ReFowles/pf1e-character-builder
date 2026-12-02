@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { keepSize } from '../../lib/ui/keepSize.svelte';
   import { partsOf } from '../../lib/dice/roll';
   import { rollable } from '../../lib/dice/rollable';
@@ -257,7 +258,7 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <div class="subhead">Attacks</div>
+          <Subsection name="attacks" title="Attacks">
           <DynamicTable bind:items={x.attacks} cols={editing ? 6 : 4} onadd={() => x.attacks.push(make.companionAttack())} addLabel="Attack" empty="Bite, claws, slam…">
             {#snippet head()}
               <th>Attack</th>
@@ -301,6 +302,7 @@
               <td data-label="Notes" class="align-middle"><input class="w-full" bind:value={a.notes} placeholder="trip, grab…" aria-label="Notes" /></td>
             {/snippet}
           </DynamicTable>
+          </Subsection>
           {#if editing}
             <div class="flex flex-wrap gap-2 print:hidden">
               {#each x.attacks as a (a.id)}
@@ -314,14 +316,14 @@
             </div>
           {/if}
 
-          <div class="subhead flex justify-between">
-            <span>Skills</span>
+          <Subsection name="skills" title="Skills">
+            {#snippet aside()}
             {#if cd.skillRanks.available !== null}
               <span class="font-sans text-xs font-normal tracking-normal normal-case" class:text-gold={cd.skillRanks.spent > cd.skillRanks.available}>{cd.skillRanks.spent}/{cd.skillRanks.available} ranks</span>
             {:else}
               <span class="font-sans text-xs font-normal tracking-normal normal-case opacity-70">uses the master's ranks where higher</span>
             {/if}
-          </div>
+            {/snippet}
           <DynamicTable bind:items={x.skills} cols={editing ? 6 : 5} onadd={() => x.skills.push(make.companionSkill())} addLabel="Skill" empty="No skills.">
             {#snippet head()}
               <th title="Class skill">CS</th>
@@ -345,9 +347,10 @@
               {#if editing}<td data-label="Misc" class="cell-fit w-14 align-middle"><NumInput class="h-6" bind:value={sk.misc} signed aria-label="{sk.name} misc" /></td>{/if}
             {/snippet}
           </DynamicTable>
+          </Subsection>
 
           {#if x.kind === 'eidolon'}
-            <div class="subhead">Evolutions</div>
+            <Subsection name="evolutions" title="Evolutions">
             <DynamicTable bind:items={x.eidolon.evolutions} cols={3} onadd={() => x.eidolon.evolutions.push(make.evolution())} addLabel="Evolution" empty="Spend the pool on evolutions.">
               {#snippet head()}
                 <th>Evolution</th>
@@ -365,6 +368,7 @@
                 </DbPicker>
               {/snippet}
             </DynamicTable>
+            </Subsection>
           {:else if x.kind === 'drake'}
             <div class="flex flex-col">
               <span class="field-label">Drake powers</span>

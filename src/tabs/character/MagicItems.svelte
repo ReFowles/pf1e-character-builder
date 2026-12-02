@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import type { Item, MagicSlot } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
@@ -53,13 +54,14 @@
       {/each}
     </tbody>
   </table>
-  <div class="subhead mt-1">Slotless</div>
+  <Subsection name="slotless" title="Slotless" class="mt-1">
   <ul class="text-sm">
     {#each slotless as it (it.id)}<li class="border-b border-ink/10 last:border-b-0 py-1">{it.name}{@render details(it)}</li>{/each}
     <li class="hidden h-6 border-b border-ink/20 print:block"></li>
   </ul>
+  </Subsection>
   {#if auras.length}
-    <div class="subhead mt-1">Auras</div>
+    <Subsection name="auras" title="Auras" class="mt-1">
     <dl class="text-sm" aria-label="Auras by school">
       {#each auras as g (g.school)}
         <div class="flex gap-2 border-b border-ink/10 last:border-b-0 py-1">
@@ -70,5 +72,6 @@
         </div>
       {/each}
     </dl>
+    </Subsection>
   {/if}
 </Section>

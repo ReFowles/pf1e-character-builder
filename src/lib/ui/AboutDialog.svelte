@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from './Subsection.svelte';
   let dialog: HTMLDialogElement;
   let license = $state('');
 
@@ -47,9 +48,8 @@
       <a class="underline" href="https://gitlab.com/foundryvtt_pathfinder1e/foundryvtt-pathfinder1" target="_blank" rel="noreferrer">Foundry VTT Pathfinder 1e system</a>
       compendiums. All spell, feat, race, class, and item text is Open Game Content under the Open Game License v1.0a below.
     </p>
-    <details>
-      <summary class="cursor-pointer text-sm font-semibold">Open Game License v1.0a</summary>
-      <pre class="mt-2 max-h-[40vh] overflow-y-auto text-xs whitespace-pre-wrap">{license || 'Loading…'}</pre>
-    </details>
+    <Subsection plain title="Open Game License v1.0a" defaultOpen={false}>
+      <pre class="max-h-[40vh] overflow-y-auto text-xs whitespace-pre-wrap">{license || 'Loading…'}</pre>
+    </Subsection>
   </div>
 </dialog>

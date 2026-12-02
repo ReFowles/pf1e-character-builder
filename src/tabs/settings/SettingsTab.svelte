@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { tick } from 'svelte';
   import { app } from '../../lib/state.svelte';
   import { theme } from '../../lib/theme.svelte';
@@ -239,10 +240,11 @@
     <p class="text-sm opacity-70">Hide a section on screen or leave it out of the printed sheet. Collapse sections with the chevron in their header. Drag ⠿ (or focus it and press ↑/↓) to change the order on phones and small screens.</p>
     <div class="grid gap-3 sm:grid-cols-2">
       {#each sheetTabs as tab (tab)}
-        <table class="w-full self-start text-sm">
+        <Subsection name={tab} title="{TAB_DEFS[tab].label} tab" class="self-start">
+        <table class="w-full text-sm">
           <thead>
             <tr>
-              <th>{TAB_DEFS[tab].label} tab</th>
+              <th>Section</th>
               <th class="w-14 text-center">Screen</th>
               <th class="w-14 text-center">Print</th>
             </tr>
@@ -312,6 +314,7 @@
             {/each}
           </tbody>
         </table>
+        </Subsection>
       {/each}
     </div>
   </Section>

@@ -14,7 +14,7 @@
   import NoteList from '../../lib/ui/NoteList.svelte';
   import BreakdownList from '../../lib/ui/BreakdownList.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
-  import Chevron from '../../lib/ui/Chevron.svelte';
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { sortable } from '../../lib/ui/sortable';
   import { breakdown, fmt, notesTip, plusNotation, tipLines } from '../../lib/ui/format';
   import InfoTips from '../../lib/ui/InfoTips.svelte';
@@ -41,7 +41,6 @@
     return favs.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
   });
   const allMiscZero = $derived(c.skills.every((s) => !s.misc));
-  const allOpen = $derived(!app.section('skills:all').collapsed);
 
   function toggleFavorite(e: SkillEntry) {
     e.favorite = !e.favorite;
@@ -184,23 +183,16 @@
   <EditMode>
     {#snippet children(editing)}
       {#if favorites.length}
-        <div class="subhead">Favorites</div>
-        <table class="dyn-table keep-table skills-table">
-          {@render head(true, editing)}
-          <tbody use:sortable={{ onmove: moveFavorite }}>
-            {#each favorites as e, i (e.id)}{@render row(e, i, true, editing)}{/each}
-          </tbody>
-        </table>
+        <Subsection name="favorites" title="Favorites">
+          <table class="dyn-table keep-table skills-table">
+            {@render head(true, editing)}
+            <tbody use:sortable={{ onmove: moveFavorite }}>
+              {#each favorites as e, i (e.id)}{@render row(e, i, true, editing)}{/each}
+            </tbody>
+          </table>
+        </Subsection>
       {/if}
-      <button
-        type="button"
-        class="subhead mt-1 flex w-full items-center gap-1 text-left"
-        aria-expanded={allOpen}
-        onclick={() => app.setSection('skills:all', { collapsed: allOpen })}
-      >
-        <Chevron open={allOpen} class="size-4 print:hidden" /> All skills
-      </button>
-      <div class:screen-collapsed={!allOpen}>
+      <Subsection name="all" title="All skills" class="mt-1">
         <table class="dyn-table keep-table skills-table">
           {@render head(false, editing)}
           <tbody>
@@ -208,7 +200,7 @@
             <tr class="print-row hidden print:table-row">{#each { length: allMiscZero ? 6 : 7 }, i (i)}<td></td>{/each}</tr>
           </tbody>
         </table>
-      </div>
+      </Subsection>
       <p class="text-[0.65rem] opacity-60">
         <sup class="font-bold text-accent">T</sup> trained only · <sup>*</sup> armor check penalty ({app.d.acp}) · class skills with ranks get +3
       </p>

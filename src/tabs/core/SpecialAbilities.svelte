@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { keepSize } from '../../lib/ui/keepSize.svelte';
   import { make } from '../../lib/model/defaults';
   import type { UsePeriod } from '../../lib/model/types';
@@ -148,7 +149,7 @@
   {/snippet}</EditMode>
 
   {#if consumables.length}
-    <div class="subhead mt-1">Consumables</div>
+    <Subsection name="consumables" title="Consumables" class="mt-1">
     <ul class="grid grid-cols-1 gap-x-4 text-sm @2xl:grid-cols-2 @5xl:grid-cols-3" aria-label="Consumables">
       {#each consumables as { item: it, kind, left } (it.id)}
         <li class={['flex items-center gap-2 border-b border-ink/10 last:border-b-0 py-0.5', { 'opacity-50': kind === 'charges' && left === 0 }]}>
@@ -171,5 +172,6 @@
         </li>
       {/each}
     </ul>
+    </Subsection>
   {/if}
 </Section>

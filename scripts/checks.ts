@@ -231,7 +231,7 @@ check('collapsed macros height', !!box && box.height < 40 && (await macros.locat
 
 console.log('— other favored class bonus');
 await toggleEdit('classes');
-await page.getByRole('button', { name: /Level history/ }).click();
+await openLevelHistory();
 await pick(page.getByLabel('Favored class bonus at level 1'), 'Other…');
 await page.getByLabel('Amount per level').fill('1/3');
 await page.getByLabel('Alternate favored class bonus').pressSequentially('channel damage');

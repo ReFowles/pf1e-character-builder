@@ -49,6 +49,9 @@
     get editable() {
       return editable;
     },
+    get id() {
+      return id;
+    },
   });
   const popoverId = $derived(`info-${id}`);
 </script>

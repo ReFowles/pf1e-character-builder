@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { ABILITIES, ABILITY_NAMES, BONUS_TYPES } from '../../lib/model/types';
   import { checkExpr, tryEvaluate } from '../../lib/rules/expr';
   import { BONUS_KEYS } from '../../lib/rules/keys';
@@ -84,8 +85,7 @@
     </div>
 
     <div class="grid gap-4 lg:grid-cols-2">
-      <div class="flex flex-col gap-1">
-        <h3 class="font-semibold">Syntax</h3>
+      <Subsection plain name="syntax" title="Syntax">
         <ul class="list-disc pl-5">
           <li>Arithmetic: <code>+</code> <code>-</code> <code>*</code> <code>/</code> and parentheses. <code>*</code> and <code>/</code> come before <code>+</code> and <code>-</code>.</li>
           <li>Division keeps fractions (<code>7 / 2</code> is 3.5); wrap it in <code>floor()</code> or <code>ceil()</code> to round.</li>
@@ -94,10 +94,9 @@
           <li>Put spaces around a minus after a reference: <code>@bab - 1</code>, not <code>@bab-1</code> (that reads as a reference named <code>bab-1</code>).</li>
           <li>A formula with an error turns red. A macro effect with an error is skipped; a maximum falls back to the number typed in the box.</li>
         </ul>
-      </div>
+      </Subsection>
 
-      <div class="flex flex-col gap-1">
-        <h3 class="font-semibold">Functions</h3>
+      <Subsection plain name="functions" title="Functions">
         <table class="w-full">
           <thead><tr><th>Function</th><th>Does</th><th>Example</th></tr></thead>
           <tbody>
@@ -110,10 +109,9 @@
             {/each}
           </tbody>
         </table>
-      </div>
+      </Subsection>
 
-      <div class="flex flex-col gap-1">
-        <h3 class="font-semibold">References</h3>
+      <Subsection plain name="references" title="References">
         <table class="w-full">
           <thead><tr><th>Reference</th><th>Meaning</th><th class="w-14 text-center">Now</th></tr></thead>
           <tbody>
@@ -155,10 +153,10 @@
             {/each}
           </tbody>
         </table>
-      </div>
+      </Subsection>
 
       <div class="flex flex-col gap-1">
-        <h3 class="font-semibold">Examples</h3>
+      <Subsection plain name="examples" title="Examples">
         <table class="w-full">
           <thead><tr><th>For</th><th>Formula</th><th>Goes in</th></tr></thead>
           <tbody>
@@ -171,7 +169,8 @@
             {/each}
           </tbody>
         </table>
-        <h3 class="mt-3 font-semibold">Macro extra dice</h3>
+      </Subsection>
+      <Subsection plain name="extra-dice" title="Macro extra dice" class="mt-2">
         <p>
           <strong>+ extra dice</strong> adds dice to rolls while the macro is on: a count (number or formula, 0 for none), the die size, an optional flat
           bonus (number or formula), a damage type or label, and what they apply to:
@@ -182,10 +181,10 @@
           <li><strong>Skill checks</strong>: all skills, all skills of one ability, one skill or one Craft/Perform/Profession, e.g. Inspiration.</li>
         </ul>
         <p>A macro can build on another's dice with <code>@macro.&lt;name&gt;.dice</code>: 0 dice with a bonus of <code>@macro.sneak-attack.dice</code> adds +1 per sneak attack die, and only while Sneak Attack is on.</p>
+      </Subsection>
       </div>
 
-      <div class="flex flex-col gap-1">
-        <h3 class="font-semibold">Bonus types and stacking</h3>
+      <Subsection plain name="stacking" title="Bonus types and stacking">
         <p>
           Each macro effect has a type. Bonuses of the same type don't stack; only the highest counts. The exceptions are
           {[...STACKING_TYPES].join(', ')}, which always add up. Penalties (negative values) always stack.
@@ -195,11 +194,10 @@
           On the <code>ac</code> key the type decides which ACs a bonus reaches: armor, shield and natural armor bonuses don't count toward touch AC,
           and dodge bonuses don't count when flat-footed.
         </p>
-      </div>
+      </Subsection>
     </div>
 
-    <div class="flex flex-col gap-1">
-      <h3 class="font-semibold">Bonus keys</h3>
+    <Subsection plain name="keys" title="Bonus keys">
       <p>
         The key decides what an effect changes; type it or pick it from the list in the macro editor. A broad key covers everything under it:
         <code>attack</code> reaches melee and ranged, <code>save</code> all three saves, <code>skill.knowledge</code> every Knowledge. A Craft, Perform or
@@ -226,6 +224,6 @@
           </table>
         {/each}
       </div>
-    </div>
+    </Subsection>
   </div>
 </Section>

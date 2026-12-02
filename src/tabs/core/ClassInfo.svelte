@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { UNARMED_CLASSES, classGrantsFlurry, classGrantsUnarmed, ensureUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
   import { fromClass, removeClassUses } from '../../lib/rules/featureUses';
   import { classKnowledges, make } from '../../lib/model/defaults';
@@ -13,7 +14,6 @@
   import Section from '../../lib/ui/Section.svelte';
   import InfoTips from '../../lib/ui/InfoTips.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
-  import Chevron from '../../lib/ui/Chevron.svelte';
   import SaveToggles from '../../lib/ui/SaveToggles.svelte';
   import EditMode from '../../lib/ui/EditMode.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
@@ -44,7 +44,6 @@
   const c = $derived(app.char);
   const d = $derived(app.d);
   const ready = $derived(d.xpNext !== null && c.xp.current >= d.xpNext);
-  let showLog = $state(false);
   let newLevelClass = $state('');
   let newGestaltClass = $state('');
   /** Class the + Level button adds: the chosen one, else the favored class, else the first. */
@@ -367,16 +366,12 @@
         />
       {/if}
       <button type="button" class="btn-primary" onclick={addLevel}>+ Level</button>
-      {#if editing && c.levels.length}
-        <button type="button" class="btn inline-flex items-center gap-1" aria-expanded={showLog} onclick={() => (showLog = !showLog)}>
-          Level history <Chevron open={showLog} />
-        </button>
-      {/if}
     {/if}
   </div>
 
-  {#if editing && showLog && c.levels.length}
-    <div class="overflow-x-auto print:hidden">
+  {#if editing && c.levels.length}
+    <Subsection plain name="history" title="Level history" defaultOpen={false} class="print:hidden">
+    <div class="overflow-x-auto">
       <table class="dyn-table">
         <thead>
           <tr>
@@ -468,6 +463,7 @@
         </tbody>
       </table>
     </div>
+    </Subsection>
   {/if}
 
   {#if d.gestaltConflicts.length}
@@ -475,8 +471,7 @@
   {/if}
 
   {#if app.d.fcb.hp || app.d.fcb.skill || app.d.fcb.other.length}
-    <div class="text-sm">
-      <span class="field-label" title="Favored class bonuses">FCB ({c.favoredClassIds.map(className).join(', ') || '—'})</span>
+    <Subsection plain name="fcb" title="FCB ({c.favoredClassIds.map(className).join(', ') || '—'})" hint="Favored class bonuses" class="text-sm">
       <ul class="flex flex-wrap gap-x-3">
         {#if app.d.fcb.hp}<li>+{app.d.fcb.hp} HP</li>{/if}
         {#if app.d.fcb.skill}<li>+{app.d.fcb.skill} skill rank{app.d.fcb.skill === 1 ? '' : 's'}</li>{/if}
@@ -484,7 +479,7 @@
           <li title="Total {o.amount}, rounded down to +{o.value}">{o.label} +{o.amount}{o.amount.includes('/') ? ` (+${o.value})` : ''}</li>
         {/each}
       </ul>
-    </div>
+    </Subsection>
   {/if}
 
   {/snippet}

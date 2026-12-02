@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import Section from '../../lib/ui/Section.svelte';
 
   /** Abbreviations that appear as column labels or on stat boxes, grouped by where you meet them. */
@@ -56,15 +57,14 @@
   <p class="text-sm opacity-70">What the short labels on the sheet stand for.</p>
   <div class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
     {#each GROUPS as g (g.title)}
-      <div class="flex flex-col gap-1">
-        <h3 class="field-label">{g.title}</h3>
+      <Subsection plain name={g.title} title={g.title}>
         <dl class="grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1 text-sm">
           {#each g.terms as t (t.abbr)}
             <dt class="font-semibold">{t.abbr}</dt>
             <dd>{t.meaning}</dd>
           {/each}
         </dl>
-      </div>
+      </Subsection>
     {/each}
   </div>
 </Section>

@@ -7,6 +7,8 @@ export interface SectionContext {
   readonly editing: boolean;
   /** The section has an Edit toggle (so "use the pencil to add" hints make sense). */
   readonly editable: boolean;
+  /** The section's id; absent outside a section. Subsections remember their state under it. */
+  readonly id?: string;
 }
 
 export const setSectionContext = (ctx: SectionContext) => setContext(KEY, ctx);

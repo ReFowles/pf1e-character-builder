@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { keepSize } from '../../lib/ui/keepSize.svelte';
   import { make } from '../../lib/model/defaults';
   import { uid } from '../../lib/model/id';
@@ -473,17 +474,18 @@
 
   {#each levels.filter((lvl) => manual ? castable(lvl) : true) as lvl (lvl)}
     <div class="flex break-inside-avoid flex-col gap-1 rounded-sm border border-ink/25 p-2">
-      <div class="subhead flex items-baseline gap-2">
-        <span>{lvl === 0 ? 'Level 0' : `${ORD[lvl]} level`}</span>
-        <span class="font-sans text-[0.65rem] font-normal tracking-normal normal-case opacity-70">
-          DC {d?.dcs[lvl]} · {lvl === 0 ? 'at will' : d?.slots[lvl] != null ? `${d.slots[lvl]}/day` : 'not castable'}
-        </span>
-      </div>
-      {@render spellTable(lvl, false, editing)}
-      {#if d?.domain[lvl]}
-        <div class="field-label mt-1">Domain spell</div>
-        {@render spellTable(lvl, true, editing)}
-      {/if}
+      <Subsection name="level-{lvl}" title={lvl === 0 ? 'Level 0' : `${ORD[lvl]} level`}>
+        {#snippet aside()}
+          <span class="font-sans text-[0.65rem] font-normal tracking-normal normal-case opacity-70">
+            DC {d?.dcs[lvl]} · {lvl === 0 ? 'at will' : d?.slots[lvl] != null ? `${d.slots[lvl]}/day` : 'not castable'}
+          </span>
+        {/snippet}
+        {@render spellTable(lvl, false, editing)}
+        {#if d?.domain[lvl]}
+          <div class="field-label mt-1">Domain spell</div>
+          {@render spellTable(lvl, true, editing)}
+        {/if}
+      </Subsection>
     </div>
   {/each}
   {/snippet}

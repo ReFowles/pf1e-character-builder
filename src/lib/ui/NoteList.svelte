@@ -4,6 +4,7 @@
   import { KEY_LABELS, keyShort } from '../rules/keys';
   import { useSection } from './sectionContext';
   import Select from './Select.svelte';
+  import Subsection from './Subsection.svelte';
 
   // Situational notes ("+2 vs fear") for a section's stats: shown beside them and in their
   // tooltips, never added to a total. Active macros' notes show read-only.
@@ -31,13 +32,12 @@
 </script>
 
 {#if shown.length || fromMacros.length || section.editing}
-  <div class={['flex flex-col gap-1 text-sm', { 'print:hidden': !shown.length && !fromMacros.length }]}>
-    <div class="flex items-center gap-2">
-      <span class="field-label" title="Bonuses that only apply sometimes: shown beside their stat (†) and in its tooltip, never added to the total">{label}</span>
+  <Subsection plain name="situational" title={label} hint="Bonuses that only apply sometimes: shown beside their stat (†) and in its tooltip, never added to the total" class={['text-sm', { 'print:hidden': !shown.length && !fromMacros.length }]} bodyClass="flex flex-col gap-1">
+    {#snippet actions()}
       {#if section.editing}
         <button type="button" class="icon-btn print:hidden" aria-label="Add situational note" onclick={() => app.char.situational.push(make.situationalNote(keys[0]))}>＋</button>
       {/if}
-    </div>
+    {/snippet}
     {#each rows as n (n.id)}
       {#if section.editing}
         <div class="flex flex-nowrap items-center gap-1 print:hidden">
@@ -61,5 +61,5 @@
         <span class="chip shrink-0 text-[0.6rem] uppercase">macro</span>
       </div>
     {/each}
-  </div>
+  </Subsection>
 {/if}

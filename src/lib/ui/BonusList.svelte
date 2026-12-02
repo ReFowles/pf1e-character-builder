@@ -7,6 +7,7 @@
   import { fmt } from './format';
   import { useSection } from './sectionContext';
   import Select, { opts } from './Select.svelte';
+  import Subsection from './Subsection.svelte';
 
   interface Props {
     /** Keys this list shows; the first is used for new entries. */
@@ -31,13 +32,12 @@
 </script>
 
 {#if rows.length || sourced.length || section.editing}
-  <div class={['flex flex-col gap-1 text-sm', { 'print:hidden': rows.length === 0 && sourced.length === 0 }]}>
-    <div class="flex items-center gap-2">
-      <span class="field-label">{label}</span>
+  <Subsection plain name="bonuses" title={label} class={['text-sm', { 'print:hidden': rows.length === 0 && sourced.length === 0 }]} bodyClass="flex flex-col gap-1">
+    {#snippet actions()}
       {#if section.editing}
         <button type="button" class="icon-btn print:hidden" aria-label="Add {label}" onclick={() => app.char.bonuses.push({ ...make.bonus(), key: keys[0] })}>＋</button>
       {/if}
-    </div>
+    {/snippet}
     {#each sourced as b, i (i)}
       <!-- Read-only: an item's effect (edit it in Equipment) or an active macro (switch it off in Macros). -->
       <div class="flex flex-nowrap items-center gap-1 opacity-80" title={b.origin === 'item' ? 'From a worn item; change it in Equipment' : 'From an active macro; switch it off in Macros'}>
@@ -62,5 +62,5 @@
         {/if}
       </div>
     {/each}
-  </div>
+  </Subsection>
 {/if}

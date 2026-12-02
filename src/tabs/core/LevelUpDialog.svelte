@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { make } from '../../lib/model/defaults';
   import { ABILITIES, ABILITY_NAMES, SAVES, SAVE_NAMES, type Ability, type ClassDef } from '../../lib/model/types';
   import { classData } from '../../lib/db/classData.svelte';
@@ -158,13 +159,12 @@
     <p>This level no longer exists.</p>
   {:else}
     {#if changes.length}
-      <div>
-        <h3 class="field-label">Updated for you</h3>
+      <Subsection plain title="Updated for you">
         <ul class="list-inside list-disc text-sm">
           {#each changes as x (x)}<li>{x}</li>{/each}
           <li>Skill ranks available {before?.skillRanks.available ?? 0} → {after.skillRanks.available}</li>
         </ul>
-      </div>
+      </Subsection>
     {/if}
 
     <h3 class="field-label">To do</h3>

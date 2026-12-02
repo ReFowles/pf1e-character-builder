@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Subsection from '../../lib/ui/Subsection.svelte';
   import { make } from '../../lib/model/defaults';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
@@ -131,15 +132,15 @@
   <div class="print:hidden"><BonusList keys={['init', 'speed']} label="Initiative / speed bonuses" placeholder="Source (e.g. Fleet)" /></div>
   <NoteList keys={['init']} placeholder="+2 in the first round" />
 
-  <div class="mt-1 flex items-center justify-between border-b border-ink/30">
-    <span class="subhead border-0">Resources</span>
+  <Subsection name="resources" title="Resources" class="mt-1">
+  {#snippet actions()}
     <button
       type="button"
-      class="text-xs underline opacity-70 hover:opacity-100 print:hidden"
+      class="font-sans text-xs font-normal tracking-normal normal-case underline opacity-70 hover:opacity-100 print:hidden"
       title="Refill every pool to its maximum"
       onclick={() => c.resources.forEach((r) => (r.used = 0))}>Refill all</button
     >
-  </div>
+  {/snippet}
   <EditMode>{#snippet children(editing)}
   <DynamicTable bind:items={c.resources} cols={4} onadd={() => c.resources.push(make.resource())} addLabel="Pool" empty="Grit, Panache, Arcane Pool, Ki, Burn…">
     {#snippet head()}
@@ -170,4 +171,5 @@
     {/snippet}
   </DynamicTable>
   {/snippet}</EditMode>
+  </Subsection>
 </Section>
