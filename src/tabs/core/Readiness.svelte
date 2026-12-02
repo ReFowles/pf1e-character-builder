@@ -56,8 +56,13 @@
         </div>
         <Combobox class="w-28 text-xs" bind:value={s.name} suggestions={SENSES} placeholder="Sense" aria-label="Sense" />
       {:else}
-        <div class="stat-value text-2xl">{#if s.range}{s.range}<span class="text-xs">ft</span>{:else}✓{/if}</div>
-        <div class="field-label">{s.name}</div>
+        <!-- A sense with no range is a small tick; a two-word name stacks ("Low-light" over "vision") to keep the box narrow. -->
+        {#if s.range}
+          <div class="stat-value text-2xl">{s.range}<span class="text-xs">ft</span></div>
+        {:else}
+          <div class="stat-value text-sm" aria-label="Yes">✓</div>
+        {/if}
+        <div class="field-label text-center leading-tight">{#each s.name.split(' ') as word, wi (wi)}<span class="block whitespace-nowrap">{word}</span>{/each}</div>
       {/if}
     </div>
   {/each}
