@@ -1202,6 +1202,14 @@ await toggleEdit('classes');
   await p.getByLabel(/NPC sheet/).check();
   await nav.getByRole('button', { name: 'Stat Block', exact: true }).click();
   const block = p.getByRole('article', { name: 'Stat block' });
+  {
+    // The Foundry export downloads an actor file.
+    await nav.getByRole('button', { name: 'Settings', exact: true }).click();
+    const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export for Foundry VTT' }).click()]);
+    const actor = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    check('the Foundry export is an npc actor with its classes and gear', download.suggestedFilename() === 'Valeros.foundry-pf1.json' && actor.type === 'npc' && actor.system.abilities.str.value === 17 && actor.items.some((i: { name: string; type: string }) => i.name === 'Fighter' && i.type === 'class') && actor.items.some((i: { name: string; type: string }) => i.name === 'Longsword' && i.type === 'weapon'), `${download.suggestedFilename()} ${actor.type} ${actor.items.length} items`);
+    await nav.getByRole('button', { name: 'Stat Block', exact: true }).click();
+  }
   await expectText('the stat block names the NPC and its challenge rating', block, /Valeros\s*CR 4[\s\S]*XP 1,200/i);
   await expectText('and writes out its defenses and attacks', block, /AC 21, touch 13, flat-footed 19[\s\S]*Melee \+1 longsword \+4 \(1d8\+8\/19–20\)/);
   const sbSection = p.locator('[data-section=statBlock]');

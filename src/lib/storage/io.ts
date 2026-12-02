@@ -7,14 +7,19 @@ export function fileName(c: Character): string {
   return `${base || 'character'}.pf1e.json`;
 }
 
-export function exportJson(c: Character) {
-  const blob = new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' });
+/** Hand the browser a JSON file to save. */
+export function downloadJson(data: unknown, name: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = fileName(c);
+  a.download = name;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export function exportJson(c: Character) {
+  downloadJson(c, fileName(c));
 }
 
 /** Parse an exported file into a fresh character with a new id. */

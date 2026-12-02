@@ -66,6 +66,7 @@
       <InfoTips tips={[
         ['Export JSON', 'Downloads the current character as a backup file.'],
         ['Import JSON', 'Adds a character from a backup file as a new character; it never overwrites one.'],
+        ['Export for Foundry VTT', 'Downloads the character as an actor for Foundry\'s Pathfinder 1e system. In Foundry, create an actor (character or NPC), right-click it in the sidebar and choose Import Data. It brings over ability scores, hit points, coins, classes, feats, traits, class abilities, gear, spells and skill ranks; the whole sheet is also written into the actor\'s notes as a stat block. Weapon attacks, race, languages and bonuses are not set up for you. This file cannot be imported back into the sheet: keep a JSON export as your backup.'],
         ['About & Licenses', 'Credits and the licenses of the rules data.'],
         ['Show Walkthrough Again', 'Replays the first-run tour of the sheet.'],
       ]} />
@@ -73,6 +74,7 @@
     <div class="flex flex-wrap gap-2">
       <button type="button" class="btn" onclick={() => app.exportJson()}>Export JSON (This Character)</button>
       <button type="button" class="btn" onclick={() => app.importJson()}>Import JSON (New Character)</button>
+      <button type="button" class="btn" title="A Foundry VTT actor for the Pathfinder 1e system: in Foundry, create an actor, right-click it and choose Import Data" onclick={() => app.exportFoundry()}>Export for Foundry VTT</button>
       <button type="button" class="btn" onclick={() => about.open()}>About & Licenses</button>
       <button type="button" class="btn" onclick={() => tour.start()}>Show Walkthrough Again</button>
     </div>

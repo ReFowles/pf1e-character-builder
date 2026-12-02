@@ -5,7 +5,8 @@ import { normalize } from './model/normalize';
 import type { Character, SectionUi } from './model/types';
 import { derive } from './rules/derive';
 import { SECTIONS, TABS, TAB_DEFS, type Tab } from './sections';
-import { exportJson, parseImport, pickJsonFile } from './storage/io';
+import { downloadJson, exportJson, parseImport, pickJsonFile } from './storage/io';
+import { foundryFileName, toFoundryActor } from './export/foundry';
 import {
   StorageFullError,
   deleteCharacter,
@@ -128,6 +129,12 @@ class AppState {
     const next = this.roster[0] && loadCharacter(this.roster[0].id);
     this.char = next || newCharacter();
     this.persist(this.char);
+  }
+
+  /** Download the character as a Foundry VTT (Pathfinder 1e system) actor. */
+  exportFoundry() {
+    const c = $state.snapshot(this.char) as Character;
+    downloadJson(toFoundryActor(c, derive(c)), foundryFileName(c));
   }
 
   exportJson() {
