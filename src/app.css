@@ -367,6 +367,10 @@
   .sorting {
     @apply cursor-grabbing select-none;
   }
+  /* NPC stat block: one readable column, like a printed Bestiary entry. */
+  .stat-block {
+    @apply mx-auto w-full max-w-2xl text-sm leading-snug;
+  }
   /* The row being dragged looks picked up; the rest step back. */
   [data-dragging] {
     @apply relative z-10 rounded-sm bg-accent/10 shadow-lg outline-2 -outline-offset-1 outline-accent;
@@ -397,6 +401,9 @@
 @media (min-width: 1024px), print {
   .sheet-grid > [data-section] {
     grid-area: var(--area);
+  }
+  .statblock-grid {
+    grid-template-areas: 'statBlock';
   }
   .crafting-grid {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);

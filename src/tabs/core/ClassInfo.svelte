@@ -5,6 +5,7 @@
   import { classKnowledges, make } from '../../lib/model/defaults';
   import { toggle } from '../../lib/arrays';
   import type { ClassDef, LevelEntry } from '../../lib/model/types';
+  import { crFromLevels, xpForCr } from '../../lib/rules/statBlock';
   import { CLASS_PRESETS, findPreset, presetFromDb, type ClassPreset } from '../../lib/rules/classPresets';
   import { eligibleCastingClasses, levelSpellAdvance, prestigeLevelOf } from '../../lib/rules/prestige';
   import { levelClassIds } from '../../lib/rules/gestalt';
@@ -33,10 +34,12 @@
       .then((rows) => (dbPresets = rows.map(presetFromDb).filter((p) => !CLASS_PRESETS.some((x) => x.id === p.id || x.name.toLowerCase() === p.name.toLowerCase()))))
       .catch(() => (dbLoading = false));
   }
-  const GROUPS = ['Base', 'Unchained', 'Prestige'];
-  const groupOf = (p: ClassPreset) => (p.prestige ? 'Prestige' : /unchained/i.test(p.id) ? 'Unchained' : 'Base');
+  const GROUPS = ['NPC', 'Base', 'Unchained', 'Prestige'];
+  const groupOf = (p: ClassPreset) => (p.npc ? 'NPC' : p.prestige ? 'Prestige' : /unchained/i.test(p.id) ? 'Unchained' : 'Base');
   const CLASS_OPTIONS = $derived(
     [...CLASS_PRESETS, ...dbPresets]
+      // The NPC classes are offered on NPC sheets only.
+      .filter((p) => !p.npc || app.char.npcMode)
       .map((p) => ({ value: p.name, group: groupOf(p), title: p.source }))
       .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.value.localeCompare(b.value)),
   );
@@ -234,7 +237,13 @@
     {#if c.levels.length}
       <button type="button" class="icon-btn opacity-60 hover:opacity-100 print:hidden" title="Level {c.levels.length} checklist" aria-label="Level {c.levels.length} checklist" onclick={() => showLevelUp(c.levels.length - 1)}><ListChecks size={16} /></button>
     {/if}
-    {#if c.xp.track !== 'milestone'}
+    {#if c.npcMode}
+      {@const cr = c.npc.cr.trim() || crFromLevels(c.classes.map((k) => ({ name: k.name, levels: d.classLevels[k.id] ?? 0 })))}
+      <div class="stat ml-auto" title="Challenge rating: class levels − 1, or − 2 for NPC classes only. Type your own on the Stat Block tab.">
+        <div class="stat-value text-lg">{cr || '—'}</div>
+        <div class="field-label">CR{xpForCr(cr) !== null ? ` · ${xpForCr(cr)!.toLocaleString()} XP` : ''}</div>
+      </div>
+    {:else if c.xp.track !== 'milestone'}
       <div class="flex flex-1 flex-col items-end">
         <div class="flex items-center justify-end gap-1">
           <!-- On paper: an empty box to write the running total in, like the coin boxes. -->

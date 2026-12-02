@@ -736,6 +736,10 @@ export interface Character {
   companionTab: boolean;
   /** Show the Crafting tab. */
   craftingTab: boolean;
+  /** An NPC sheet: adds the Stat Block tab and the NPC classes, and shows a challenge rating in place of experience. */
+  npcMode: boolean;
+  /** NPC details: a typed challenge rating ('' works it out from class levels) and creature type ("humanoid (human)"). */
+  npc: { cr: string; type: string };
   crafting: Crafting;
   /** Critical hits: multiply the total of a normal roll, or roll the dice multiplied. */
   critMode: 'total' | 'dice';

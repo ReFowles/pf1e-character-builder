@@ -1,6 +1,6 @@
 import type { Character } from './model/types';
 
-export const TABS = ['core', 'character', 'companions', 'spells', 'crafting', 'mythic', 'notes', 'settings'] as const;
+export const TABS = ['statblock', 'core', 'character', 'companions', 'spells', 'crafting', 'mythic', 'notes', 'settings'] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface TabDef {
@@ -12,6 +12,7 @@ export interface TabDef {
 }
 
 export const TAB_DEFS: Record<Tab, TabDef> = {
+  statblock: { label: 'Stat Block', enabled: (c) => c.npcMode },
   core: { label: 'Core' },
   character: { label: 'Character' },
   companions: { label: 'Companions', enabled: (c) => c.companionTab, printable: (c) => c.companions.length > 0 },
@@ -30,6 +31,7 @@ export interface SectionDef {
 
 /** Every fixed section, in default mobile order per tab (users can reorder; see app.mobileOrder). Spell sections are per block (lib/spellBlocks.ts). */
 export const SECTIONS: SectionDef[] = [
+  { id: 'statBlock', title: 'Stat Block', tab: 'statblock' },
   { id: 'info', title: 'Character Info', tab: 'core' },
   { id: 'abilities', title: 'Ability Scores', tab: 'core' },
   { id: 'classes', title: 'Class Info', tab: 'core' },

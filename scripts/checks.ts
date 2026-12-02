@@ -1190,6 +1190,32 @@ await toggleEdit('classes');
   await ctx.close();
 }
 
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await seedCharacter(p, JSON.parse(readFileSync('scripts/fixtures/valeros.json', 'utf8')));
+  console.log('— NPC sheet');
+  await p.goto(`${args.url}/#settings`);
+  const nav = p.locator('nav');
+  check('there is no Stat Block tab on a player character', (await nav.getByRole('button', { name: 'Stat Block', exact: true }).count()) === 0);
+  await p.getByLabel(/NPC sheet/).check();
+  await nav.getByRole('button', { name: 'Stat Block', exact: true }).click();
+  const block = p.getByRole('article', { name: 'Stat block' });
+  await expectText('the stat block names the NPC and its challenge rating', block, /Valeros\s*CR 4[\s\S]*XP 1,200/i);
+  await expectText('and writes out its defenses and attacks', block, /AC 21, touch 13, flat-footed 19[\s\S]*Melee \+1 longsword \+4 \(1d8\+8\/19–20\)/);
+  const sbSection = p.locator('[data-section=statBlock]');
+  await sbSection.locator('.section-head').getByRole('button', { name: /^Edit / }).click();
+  await sbSection.getByLabel('Challenge rating').fill('6');
+  await sbSection.getByLabel('Challenge rating').blur();
+  await expectText('a typed challenge rating replaces the worked-out one', block, /CR 6[\s\S]*XP 2,400/i);
+  await nav.getByRole('button', { name: 'Core', exact: true }).click();
+  const classes = p.locator('[data-section=classes]');
+  await expectText('Class Info shows the challenge rating instead of experience', classes.locator('.stat', { has: p.locator('.field-label', { hasText: /^CR/ }) }), /6[\s\S]*2,400 XP/i);
+  check('the experience field is gone on an NPC sheet', (await classes.getByLabel('Current experience').count()) === 0);
+  await ctx.close();
+}
+
 if (errors.length) {
   failed += errors.length;
   console.log('page errors:', errors);

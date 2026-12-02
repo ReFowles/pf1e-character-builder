@@ -123,6 +123,7 @@
       <p>House rules and options for this character.</p>
       <InfoTips tips={[
         ['Experience track', 'Slow, medium or fast XP progression, or milestones if you do not track XP.'],
+        ['NPC sheet', 'For characters the GM runs: adds a Stat Block tab that writes the sheet out like a Bestiary entry, offers the NPC classes (adept, aristocrat, commoner, expert, warrior) when picking a class, and shows a challenge rating where a player character has experience. Nothing is deleted when it is turned off.'],
         ['Max hit points at first level', 'Your first level takes the full hit die instead of a roll.'],
         ['Hero points', 'Shows the Pathfinder Unchained-style luck pool under Readiness. Their count is kept while the rule is off.'],
         ['Gestalt', 'Each level advances two classes; a level takes the better hit die, BAB, saves and skill ranks of its two classes. Pick each level\'s second class in Classes → Level history.'],
@@ -135,6 +136,10 @@
     <label class="field">
       <Select bind:value={c.xp.track} options={[...opts(['slow', 'medium', 'fast'] as const), { value: 'milestone' as const, label: 'Milestones (no XP)' }]} aria-label="Experience track" />
       <span class="field-label">Experience track</span>
+    </label>
+    <label class="flex items-center gap-2 text-sm" title="Adds a Stat Block tab and the NPC classes (adept, aristocrat, commoner, expert, warrior), and shows a challenge rating in place of experience">
+      <input type="checkbox" bind:checked={c.npcMode} />
+      NPC sheet (stat block, NPC classes, challenge rating)
     </label>
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.maxHpFirstLevel} />

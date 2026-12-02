@@ -436,6 +436,8 @@ export function newCharacter(): Character {
     spellsTab: false,
     companionTab: false,
     craftingTab: false,
+    npcMode: false,
+    npc: { cr: '', type: '' },
     crafting: { skillId: '', steps: [], projects: [] },
     critMode: 'total',
     pointBuy: { enabled: false, budget: 15, freeEighteen: false, richard: false },
