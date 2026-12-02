@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { make } from '../model/defaults';
+import { make, newCharacter } from '../model/defaults';
 import type { Item } from '../model/types';
-import { auraStrength, auraText, aurasBySchool } from './items';
+import { discardItem } from './itemMacros';
+import { ammoFor, auraStrength, auraText, aurasBySchool, unitValue, unitWeight } from './items';
 
 const item = (name: string, extra: Partial<Item> = {}): Item => ({ ...make.item(), name, ...extra });
 
@@ -32,5 +33,31 @@ describe('auras', () => {
       ['transmutation', ['Belt']],
       ['', ['Odd stone']],
     ]);
+  });
+});
+
+describe('ammunition', () => {
+  it('is shared by the weapons linked to it, and leaves them when it is discarded', () => {
+    const c = newCharacter();
+    const arrows = { ...make.ammoItem('Arrows'), quantity: 20 };
+    const rope = { ...make.item(), name: 'Rope' };
+    c.items.push(arrows, rope);
+    const longbow = { ...make.weapon(), name: 'Longbow', ammoIds: [arrows.id] };
+    // A link to something that isn't ammunition, or is gone, is skipped.
+    const shortbow = { ...make.weapon(), name: 'Shortbow', ammoIds: [rope.id, arrows.id, 'gone'] };
+    c.weapons.push(longbow, shortbow);
+    expect(ammoFor(c.items, longbow)).toEqual([arrows]);
+    expect(ammoFor(c.items, shortbow)).toEqual([arrows]);
+    ammoFor(c.items, longbow)[0].quantity -= 1;
+    expect(ammoFor(c.items, shortbow)[0].quantity).toBe(19);
+    discardItem(c, c.items[0]);
+    expect(c.weapons.map((w) => w.ammoIds.includes(arrows.id))).toEqual([false, false]);
+  });
+
+  it('weighs and is worth what its material and enhancement make it', () => {
+    const arrows = { ...make.ammoItem('Arrows'), price: 0.05, weight: 0.15, ammo: { ...make.ammo(), material: 'mithral' as const } };
+    expect(unitWeight(arrows)).toBeCloseTo(0.075);
+    expect(unitValue({ ...arrows, ammo: { ...make.ammo(), enhancement: 2 } })).toBeCloseTo(0.05 + 6 + 160);
+    expect(unitValue({ ...make.item(), price: 12 })).toBe(12);
   });
 });

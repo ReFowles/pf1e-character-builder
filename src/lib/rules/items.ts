@@ -1,5 +1,16 @@
 // Where an item is: on the character, worn, or counting toward carried weight.
 import type { Item } from '../model/types';
+import { gearValue } from './gear';
+import { materialWeight } from './materials';
+
+/** Value of one, in gp. Ammunition adds masterwork, enhancement, special abilities and material to its plain price. */
+export const unitValue = (it: Pick<Item, 'price' | 'weight' | 'ammo'>): number => (it.ammo ? gearValue({ ...it.ammo, price: it.price, weight: it.weight }, 'ammo') : it.price);
+
+/** Weight of one, in lb (mithral and darkwood ammunition weighs half). */
+export const unitWeight = (it: Pick<Item, 'weight' | 'ammo'>): number => (it.ammo ? materialWeight({ weight: it.weight, material: it.ammo.material }) : it.weight);
+
+/** The ammunition items a weapon is linked to, in its order; links to items that are gone are skipped. */
+export const ammoFor = (items: Item[], w: { ammoIds: string[] }): Item[] => w.ammoIds.flatMap((id) => items.find((it) => it.id === id && it.ammo) ?? []);
 
 /** The item and the containers it sits in, innermost first (stops at a containment cycle). */
 function chain(item: Item, byId: Map<string, Item>): Item[] {

@@ -197,8 +197,10 @@ export interface Weapon extends Identified {
   hpDamage: number;
   /** Price of the plain weapon in gp; masterwork and enhancement costs are added on top (see rules/gear.ts). */
   price: number;
-  /** Ammunition carried for this weapon, one row per kind (arrows, cold iron arrows…). */
-  ammo: AmmoEntry[];
+  /** Ammunition this weapon can fire: ids of items in Equipment (several weapons can share a stack). */
+  ammoIds: string[];
+  /** Special abilities (flaming, keen); they raise the price as extra enhancement or by a flat amount. */
+  specials: GearSpecial[];
   notes: string;
   extraDamage: ExtraDamage[];
   /** An unarmed strike: blank damage takes the dice from class levels and size (rules/unarmed.ts). */
@@ -207,16 +209,21 @@ export interface Weapon extends Identified {
   flurry: boolean;
 }
 
-export interface AmmoEntry extends Identified {
+/** A special ability on a weapon, armor piece or ammunition (rules/specials.ts lists the common ones). */
+export interface GearSpecial extends Identified {
   name: string;
-  count: number;
-  /** Plain price of one piece in gp (an arrow: 0.05); masterwork and enhancement are added on top (rules/gear.ts). */
+  /** Priced as this much extra enhancement (flaming: 1, holy: 2); 0 for flat-priced abilities. */
+  bonus: number;
+  /** Flat price in gp (glamered: 2,700); 0 for bonus-priced abilities. */
   price: number;
-  /** Weight of one piece in lb (an arrow: 0.15). */
-  weight: number;
+}
+
+/** What makes an item in Equipment ammunition: per piece, like a weapon. The item's price is the plain price of one. */
+export interface AmmoInfo {
   masterwork: boolean;
   enhancement: number;
   material: MaterialId;
+  specials: GearSpecial[];
 }
 
 /** Dice rolled along with a weapon's damage (Flaming 1d6 fire, sneak attack 3d6 precision). Never multiplied on a critical. */
@@ -259,6 +266,8 @@ export interface ArmorPiece extends Identified {
   category: string;
   weight: number;
   price: number;
+  /** Special abilities (fortification, glamered); they raise the price as extra enhancement or by a flat amount. */
+  specials: GearSpecial[];
   notes: string;
 }
 
@@ -401,6 +410,8 @@ export interface Item extends Identified {
   notes: string;
   /** Bonuses the item gives while equipped and on the character (belt +4 Str, ring +1 deflection). */
   effects: ItemEffect[];
+  /** Ammunition (arrows, bolts, bullets): weapons in Offense link to it and spend from its quantity. null for anything else. */
+  ammo: AmmoInfo | null;
 }
 
 /** A fixed bonus from a worn item; see rules/itemEffects.ts for the ones filled in automatically. */

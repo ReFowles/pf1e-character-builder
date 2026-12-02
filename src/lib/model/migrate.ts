@@ -272,6 +272,29 @@ STEPS[18] = (d) => ({
   }),
 });
 
+STEPS[19] = (d) => {
+  // Ammunition moved from its weapon into Equipment, where several weapons can share a stack.
+  const items = [...arr(d.items)];
+  const weapons = arr(d.weapons).map((w) => {
+    const { ammo, ...rest } = w;
+    const ammoIds = arr(ammo).map((a) => {
+      const id = typeof a.id === 'string' && a.id ? a.id : uid();
+      items.push({
+        id,
+        name: String(a.name ?? ''),
+        quantity: Number(a.count) || 0,
+        price: Number(a.price) || 0,
+        weight: Number(a.weight) || 0,
+        notCarried: !!w.notCarried,
+        ammo: { masterwork: !!a.masterwork, enhancement: Number(a.enhancement) || 0, material: typeof a.material === 'string' ? a.material : '', specials: [] },
+      });
+      return id;
+    });
+    return { ...rest, ammoIds };
+  });
+  return { ...d, items, weapons };
+};
+
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
   let out = data;

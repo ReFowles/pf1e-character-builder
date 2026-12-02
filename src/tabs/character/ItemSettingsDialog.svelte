@@ -8,7 +8,9 @@
 <script lang="ts">
   import { make } from '../../lib/model/defaults';
   import { BONUS_TYPES, MAGIC_SLOTS } from '../../lib/model/types';
-  import { isMasterwork, plainPrice } from '../../lib/rules/gear';
+  import { isMasterwork, plainPrice, priceBonus } from '../../lib/rules/gear';
+  import { unitValue } from '../../lib/rules/items';
+  import SpecialsEditor from './SpecialsEditor.svelte';
   import { BONUS_KEYS, KEY_LABELS } from '../../lib/rules/keys';
   import { AURA_SCHOOLS, auraStrength, auraText } from '../../lib/rules/items';
   import { addItemAbility, itemAbilities, syncItemMacro } from '../../lib/rules/itemMacros';
@@ -42,6 +44,8 @@
   const weapon = $derived(target?.kind === 'weapon' && c.weapons.includes(target.piece) ? target.piece : null);
   const armor = $derived(target?.kind === 'armor' && c.armor.includes(target.piece) ? target.piece : null);
   const piece = $derived(weapon ?? armor);
+  /** Weapons that fire this ammunition. */
+  const usedBy = $derived(it ? c.weapons.filter((w) => w.ammoIds.includes(it.id)).map((w) => w.name || 'Weapon') : []);
   const title = $derived(it ? it.name || 'Item' : piece ? piece.name || (weapon ? 'Weapon' : 'Armor') : 'Item');
 
   /** The item and everything inside it: none of these can hold it. */
@@ -80,6 +84,8 @@
     ['Applies to', 'What an effect changes. A key shown in the accent color is unknown and does nothing.'],
     ['Switched', 'Only while switched on (boots of speed): a macro for this item toggles the effect, instead of it always applying while worn.'],
     ['Suppress', 'Keeps the effect on the item but stops it applying.'],
+    ['Ammunition', 'Arrows, bolts and bullets: priced per piece like a weapon, and weapons in Offense can be linked to the stack to spend from it.'],
+    ['Special abilities', 'Flaming, keen, fortification… Most are priced as extra enhancement (a +1 flaming sword costs as a +2 weapon); a few have a flat price. Abilities that add damage dice add an Extra damage row to the weapon; keen doubles its threat range.'],
     ['Masterwork', 'Enhanced gear and some special materials are always masterwork, so the box is locked on.'],
     ['Value', 'The full value of one, with masterwork, enhancement and material included.'],
   ] as const;
@@ -141,6 +147,33 @@
             app.notify(`Added ${it.name || 'the item'}'s power to Abilities & Consumables: set its uses there.`);
           }}>+ Special ability</button
         >
+      {/if}
+    </fieldset>
+
+    <fieldset class="item-group">
+      <legend>
+        <label class="check" title="Arrows, bolts, bullets: priced per piece like a weapon; weapons in Offense can link to it">
+          <input type="checkbox" checked={!!it.ammo} onchange={(ev) => (it.ammo = ev.currentTarget.checked ? make.ammo() : null)} />Ammunition
+        </label>
+      </legend>
+      {#if it.ammo}
+        {@const ammo = it.ammo}
+        <div class="grid grid-cols-[3.5rem_minmax(0,1fr)_4rem_4.5rem] gap-2">
+          <Field label="Enh"><NumInput bind:value={ammo.enhancement} signed aria-label="Enhancement" title="Enhancement bonus (+1 arrows): +40 gp × bonus² a piece" /></Field>
+          <Field label="Material">
+            <Select bind:value={ammo.material} options={materialOptions('ammo')} aria-label="Special material" title={ammo.material ? MATERIALS[ammo.material].summary : 'Special material (cold iron, alchemical silver, adamantine…)'} />
+          </Field>
+          <Field label="Wt ea."><NumInput bind:value={it.weight} aria-label="Weight of one in lb" title="Weight of one piece in lb (an arrow is 0.15)" /></Field>
+          <Field label="gp ea.">
+            <NumInput bind:value={() => unitValue(it), (v) => (it.price = plainPrice(v, { ...ammo, price: it.price, weight: it.weight }, 'ammo'))} aria-label="Value of one in gp" title="The full value of one piece; typing sets the plain price underneath" />
+          </Field>
+        </div>
+        <label class="check" title="Masterwork: +6 gp a piece (enhanced ammunition always is)">
+          <input type="checkbox" disabled={ammo.enhancement > 0 || !!(ammo.material && MATERIALS[ammo.material].masterwork)} bind:checked={() => isMasterwork(ammo), (v) => (ammo.masterwork = v)} aria-label="Masterwork" />Masterwork
+        </label>
+        <span class="field-label">Special abilities{priceBonus(ammo) > ammo.enhancement ? ` · priced as +${priceBonus(ammo)}` : ''}</span>
+        <SpecialsEditor bind:specials={ammo.specials} what="ammo" />
+        {#if usedBy.length}<p class="text-xs opacity-70">Used by {usedBy.join(', ')}.</p>{:else}<p class="text-xs opacity-70">Link it to a ranged weapon in Offense to spend from this stack.</p>{/if}
       {/if}
     </fieldset>
 
@@ -216,6 +249,10 @@
         <input type="checkbox" disabled={piece.enhancement > 0 || !!(piece.material && MATERIALS[piece.material].masterwork)} bind:checked={() => isMasterwork(piece), (v) => (piece.masterwork = v)} aria-label="Masterwork" />Masterwork
       </label>
       {#if piece.material}<p class="text-xs opacity-70">{MATERIALS[piece.material].summary}</p>{/if}
+    </fieldset>
+    <fieldset class="item-group">
+      <legend>Special abilities{priceBonus(piece) > Math.max(0, piece.enhancement) ? ` · priced as +${priceBonus(piece)}` : ''}</legend>
+      <SpecialsEditor bind:specials={piece.specials} what={weapon ? 'weapon' : armor!.kind} {weapon} />
     </fieldset>
     <fieldset class="item-group">
       <legend>Carried</legend>

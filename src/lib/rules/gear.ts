@@ -1,6 +1,6 @@
 // Masterwork, enhancement and special material effects on weapons, armor, shields
 // and ammunition (PF1 core rules). Material rules live in rules/materials.ts.
-import type { ArmorPiece, Weapon } from '../model/types';
+import type { ArmorPiece, GearSpecial, Weapon } from '../model/types';
 import { round2 } from './math';
 import { ENHANCEMENT_COST, MWK_COST, acpReduction, isMasterwork, itemValue, plainPriceFor, type GearKind, type MaterialId, type Priced } from './materials';
 
@@ -12,7 +12,11 @@ interface Enchantable {
   /** Price of the plain item in gp. */
   price: number;
   material?: MaterialId;
+  specials?: Pick<GearSpecial, 'bonus' | 'price'>[];
 }
+
+/** The enhancement a piece is priced as: its own bonus plus its special abilities' (a +1 flaming sword: 2). */
+export const priceBonus = (g: Pick<Enchantable, 'enhancement' | 'specials'>) => Math.max(0, g.enhancement) + (g.specials ?? []).reduce((s, x) => s + Math.max(0, x.bonus), 0);
 
 /** What masterwork and enhancement alone add to the plain price (no material). Older migrations rely on this. */
 export function enchantCost(g: Pick<Enchantable, 'masterwork' | 'enhancement'>, kind: GearKind): number {
@@ -30,6 +34,8 @@ function priced(g: Enchantable & Partial<Pick<Weapon, 'weight' | 'handedness'>> 
     weight: g.weight,
     handedness: g.handedness,
     category: g.category,
+    specialBonus: (g.specials ?? []).reduce((s, x) => s + Math.max(0, x.bonus), 0),
+    specialPrice: (g.specials ?? []).reduce((s, x) => s + Math.max(0, x.price), 0),
     armorKind: kind === 'armor' ? ((g.kind as ArmorPiece['kind']) ?? 'armor') : undefined,
   };
 }

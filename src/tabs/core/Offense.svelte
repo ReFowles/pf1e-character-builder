@@ -23,7 +23,11 @@
   import { partsOf } from '../../lib/dice/roll';
   import { roll } from '../../lib/dice/rolls.svelte';
   import { critMultiplier, damageNotation, multiplyNotation, parseNotation, formatNotation } from '../../lib/dice/notation';
-  import type { AmmoEntry, Weapon } from '../../lib/model/types';
+  import type { Item, Weapon } from '../../lib/model/types';
+  import { ammoFor, unitValue, unitWeight } from '../../lib/rules/items';
+  import { findSpecial } from '../../lib/rules/specials';
+  import Settings from '@lucide/svelte/icons/settings';
+  import ItemSettingsDialog, { type SettingsTarget } from '../character/ItemSettingsDialog.svelte';
   import type { WeaponDerived } from '../../lib/rules/derive';
   import { splitCrit } from '../../lib/model/crit';
   import { gearValue, isMasterwork, plainPrice } from '../../lib/rules/gear';
@@ -76,10 +80,17 @@
   const COLUMNS = ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'];
   const weaponName = (w: Weapon) => w.name || 'Weapon';
   /** Ammo hover: value and weight of what's left. */
-  const ammoTip = (a: AmmoEntry) => {
-    const each = gearValue(a, 'ammo');
-    return `${a.count} × ${each.toLocaleString()} gp = ${round2(each * a.count).toLocaleString()} gp · ${round2(a.weight * a.count)} lb`;
+  const ammoTip = (a: Item) => {
+    const each = unitValue(a);
+    return `${a.quantity} × ${each.toLocaleString()} gp = ${round2(each * a.quantity).toLocaleString()} gp · ${round2(unitWeight(a) * a.quantity)} lb`;
   };
+  /** The ammunition whose settings are open. */
+  let ammoSettings = $state<SettingsTarget | null>(null);
+  /** New ammunition goes into Equipment and is linked to the weapon. */
+  function addAmmo(w: Weapon, item: Item) {
+    c.items.push(item);
+    w.ammoIds.push(item.id);
+  }
   /** Attack hover: bonus sources, macro dice and situational notes for the weapon's kind. */
   const attackTip = (w: Weapon, wd: WeaponDerived) =>
     tipLines(breakdown(wd.attackBreakdown), ...wd.attackDice.map((x) => `${plusNotation(x.notation)} ${x.label}`), notesTip(d.notes.attack[w.kind])) ?? '';
@@ -130,10 +141,10 @@
     ['Extra dice', 'Dice rolled with this weapon\'s damage and never multiplied on a critical (Flaming, sneak attack…).'],
     ['Extra dice chip', 'Click to switch it on (rolled with damage) or off. Dashed chips come from an active macro: switch those off in Macros.'],
     ['Ammunition row', 'Hover for its details. − uses one, + adds one.'],
-    ['Ammo enhancement', 'Enhancement bonus (+1 arrows): +40 gp × bonus² a piece.'],
-    ['Ammo material', 'Special material (cold iron, alchemical silver, adamantine…); with one chosen it shows that material\'s rules.'],
-    ['Ammo Mwk', 'Masterwork: +6 gp a piece (enhanced ammunition always is).'],
-    ['Ammo price / weight', 'Plain price of one piece in gp (an arrow is 0.05) and its weight in lb (an arrow is 0.15).'],
+    ['Ammo', 'Ammunition is kept in Equipment. A weapon lists the stacks it fires; − and + spend and add pieces there. Two weapons can share a stack: pick it from "Use ammo from gear…".'],
+    ['Ammo gear button', 'Enhancement, masterwork, material, special abilities, price and weight of one piece.'],
+    ['Ammo ✕', 'Stops using the stack with this weapon. It stays in Equipment.'],
+    ['Special abilities', 'Flaming, keen, holy… priced as extra enhancement. Abilities that add dice add an Extra damage row; keen doubles the threat range shown.'],
     ['+ Ammo', 'Track another kind of ammunition (cold iron arrows, +1 bolts…).'],
     ['NP', 'Not proficient: −4 to attack rolls.'],
     ['Handedness', 'Light, one-handed or two-handed (alchemical silver is priced by it).'],
@@ -198,6 +209,7 @@
               {#if wd?.durability}<DurabilityFields item={w} d={wd.durability} name={weaponName(w)} editing={false} />{/if}
               {#if wd?.unarmed && !wd.unarmed.lethal}<span class="chip shrink-0 py-0 text-[0.65rem]" title="Untrained unarmed strikes deal nonlethal damage (−4 to attack to deal lethal) and provoke attacks of opportunity">nonlethal</span>{/if}
               {#if w.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title="{MATERIALS[w.material].summary}{wd?.overcomes ? ` Overcomes DR/${wd.overcomes}.` : ''}">{MATERIALS[w.material].name.toLowerCase()}</span>{/if}
+              {#each w.specials as sp (sp.id)}{#if sp.name.trim()}<span class="chip shrink-0 py-0 text-[0.65rem]" title={findSpecial(sp.name, 'weapon')?.summary}>{sp.name.toLowerCase()}</span>{/if}{/each}
             </div>
           </Field>
         {/if}
@@ -290,33 +302,38 @@
       {#if editing || w.notes.trim()}
         <textarea use:keepSize={`${w.id}:notes`} rows="1" class={['mt-1 w-full text-xs', { 'print:hidden': !w.notes.trim() }]} bind:value={w.notes} placeholder="Notes (special abilities, materials…)" aria-label="{weaponName(w)} notes"></textarea>
       {/if}
-      {#if w.kind === 'ranged' || w.ammo.length}
-        <!-- One row per kind of ammunition; counts stay blank on paper for pencil. -->
-        <div class={['mt-1 flex flex-wrap items-center gap-1', { 'print:hidden': !w.ammo.length }]}>
+      {@const ammo = ammoFor(c.items, w)}
+      {#if w.kind === 'ranged' || ammo.length}
+        {@const spare = c.items.filter((it) => it.ammo && !w.ammoIds.includes(it.id))}
+        <!-- Ammunition lives in Equipment; a weapon links to the stacks it fires, so two bows can share arrows. Counts stay blank on paper for pencil. -->
+        <div class={['mt-1 flex flex-wrap items-center gap-1', { 'print:hidden': !ammo.length }]}>
           <span class="field-label">Ammo</span>
-          {#each w.ammo as a, i (a.id)}
+          {#each ammo as a (a.id)}
             <div class="flex flex-wrap items-center gap-0.5 rounded-sm border border-ink/20 px-1" title={ammoTip(a)}>
-              {#if !editing && a.enhancement}<span class="text-sm font-semibold tabular-nums">{fmt(a.enhancement)}</span>{/if}
+              {#if !editing && a.ammo?.enhancement}<span class="text-sm font-semibold tabular-nums">{fmt(a.ammo.enhancement)}</span>{/if}
               <input class="h-6 w-28 min-w-0 border-0 bg-transparent px-0.5 text-sm" bind:value={a.name} placeholder="arrows" aria-label="Ammo kind" />
-              <button type="button" class="icon-btn size-5 print:hidden" aria-label="Use one {a.name || 'ammo'}" title="Use one" onclick={() => (a.count = Math.max(0, a.count - 1))}>−</button>
-              <NumInput class="h-6 w-10 font-bold print:invisible" bind:value={a.count} aria-label="{a.name || 'Ammo'} count" />
-              <button type="button" class="icon-btn size-5 print:hidden" aria-label="Add one {a.name || 'ammo'}" title="Add one" onclick={() => a.count++}>+</button>
+              <button type="button" class="icon-btn size-5 print:hidden" aria-label="Use one {a.name || 'ammo'}" title="Use one" onclick={() => (a.quantity = Math.max(0, a.quantity - 1))}>−</button>
+              <NumInput class="h-6 w-10 font-bold print:invisible" bind:value={a.quantity} aria-label="{a.name || 'Ammo'} count" />
+              <button type="button" class="icon-btn size-5 print:hidden" aria-label="Add one {a.name || 'ammo'}" title="Add one" onclick={() => a.quantity++}>+</button>
               {#if editing}
-                <!-- Per piece: enhancement, masterwork, plain price and weight (value and weight count each piece left). -->
-                <span class="flex items-center gap-1 text-xs print:hidden">
-                  <NumInput class="h-6 w-9" bind:value={a.enhancement} signed aria-label="{a.name || 'Ammo'} enhancement" title="Enhancement bonus (+1 arrows): +40 gp × bonus² a piece" />
-                  <Select class="h-6 w-24" bind:value={a.material} options={materialOptions('ammo')} aria-label="{a.name || 'Ammo'} material" title={a.material ? MATERIALS[a.material].summary : 'Special material (cold iron, alchemical silver, adamantine…)'} />
-                  <label class="inline-flex items-center gap-0.5" title="Masterwork: +6 gp a piece (enhanced ammunition always is)"><input type="checkbox" disabled={a.enhancement > 0} bind:checked={() => a.masterwork || a.enhancement > 0, (v) => (a.masterwork = v)} />Mwk</label>
-                  <NumInput class="h-6 w-12" bind:value={a.price} aria-label="{a.name || 'Ammo'} price each" title="Plain price of one piece in gp (an arrow is 0.05)" />gp
-                  <NumInput class="h-6 w-11" bind:value={a.weight} aria-label="{a.name || 'Ammo'} weight each" title="Weight of one piece in lb (an arrow is 0.15)" />lb
-                </span>
-                <button type="button" class="icon-btn size-5 text-accent print:hidden" aria-label="Remove {a.name || 'ammo'}" onclick={() => w.ammo.splice(i, 1)}>✕</button>
+                <button type="button" class="icon-btn size-5 print:hidden" title="Enhancement, material, special abilities, price and weight" aria-label="Settings for {a.name || 'ammo'}" onclick={() => (ammoSettings = { kind: 'item', item: a })}><Settings size={13} /></button>
+                <button type="button" class="icon-btn size-5 text-accent print:hidden" title="Stop using it with this weapon; it stays in Equipment" aria-label="Unlink {a.name || 'ammo'}" onclick={() => (w.ammoIds = w.ammoIds.filter((id) => id !== a.id))}>✕</button>
               {/if}
             </div>
           {/each}
-          <button type="button" class="text-xs underline opacity-70 hover:opacity-100 print:hidden" title="Track another kind of ammunition (cold iron arrows, +1 bolts…)" onclick={() => w.ammo.push(make.ammo())}>+ Ammo</button>
+          {#if spare.length}
+            <Select
+              class="h-6 w-36 text-xs print:hidden"
+              value={null}
+              options={[{ value: null as string | null, label: 'Use ammo from gear…' }, ...spare.map((it) => ({ value: it.id as string | null, label: `${it.name || 'Ammo'} (${it.quantity})` }))]}
+              aria-label="Link ammunition from Equipment to {weaponName(w)}"
+              title="Ammunition already in Equipment (another weapon's arrows, say)"
+              onchange={(id) => id && w.ammoIds.push(id)}
+            />
+          {/if}
+          <button type="button" class="text-xs underline opacity-70 hover:opacity-100 print:hidden" title="A new kind of ammunition (cold iron arrows, +1 bolts…), added to Equipment and linked to this weapon" onclick={() => addAmmo(w, make.ammoItem())}>+ Ammo</button>
           {#if editing}
-            <DbPicker kind="items" label="Find ammo" filter={(it) => it.category === 'ammo'} onpick={(it) => w.ammo.push({ ...make.ammo(it.name), price: parseGp(it.price), weight: it.weight })}>
+            <DbPicker kind="items" label="Find ammo" filter={(it) => it.category === 'ammo'} onpick={(it) => addAmmo(w, { ...make.ammoItem(it.name), price: parseGp(it.price), weight: it.weight })}>
               {#snippet detail(it)}{it.price} · {it.weight} lb each{/snippet}
             </DbPicker>
           {/if}
@@ -344,6 +361,7 @@
           <Field label="Material" class="col-span-2">
             <Select bind:value={w.material} options={materialOptions('weapon')} aria-label="Special material" title={w.material ? MATERIALS[w.material].summary : 'Special material: adamantine, cold iron, darkwood, mithral, alchemical silver'} />
           </Field>
+          <button type="button" class="btn col-span-2 self-end text-xs" title="Flaming, keen, holy…: priced as extra enhancement" onclick={() => (ammoSettings = { kind: 'weapon', piece: w })}>Special abilities{w.specials.length ? ` (${w.specials.length})` : ''}…</button>
           <Field label="Hands">
             <Select bind:value={w.handedness} options={HANDEDNESS} aria-label="Handedness" title="Light, one-handed or two-handed (alchemical silver is priced by it)" />
           </Field>
@@ -390,4 +408,5 @@
   {/snippet}</EditMode>
   <div class="print:hidden"><BonusList keys={KEYS} label="Attack / damage bonuses" placeholder="Source (e.g. Weapon Focus)" /></div>
   <NoteList keys={['attack', 'attack.melee', 'attack.ranged', 'cmb']} placeholder="+1 vs orcs" />
+  <ItemSettingsDialog bind:target={ammoSettings} />
 </Section>

@@ -190,8 +190,10 @@ describe('migrate v9 -> v10', () => {
         { id: 'r2', name: 'Ki', max: 0, maxExpr: '@wis.mod', current: 2 },
       ],
     });
-    expect(c.weapons[0].ammo.map((a) => [a.name, a.count])).toEqual([['20 arrows', 0]]);
-    expect(c.weapons[1].ammo).toEqual([]);
+    // The typed text became a row, and (schema 20) that row an ammunition item in Equipment the bow links to.
+    const arrows = c.items.find((it) => it.id === c.weapons[0].ammoIds[0]);
+    expect([arrows?.name, arrows?.quantity, arrows?.ammo]).toEqual(['20 arrows', 0, { masterwork: false, enhancement: 0, material: '', specials: [] }]);
+    expect(c.weapons[1].ammoIds).toEqual([]);
     expect(c.resources.map((r) => r.used)).toEqual([2, 1]);
     expect(c.resources.some((r) => 'legacyCurrent' in r || 'current' in r)).toBe(false);
     expect(c.concealment).toBe(0);
@@ -245,5 +247,26 @@ describe('schema 18 → 19', () => {
     expect(out.macros[1].effects).toMatchObject([{ key: 'attack.extra.ranged' }]);
     expect(out.macros[2].effects).toEqual([]);
     expect(out.macros[3].effects).toHaveLength(1);
+  });
+});
+
+describe('schema 19 → 20', () => {
+  it('moves each weapon\'s ammunition into Equipment and links the weapon to it', () => {
+    const c = normalize({
+      schemaVersion: 19,
+      items: [{ id: 'rope', name: 'Rope' }],
+      weapons: [
+        { id: 'bow', name: 'Longbow', notCarried: true, ammo: [{ id: 'a1', name: 'Cold iron arrows', count: 12, price: 0.05, weight: 0.15, masterwork: false, enhancement: 1, material: 'cold-iron' }] },
+        { id: 'sword', name: 'Longsword', ammo: [] },
+      ],
+    });
+    expect(c.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(c.weapons[0].ammoIds).toEqual(['a1']);
+    expect('ammo' in c.weapons[0]).toBe(false);
+    expect(c.weapons[1].ammoIds).toEqual([]);
+    expect(c.weapons[0].specials).toEqual([]);
+    const arrows = c.items.find((it) => it.id === 'a1')!;
+    expect(arrows).toMatchObject({ name: 'Cold iron arrows', quantity: 12, price: 0.05, weight: 0.15, notCarried: true, containerId: null, ammo: { enhancement: 1, material: 'cold-iron', specials: [] } });
+    expect(c.items[0].ammo).toBeNull();
   });
 });

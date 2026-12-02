@@ -28,7 +28,8 @@ import { flurries as flurriesFor, unarmedStrike, type Flurry, type UnarmedDerive
 import { formatNotation, parseNotation } from '../dice/notation';
 import { ABILITY_INCREASE_TIERS, PATH_HP, mythicPowerMax, surgeDie } from './mythic';
 import { addFractions, formatFraction, parseFraction } from './fraction';
-import { carriedItems, wornItems } from './items';
+import { carriedItems, unitValue, unitWeight, wornItems } from './items';
+import { hasSpecial } from './specials';
 import { macroAvailable, macroEffects } from './itemMacros';
 import {
   COINS_PER_LB,
@@ -502,10 +503,10 @@ export function derive(c: Character): Derived {
   // --- Encumbrance --------------------------------------------------------
   const carried = carriedItems(c.items);
   const weight: GearTotals = {
-    // Ammunition rides with its weapon: spending it lowers the weight. Mithral and darkwood weigh half.
-    weapons: c.weapons.filter((w) => !w.notCarried).reduce((s, w) => s + materialWeight(w) * w.quantity + w.ammo.reduce((t, a) => t + materialWeight(a) * a.count, 0), 0),
+    // Mithral and darkwood weigh half. Ammunition is gear: spending it lowers the gear weight.
+    weapons: c.weapons.filter((w) => !w.notCarried).reduce((s, w) => s + materialWeight(w) * w.quantity, 0),
     armor: c.armor.filter((a) => !a.notCarried).reduce((s, a) => s + materialWeight(a) * a.quantity, 0),
-    items: carried.reduce((s, i) => s + i.weight * i.quantity, 0),
+    items: carried.reduce((s, i) => s + unitWeight(i) * i.quantity, 0),
     coins: coinWeight(c),
     total: 0,
   };
@@ -513,9 +514,9 @@ export function derive(c: Character): Derived {
     weight.weapons + weight.armor + weight.items + weight.coins,
   );
   const wealth: GearTotals = {
-    weapons: c.weapons.reduce((s, w) => s + gearValue(w, 'weapon') * w.quantity + w.ammo.reduce((t, a) => t + gearValue(a, 'ammo') * a.count, 0), 0),
+    weapons: c.weapons.reduce((s, w) => s + gearValue(w, 'weapon') * w.quantity, 0),
     armor: c.armor.reduce((s, a) => s + gearValue(a, 'armor') * a.quantity, 0),
-    items: c.items.reduce((s, i) => s + i.price * i.quantity, 0),
+    items: c.items.reduce((s, i) => s + unitValue(i) * i.quantity, 0),
     coins: coinsToGp(c.currency.carried) + c.currency.locations.reduce((s, l) => s + coinsToGp(l.coins), 0),
     total: 0,
   };
@@ -682,7 +683,8 @@ export function derive(c: Character): Derived {
       weight: materialWeight(w),
       overcomes: (w.material && MATERIALS[w.material]?.overcomes) || '',
       durability,
-      critRange: durability?.broken ? 20 : w.critRange,
+      // Keen doubles the threat range (19–20 becomes 17–20).
+      critRange: durability?.broken ? 20 : hasSpecial(w.specials, 'keen') ? 21 - 2 * (21 - w.critRange) : w.critRange,
       crit: durability?.broken ? '×2' : w.crit,
     };
   }

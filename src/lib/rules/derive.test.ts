@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { make, newCharacter } from '../model/defaults';
 import type { Character } from '../model/types';
+import { unitValue } from './items';
 import { derive } from './derive';
 import { evaluate } from './expr';
 import { iteratives } from './tables';
@@ -412,13 +413,33 @@ describe('macro dice, AC sub-totals and concealment', () => {
   it('counts ammunition in weight and value, and spending it lowers both', () => {
     const c = fighter();
     const bow = { ...make.weapon(), name: 'Longbow', kind: 'ranged' as const, price: 75, weight: 3 };
-    bow.ammo = [{ ...make.ammo('+1 arrows'), count: 20, price: 0.05, weight: 0.15, enhancement: 1 }];
+    const arrows = { ...make.ammoItem('+1 arrows'), quantity: 20, price: 0.05, weight: 0.15, ammo: { ...make.ammo(), enhancement: 1 } };
+    c.items.push(arrows);
+    bow.ammoIds = [arrows.id];
     c.weapons.push(bow);
     const d = derive(c);
-    bow.ammo[0].count = 10;
+    arrows.quantity = 10;
     const after = derive(c);
-    expect(d.weight.weapons - after.weight.weapons).toBeCloseTo(1.5);
-    expect(d.wealth.weapons - after.wealth.weapons).toBeCloseTo(460.5);
+    // Ammunition is gear: 0.15 lb and 0.05 + 6 (masterwork) + 40 (+1) gp a piece.
+    expect(d.weight.items - after.weight.items).toBeCloseTo(1.5);
+    expect(d.wealth.items - after.wealth.items).toBeCloseTo(460.5);
+  });
+
+  it('prices special abilities as extra enhancement or a flat amount, and keen doubles the threat range', () => {
+    const c = fighter();
+    const sword = { ...make.weapon(), name: 'Longsword', price: 15, enhancement: 1, critRange: 19 };
+    c.weapons.push(sword);
+    expect(derive(c).weapons[sword.id].value).toBe(15 + 300 + 2000);
+    sword.specials = [make.special('Flaming', 1), make.special('Keen', 1)];
+    // Priced as a +3 weapon.
+    expect(derive(c).weapons[sword.id].value).toBe(15 + 300 + 18000);
+    expect(derive(c).weapons[sword.id].critRange).toBe(17);
+    const mail = { ...make.armor(), name: 'Chain shirt', price: 100, enhancement: 1, specials: [make.special('Glamered', 0, 2700)] };
+    c.armor.push(mail);
+    expect(derive(c).armor[mail.id].value).toBe(100 + 150 + 1000 + 2700);
+    // Fifty +1 flaming arrows cost what a +2 weapon's enhancement does.
+    const arrows = { ...make.ammoItem('Arrows'), quantity: 50, price: 0.05, ammo: { ...make.ammo(), enhancement: 1, specials: [make.special('Flaming', 1)] } };
+    expect(unitValue(arrows) * 50).toBeCloseTo(2.5 + 300 + 8000);
   });
 
   it('adds extra attacks at the highest bonus (haste, rapid shot) without stacking the same key', () => {

@@ -112,6 +112,10 @@ export interface Priced {
   armorKind?: 'armor' | 'shield';
   /** Weapons: alchemical silver prices by it. */
   handedness?: Handedness;
+  /** Special abilities priced as extra enhancement (flaming +1, holy +2): their bonuses added up. */
+  specialBonus?: number;
+  /** Special abilities with a flat price (glamered 2,700 gp): their prices added up. */
+  specialPrice?: number;
 }
 
 /** Magic and special-material gear is always masterwork. */
@@ -130,7 +134,9 @@ const SILVER_WEAPON = { light: 20, 'one-handed': 90, 'two-handed': 180 };
 /** Full value in gp: plain price, masterwork, enhancement and special material (masterwork counted once). */
 export function itemValue(g: Priced, kind: GearKind): number {
   const enh = Math.max(0, g.enhancement);
-  const enhCost = enh * enh * ENHANCEMENT_COST[kind];
+  // Special abilities count as extra enhancement for the price (a +1 flaming sword is priced as +2), or cost a flat amount.
+  const priceBonus = enh + Math.max(0, g.specialBonus ?? 0);
+  const enhCost = priceBonus * priceBonus * ENHANCEMENT_COST[kind] + Math.max(0, g.specialPrice ?? 0) / (kind === 'ammo' ? 50 : 1);
   const mwk = isMasterwork(g) ? MWK_COST[kind] : 0;
   const shield = kind === 'armor' && g.armorKind === 'shield';
   const cat = armorWeight(g.category);

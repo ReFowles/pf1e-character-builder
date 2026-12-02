@@ -934,7 +934,7 @@ await toggleEdit('classes');
   console.log('— ammunition weight and value');
   const weaponsWeight = async () => {
     await p.goto(`${args.url}/#character`);
-    const t = await p.getByRole('table', { name: 'Carried weight and value' }).locator('tr', { hasText: 'Weapons' }).locator('td').nth(1).innerText();
+    const t = await p.getByRole('table', { name: 'Carried weight and value' }).locator('tr', { hasText: 'Gear' }).locator('td').nth(1).innerText();
     return Number(t.replace(/[^\d.]/g, ''));
   };
   const wBefore = await weaponsWeight();
@@ -946,9 +946,25 @@ await toggleEdit('classes');
   await p.locator('[role=listbox]:not(.select-list) [role=option]', { hasText: /^Arrow\b/ }).first().click();
   await p.getByLabel('Arrow count', { exact: true }).fill('20');
   await p.getByLabel('Arrow count', { exact: true }).blur();
-  check('a picked ammo brings its price and weight', (await p.getByLabel('Arrow price each').inputValue()) === '0.05' && (await p.getByLabel('Arrow weight each').inputValue()) === '0.15');
+  await p.getByRole('button', { name: 'Settings for Arrow', exact: true }).click();
+  const arrowDlg = p.getByRole('dialog', { name: 'Arrow' });
+  check('a picked ammo brings its price and weight', (await arrowDlg.getByLabel('Value of one in gp').inputValue()) === '0.05' && (await arrowDlg.getByLabel('Weight of one in lb').inputValue()) === '0.15');
+  await arrowDlg.getByRole('button', { name: 'Close' }).click();
+  // A special ability is priced as extra enhancement and brings its damage dice.
+  const offense = p.locator('[data-section=offense]');
+  const firstWeapon = await offense.getByLabel('Weapon name').first().inputValue();
+  const valueBefore = Number(await offense.getByLabel('Value in gp').first().inputValue());
+  await offense.getByRole('button', { name: /^Special abilities/ }).first().click();
+  const specialDlg = p.getByRole('dialog', { name: firstWeapon });
+  await specialDlg.getByRole('combobox', { name: 'Add a special ability' }).click();
+  await p.getByRole('option', { name: /^Flaming \(\+1\)/ }).click();
+  check('a picked special ability is listed with its bonus', (await specialDlg.getByLabel('Flaming bonus equivalent').inputValue()) === '+1', await specialDlg.getByLabel('Flaming bonus equivalent').inputValue());
+  await specialDlg.getByRole('button', { name: 'Close' }).click();
+  const valueAfter = Number(await offense.getByLabel('Value in gp').first().inputValue());
+  check('flaming raises the value as one more point of enhancement', valueAfter > valueBefore, `${valueBefore} → ${valueAfter}`);
+  check('flaming adds its fire dice to the weapon', (await offense.locator('input[value="fire (flaming)"], input').evaluateAll((els) => els.filter((e) => (e as HTMLInputElement).value === 'fire (flaming)').length)) === 1);
   await offenseEdit.click();
-  check('20 arrows add 3 lb to carried weight', Math.abs((await weaponsWeight()) - wBefore - 3) < 0.01, `${wBefore} → ${await weaponsWeight()}`);
+  check('20 arrows add 3 lb to the gear carried (ammunition is kept in Equipment)', Math.abs((await weaponsWeight()) - wBefore - 3) < 0.01, `${wBefore} → ${await weaponsWeight()}`);
   await p.goto(`${args.url}/#core`);
 
   console.log('— special materials');

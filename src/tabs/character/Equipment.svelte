@@ -7,7 +7,8 @@
   import { moveItem } from '../../lib/arrays';
   import { sortable } from '../../lib/ui/sortable';
   import { round2 } from '../../lib/rules/math';
-  import { auraText, carriedItems, wornItems } from '../../lib/rules/items';
+  import { plainPrice } from '../../lib/rules/gear';
+  import { auraText, carriedItems, unitValue, unitWeight, wornItems } from '../../lib/rules/items';
   import { addItemAbility, discardItem, itemAbilities } from '../../lib/rules/itemMacros';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
@@ -107,7 +108,7 @@
   function contentsWeight(id: string) {
     const inside = descendants(id);
     inside.delete(id);
-    return c.items.filter((i) => inside.has(i.id)).reduce((s, i) => s + i.weight * i.quantity, 0);
+    return c.items.filter((i) => inside.has(i.id)).reduce((s, i) => s + unitWeight(i) * i.quantity, 0);
   }
 
   function addItem(containerId: string | null = null) {
@@ -284,15 +285,20 @@
               </td>
               {#if editing}<td data-label="Wt ea." class="cell-fit w-12 align-middle"><NumInput bind:value={it.weight} aria-label="Weight each" /></td>{/if}
               <td data-label={editing ? 'Total' : 'Wt'} class="cell-fit w-14 text-center align-middle text-xs whitespace-nowrap tabular-nums">
-                {round2(it.weight * it.quantity)}
+                {round2(unitWeight(it) * it.quantity)}
                 {#if it.isContainer}<div class="opacity-60" title="Contents">+{round2(contentsWeight(it.id))}</div>{/if}
               </td>
-              <td data-label="gp ea." class="cell-fit w-16 align-middle"><NumInput bind:value={it.price} aria-label="Value each in gp" /></td>
+              <td data-label="gp ea." class="cell-fit w-16 align-middle"><NumInput bind:value={() => unitValue(it), (v) => (it.price = it.ammo ? plainPrice(v, { ...it.ammo, price: it.price, weight: it.weight }, 'ammo') : v)} aria-label="Value each in gp" title={it.ammo ? 'Full value of one piece: masterwork, enhancement, special abilities and material included' : undefined} /></td>
               <td data-label="Notes" class="align-middle">
                 {#if it.magic && it.effects.length}
                   <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
                   <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1" title={worn.has(it.id) ? 'Effects apply while equipped' : 'Effects not applied: equip it (and keep it on you) to apply'}>
                     {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) || e.suppressed || (e.activated && !switchedOn(it)), 'border-dashed': e.activated, 'line-through': e.suppressed }]} title={e.suppressed ? 'Suppressed: gives nothing until it is un-suppressed in the item settings' : e.activated ? 'Switched on and off in Macros' : undefined}>{effectLabel(e)}</span>{/each}
+                    <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
+                  </div>
+                {:else if it.ammo}
+                  <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1">
+                    <span class="chip py-0 text-xs" title="Ammunition: link it to a weapon in Offense">ammo{it.ammo.enhancement ? ` +${it.ammo.enhancement}` : it.ammo.masterwork ? ' mwk' : ''}{it.ammo.material ? ` ${it.ammo.material.replace('-', ' ')}` : ''}{it.ammo.specials.length ? ` ${it.ammo.specials.map((x) => x.name.toLowerCase()).join(', ')}` : ''}</span>
                     <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
                   </div>
                 {:else}
@@ -329,7 +335,7 @@
         {#each tree as { item: it, depth } (it.id)}
           <li class="flex break-inside-avoid justify-between border-b border-ink/15 last:border-b-0 py-0.5" style:padding-left="{depth}rem" class:opacity-60={!counted.has(it.id)}>
             <span>{it.equipped ? '✓ ' : ''}{it.quantity !== 1 ? `${it.quantity}× ` : ''}{it.name}{it.charges ? ` (${it.charges} ch.)` : ''}</span>
-            <span class="tabular-nums">{round2(it.weight * it.quantity)} lb</span>
+            <span class="tabular-nums">{round2(unitWeight(it) * it.quantity)} lb</span>
           </li>
         {/each}
         {#each { length: 4 }, i (i)}<li class="h-5 break-inside-avoid border-b border-ink/25"></li>{/each}
@@ -353,14 +359,14 @@
             <DbPicker
               kind="items"
               label="Find gear or magic item"
-              filter={(it) => (!it.weapon || isAlchemicalGear(it.name)) && !it.armor}
+              filter={(it) => (!it.weapon || isAlchemicalGear(it.name) || it.category === 'ammo') && !it.armor}
               onpick={(it) => {
                 const slot = it.category === 'magic' ? toSlot(it.slot) || 'slotless' : '';
                 // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus filled in.
                 const effects = presetEffects(it.name).map((e) => ({ id: uid(), ...e }));
                 const magic = it.category === 'magic' || !!it.aura;
                 const charges = it.charges ?? 0;
-                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: charges ? 'charges' : consumableKindOf(it), charges, tradeGood: it.category === 'tradeGoods', aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
+                c.items.push({ ...make.item(), name: it.name, weight: it.weight, price: parseGp(it.price), isContainer: it.category === 'container', magic, slot, equipped: !!slot, effects, consumable: charges ? 'charges' : consumableKindOf(it), charges, tradeGood: it.category === 'tradeGoods', ammo: it.category === 'ammo' ? make.ammo() : null, aura: { school: it.aura?.school ?? '', cl: it.aura?.cl ?? 0 } });
                 // Powers used so often a day or week (bag of tricks, metamagic rods) become a linked special ability.
                 if (it.uses) {
                   addItemAbility(c, c.items[c.items.length - 1], it.uses);

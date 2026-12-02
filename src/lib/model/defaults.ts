@@ -9,7 +9,8 @@ import type {
   CompanionAttack,
   CompanionKind,
   CompanionSkill,
-  AmmoEntry,
+  AmmoInfo,
+  GearSpecial,
   ArmorPiece,
   Character,
   ClassAbility,
@@ -45,7 +46,7 @@ import type {
   EidolonEvolution,
 } from './types';
 
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 
 const ability = (): AbilityScore => ({
   base: 10,
@@ -125,13 +126,16 @@ export const make = {
     hp: null,
     hpDamage: 0,
     price: 0,
-    ammo: [],
+    ammoIds: [],
+    specials: [],
     notes: '',
     extraDamage: [],
     unarmed: false,
     flurry: false,
   }),
-  ammo: (name = ''): AmmoEntry => ({ id: uid(), name, count: 0, price: 0, weight: 0, masterwork: false, enhancement: 0, material: '' }),
+  /** What marks an item as ammunition (see `ammoItem` for the whole item). */
+  ammo: (): AmmoInfo => ({ masterwork: false, enhancement: 0, material: '', specials: [] }),
+  special: (name = '', bonus = 0, price = 0): GearSpecial => ({ id: uid(), name, bonus, price }),
   extraDamage: (): ExtraDamage => ({ id: uid(), dice: '', type: '', active: true }),
   armor:(kind: 'armor' | 'shield' = 'armor'): ArmorPiece => ({
     id: uid(),
@@ -155,6 +159,7 @@ export const make = {
     hp: null,
     hpDamage: 0,
     price: 0,
+    specials: [],
     notes: '',
   }),
   resistance: (): Resistance => ({ id: uid(), name: '' }),
@@ -216,7 +221,10 @@ export const make = {
     consumable: '',
     notes: '',
     effects: [],
+    ammo: null,
   }),
+  /** A stack of ammunition for Equipment: used up one at a time. */
+  ammoItem: (name = ''): Item => ({ ...make.item(), name, quantity: 0, ammo: make.ammo() }),
   itemEffect: (): ItemEffect => ({ id: uid(), key: 'ability.str', value: 0, type: 'enhancement', activated: false }),
   sense: (name = '', range = 0): Sense => ({ id: uid(), name, range }),
   otherSpeed: (mode = 'fly'): OtherSpeed => ({ id: uid(), mode, value: 0, maneuverability: '' }),

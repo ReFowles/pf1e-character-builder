@@ -68,4 +68,6 @@ export function discardItem(c: Character, it: Item): void {
   const kept = (x: { origin?: { kind: string; ref: string } }) => x.origin?.kind !== 'item' || ids.has(x.origin.ref);
   c.macros = c.macros.filter(kept);
   c.specialAbilities = c.specialAbilities.filter(kept);
+  // Weapons that fired it lose the link.
+  for (const w of c.weapons) if (w.ammoIds.includes(it.id)) w.ammoIds = w.ammoIds.filter((id) => id !== it.id);
 }

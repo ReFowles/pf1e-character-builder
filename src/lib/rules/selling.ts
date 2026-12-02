@@ -4,13 +4,14 @@ import type { ArmorPiece, Character, Coins, Item, Weapon } from '../model/types'
 import { gearValue } from './gear';
 import { round2 } from './math';
 import { discardItem } from './itemMacros';
+import { unitValue } from './items';
 
 const WAND_CHARGES = 50;
 
 /** What `count` of an item sells for, in gp. */
 export function sellValue(it: Item, count = it.quantity): number {
-  let each = it.price;
-  if (it.consumable === 'charges' && /^wand\b/i.test(it.name.trim())) each = (it.price * Math.min(it.charges, WAND_CHARGES)) / WAND_CHARGES;
+  let each = unitValue(it);
+  if (it.consumable === 'charges' && /^wand\b/i.test(it.name.trim())) each = (unitValue(it) * Math.min(it.charges, WAND_CHARGES)) / WAND_CHARGES;
   return round2((it.tradeGood ? each : each / 2) * Math.max(0, count));
 }
 
