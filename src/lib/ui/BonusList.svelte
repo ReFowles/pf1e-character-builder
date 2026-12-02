@@ -41,7 +41,7 @@
     {#each sourced as b, i (i)}
       <!-- Read-only: an item's effect (edit it in Equipment) or an active macro (switch it off in Macros). -->
       <div class="flex flex-nowrap items-center gap-1 opacity-80" title={b.origin === 'item' ? 'From a worn item; change it in Equipment' : 'From an active macro; switch it off in Macros'}>
-        <span class="w-11 shrink-0 text-center font-bold tabular-nums">{fmt(b.value)}</span>
+        <span class="w-11 shrink-0 font-bold tabular-nums">{fmt(b.value)}</span>
         {#if keys.length > 1}<span class="w-24 shrink-0 truncate">{labels[b.key] ?? keyShort(b.key)}</span>{/if}
         <span class="w-24 shrink-0 truncate capitalize">{b.type}</span>
         <span class="min-w-0 flex-1 truncate">{b.source}</span>
