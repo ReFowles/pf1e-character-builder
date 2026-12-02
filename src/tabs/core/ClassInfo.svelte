@@ -397,11 +397,11 @@
           {#each c.levels as l, i (l.id)}
             <tr>
               <td data-label="#" class="align-middle tabular-nums">{i + 1}</td>
-              <td data-label="Class" class="w-28">
+              <td data-label="Class" class="w-28 align-middle">
                 <Select class="w-full" bind:value={l.classId} onchange={() => onLevelClass(l, i)} options={classOptions(c.classes)} aria-label="Class for level {i + 1}" />
               </td>
               {#if c.gestalt}
-                <td data-label="Gestalt" class="w-28">
+                <td data-label="Gestalt" class="w-28 align-middle">
                   <Select class="w-full" bind:value={l.gestaltClassId} onchange={() => onLevelClass(l, i)} options={gestaltOptions(l.classId)} aria-label="Gestalt class for level {i + 1}" />
                 </td>
               {/if}
@@ -463,7 +463,7 @@
                   {/if}
                 </td>
               {/if}
-              <td class="whitespace-nowrap">
+              <td class="align-middle whitespace-nowrap">
                 <button type="button" class="icon-btn" title="Level-up checklist" aria-label="Level {i + 1} checklist" onclick={() => showLevelUp(i)}><ListChecks size={15} /></button>
                 <button type="button" class="icon-btn text-accent" aria-label="Remove level {i + 1}" onclick={() => c.levels.splice(i, 1)}>✕</button>
               </td>

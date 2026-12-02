@@ -291,6 +291,13 @@
   .dyn-table.cards tbody.dyn-item > tr > td.cell-fit[data-label]::after {
     @apply text-center;
   }
+  /* A checkbox is shorter than a text box: pad it to the same height so its caption lines up with the others. */
+  .dyn-table.cards tbody.dyn-item > tr > td[data-label] {
+    @apply align-top;
+  }
+  .dyn-table.cards tbody.dyn-item > tr > td[data-label] > input[type='checkbox'] {
+    @apply my-1.5;
+  }
   /* Rows hidden outside edit mode (eye toggle) show dimmed while editing. */
   .dyn-table tbody.item-hidden > tr > td:not(.row-actions),
   .dyn-table tr.item-hidden > td:not(.row-actions) {
@@ -703,8 +710,13 @@
   .dyn-table.cards tr.card-gap > td {
     height: 0.2rem;
   }
+  /* The blank card for handwriting is captioned like the filled ones, the line above each caption. */
   .dyn-table.cards .print-row td {
-    height: 1.2rem;
+    height: 1.9rem;
+    vertical-align: bottom;
+  }
+  .dyn-table.cards .print-row td::after {
+    bottom: 0.75rem;
   }
   /* The blank row for handwriting: a line per field, not one rule across the table. */
   .print-row td {

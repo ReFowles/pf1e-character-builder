@@ -183,7 +183,7 @@
 
   <EditMode>{#snippet children(editing)}
   <div class="weapon-list flex flex-col gap-2">
-  <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)} dimmed={(w) => w.notCarried}>
+  <DynamicList bind:items={c.weapons} empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)} dimmed={(w) => w.notCarried}>
     {#snippet item(w)}
       {@const wd = d.weapons[w.id]}
       <div class="weapon-grid">
@@ -399,6 +399,7 @@
     {/snippet}
     {#snippet tools()}
       <button type="button" class="btn text-xs" title={hasUnarmed ? 'Remove the unarmed strike row' : 'Add an unarmed strike row (dice from class levels and feats)'} onclick={toggleUnarmed}>{hasUnarmed ? '− Unarmed strike' : '+ Unarmed strike'}</button>
+      <button type="button" class="add-btn" onclick={() => c.weapons.push(make.weapon())}>+ Weapon</button>
       <DbPicker kind="items" label="Find weapon" filter={(it) => !!it.weapon} onpick={addWeapon}>
         {#snippet detail(it)}{it.weapon?.damage} · {it.weapon?.crit} · {it.weapon?.handedness} · {it.weight} lb{/snippet}
       </DbPicker>

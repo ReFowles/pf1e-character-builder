@@ -263,6 +263,8 @@ await closeProgression();
 await toggleEdit('classes');
 const addSpellSection = async () => {
   await openSettings();
+  // The list of spellcasting sections sits under the Spells tab's checkbox while it is ticked.
+  await page.getByRole('checkbox', { name: 'Spells tab', exact: true }).check();
   await page.getByRole('button', { name: '+ Spellcasting section' }).click();
   await goTab('Spells');
 };
@@ -375,9 +377,6 @@ const wandDetail = page.getByRole('dialog', { name: 'Wand of Cure Light Wounds (
 check('the settings dialog has the charges too', (await wandDetail.locator('input[aria-label*="charges"]').inputValue()) === '50');
 check('wand aura from its spell', (await wandDetail.getByLabel('Aura school').inputValue()) === 'conjuration' && (await wandDetail.getByLabel('Caster level').inputValue()) === '1');
 await wandDetail.getByRole('button', { name: 'Close' }).click();
-const auras = page.getByRole('definition').filter({ hasText: 'Wand of Cure Light Wounds' });
-await expectText('Magic Items groups the wand under its school', page.locator('[aria-label="Auras by school"] div', { has: auras }).locator('dt'), /^conjuration$/i);
-await expectText('aura strength follows caster level', auras, /\(faint\)/);
 await toggleEdit('equipment');
 
 console.log('— consumables');

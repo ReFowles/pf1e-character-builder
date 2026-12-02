@@ -20,6 +20,8 @@
     detailShows?: (item: T) => boolean;
     /** Box each item (row plus detail line) like a card. Needs `detail`. */
     cards?: boolean;
+    /** Captions for the blank print row's cells, in column order (card tables, which have no header row). */
+    printLabels?: string[];
     onadd?: () => void;
     /** Extra controls beside the add button (e.g. a database search). */
     tools?: Snippet;
@@ -45,6 +47,7 @@
     detailPrints,
     detailShows,
     cards = false,
+    printLabels,
     onadd,
     tools,
     onremove,
@@ -127,7 +130,7 @@
       {/if}
       <!-- One blank row on paper for handwritten additions. -->
       <tr class="print-row hidden print:table-row">
-        {#each { length: cols }, c (c)}<td>&nbsp;</td>{/each}
+        {#each { length: cols }, c (c)}<td>{#if printLabels?.[c]}<span class="field-label block whitespace-nowrap">{printLabels[c]}</span>{:else}&nbsp;{/if}</td>{/each}
       </tr>
     </tbody>
   </table>

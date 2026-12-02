@@ -36,25 +36,21 @@
   const sheetTabs = $derived(app.tabs.filter((t) => t !== 'settings'));
 </script>
 
-<!-- Sections the character adds and removes (spellcasting blocks, companions): a list with a remove button each, and an add button. -->
-{#snippet sectionList(id: string, title: string, rows: { key: string; title: string }[], noun: string, addLabel: string, onremove: (key: string) => void, onadd: () => void)}
-  <Section {id} {title}>
-    {#snippet info()}
-      <p>Lists the {noun}s on this character. Add one with the button below; remove one with its ✕. Removing a {noun} deletes everything entered in it.</p>
-      <InfoTips tips={[['✕ (Remove)', `Removes this ${noun} from the character, with everything in it.`]]} />
-    {/snippet}
+<!-- Sections the character adds and removes (spellcasting blocks, companions): listed under their tab's checkbox while it is ticked. -->
+{#snippet sectionList(label: string, rows: { key: string; title: string }[], noun: string, addLabel: string, onremove: (key: string) => void, onadd: () => void)}
+  <div class="ml-6 flex flex-col gap-1 border-l border-ink/20 pl-3" role="group" aria-label={label}>
     <ul class="flex flex-col gap-1 text-sm">
       {#each rows as r (r.key)}
         <li class="flex items-center gap-1">
           {r.title}
-          <button type="button" class="icon-btn size-5 text-accent" aria-label="Remove {r.title}" title="Remove {noun}" onclick={() => onremove(r.key)}>✕</button>
+          <button type="button" class="icon-btn size-5 text-accent" aria-label="Remove {r.title}" title="Remove this {noun}, with everything in it" onclick={() => onremove(r.key)}>✕</button>
         </li>
       {:else}
         <li class="italic opacity-60">None yet.</li>
       {/each}
     </ul>
     <button type="button" class="add-btn self-start" onclick={onadd}>+ {addLabel}</button>
-  </Section>
+  </div>
 {/snippet}
 
 <!-- Device and character settings as cards; never printed (see App.svelte). -->
@@ -198,8 +194,8 @@
     {#snippet info()}
       <p>Turn optional tabs on or off. Turning a tab off hides it; it does not delete what you entered.</p>
       <InfoTips tips={[
-        ['Companions tab', 'Familiars, animal companions, eidolons…'],
-        ['Spells tab', 'Spellcasting sections for casters.'],
+        ['Companions tab', 'Familiars, animal companions, eidolons… While it is ticked, the companions are listed under it: add one, or remove one with its ✕ (which deletes everything entered in it).'],
+        ['Spells tab', 'Spellcasting sections for casters. While it is ticked, the sections are listed under it: add one, or remove one with its ✕ (which deletes everything entered in it).'],
         ['Crafting tab', 'Works out crafting checks, DCs, cost and time, and tracks items in progress.'],
         ['Mythic tab', 'Mythic tier, path abilities and the surge die.'],
       ]} />
@@ -208,10 +204,16 @@
       <input type="checkbox" bind:checked={c.companionTab} />
       Companions tab (familiars, animal companions, eidolons…)
     </label>
+    {#if c.companionTab}
+      {@render sectionList('Companions', c.companions.map((x) => ({ key: x.id, title: companionTitle(x) })), 'companion', 'Companion', (id) => removeCompanion(c, id), () => addCompanion(c))}
+    {/if}
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.spellsTab} />
       Spells tab
     </label>
+    {#if c.spellsTab}
+      {@render sectionList('Spellcasting sections', c.spellcasting.map((b) => ({ key: b.id, title: spellSectionTitle(c, b) })), 'section', 'Spellcasting section', (id) => removeSpellBlock(c, id), () => addSpellBlock(c))}
+    {/if}
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.craftingTab} />
       Crafting tab (checks, cost, pace and progress for items you make)
@@ -221,14 +223,6 @@
       Mythic tab
     </label>
   </Section>
-  {@render sectionList('settings-spells', 'Spellcasting sections', c.spellcasting.map((b) => ({ key: b.id, title: spellSectionTitle(c, b) })), 'section', 'Spellcasting section', (id) => removeSpellBlock(c, id), () => {
-    c.spellsTab = true;
-    addSpellBlock(c);
-  })}
-  {@render sectionList('settings-companions', 'Companions', c.companions.map((x) => ({ key: x.id, title: companionTitle(x) })), 'companion', 'Companion', (id) => removeCompanion(c, id), () => {
-    c.companionTab = true;
-    addCompanion(c);
-  })}
   </div>
 </div>
 <div class="mt-3">

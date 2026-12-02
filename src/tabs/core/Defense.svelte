@@ -139,6 +139,7 @@
     dimmed={(a) => a.notCarried}
     toggleHidden={(a) => (a.hidden = !a.hidden)}
     cards
+    printLabels={['Eq', 'Armor / shield', 'Kind', 'AC', 'Max Dex', 'ACP', 'ASF%', 'Category', 'NP', 'Wt']}
   >
     {#snippet head()}
       <th title="Equipped">Eq</th>
@@ -156,10 +157,10 @@
       {#if editing}<th class="text-center">gp</th>{/if}
     {/snippet}
     {#snippet row(a)}
-      <td data-label="Eq" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} disabled={a.notCarried} aria-label="Equipped" title={a.notCarried ? 'Dropped: pick it up to wear it' : undefined} /></td>
+      <td data-label="Eq" class="cell-fit text-center"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} disabled={a.notCarried} aria-label="Equipped" title={a.notCarried ? 'Dropped: pick it up to wear it' : undefined} /></td>
       {#if editing}
         <td data-label="Enh" class="cell-fit w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>
-        <td data-label="Mwk" class="cell-fit text-center align-middle">
+        <td data-label="Mwk" class="cell-fit text-center">
           <input
             type="checkbox"
             class="mx-auto block"
@@ -199,7 +200,7 @@
       <td data-label="ACP" class="cell-fit w-11"><NumInput bind:value={() => d.armor[a.id]?.checkPenalty ?? a.checkPenalty, (v) => (a.checkPenalty = storedAcp(v, a))} aria-label="Armor check penalty" title={isMasterwork(a) ? 'Masterwork: 1 lower than the armor’s listed penalty' : ''} /></td>
       <td data-label="ASF%" class="cell-fit w-11"><NumInput bind:value={a.spellFailure} aria-label="Arcane spell failure" /></td>
       <td data-label="Category" class="w-24"><input class="w-full" list="armor-categories" bind:value={a.category} aria-label="Category" /></td>
-      <td data-label="NP" class="cell-fit text-center align-middle"><input type="checkbox" class="mx-auto block" bind:checked={a.nonProficient} aria-label="Not proficient" title="Not proficient: armor check penalty also applies to attack rolls" /></td>
+      <td data-label="NP" class="cell-fit text-center"><input type="checkbox" class="mx-auto block" bind:checked={a.nonProficient} aria-label="Not proficient" title="Not proficient: armor check penalty also applies to attack rolls" /></td>
       {#if editing}<td data-label="Qty" class="cell-fit w-10"><NumInput bind:value={a.quantity} aria-label="Quantity" title="How many you carry; weight and value count each" /></td>{/if}
       <td data-label="Wt" class="cell-fit w-12"><NumInput bind:value={a.weight} aria-label="Weight" /></td>
       {#if editing}<td data-label="gp" class="cell-fit w-14"><NumInput bind:value={() => d.armor[a.id]?.value ?? a.price, (v) => (a.price = plainPrice(v, a, 'armor'))} aria-label="Value in gp" title="Includes masterwork (+150) and enhancement (bonus² × 1,000)" /></td>{/if}
