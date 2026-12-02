@@ -22,6 +22,8 @@
     cards?: boolean;
     /** Captions for the blank print row's cells, in column order (card tables, which have no header row). */
     printLabels?: string[];
+    /** Adds a gear button to each row's edit-mode actions, for settings that don't fit on the row. */
+    onsettings?: (item: T) => void;
     onadd?: () => void;
     /** Extra controls beside the add button (e.g. a database search). */
     tools?: Snippet;
@@ -48,6 +50,7 @@
     detailShows,
     cards = false,
     printLabels,
+    onsettings,
     onadd,
     tools,
     onremove,
@@ -77,7 +80,7 @@
     </thead>
     {#snippet actions(item: T, i: number)}
       {#if section.editing}
-        <td class="row-actions print:hidden">
+        <td class="row-actions w-px print:hidden">
           <!-- Handle, up, down, eye, remove; card tables stack them in two lines of three to save column width. -->
           <div class={cards ? 'grid grid-cols-[repeat(3,auto)]' : 'flex'}>
             {#if reorder}
@@ -87,6 +90,9 @@
             {/if}
             {#if toggleHidden}
               <button type="button" class="icon-btn" aria-pressed={off(item)} aria-label={off(item) ? 'Show outside edit mode' : 'Hide outside edit mode'} title={off(item) ? 'Hidden outside edit mode and in print; click to show' : 'Hide outside edit mode and in print'} onclick={() => toggleHidden(item)}><EyeIcon off={off(item)} /></button>
+            {/if}
+            {#if onsettings}
+              <button type="button" class="icon-btn" aria-label="Settings" title="More settings" onclick={() => onsettings(item)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg></button>
             {/if}
             <button type="button" class="icon-btn text-accent" aria-label="Remove row" onclick={() => (onremove ? onremove(item) : items.splice(i, 1))}>✕</button>
           </div>
@@ -107,7 +113,7 @@
           {#if shows}
             <tr class={['detail-row', { 'print:hidden': detailPrints && !detailPrints(item) }]}>
               <td colspan={cols}>{@render detail(item, i)}</td>
-              {#if section.editing}<td class="row-actions print:hidden"></td>{/if}
+              {#if section.editing}<td class="row-actions w-px print:hidden"></td>{/if}
             </tr>
           {/if}
         </tbody>

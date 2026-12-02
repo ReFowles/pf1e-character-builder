@@ -23,6 +23,8 @@
     dimmed?: (item: T) => boolean;
     /** Adds an eye button to each item's edit-mode actions. */
     toggleHidden?: (item: T) => void;
+    /** Adds a gear button to each item's edit-mode actions, for settings that don't fit on the card. */
+    onsettings?: (item: T) => void;
   }
   let {
     items = $bindable(),
@@ -36,6 +38,7 @@
     hidden,
     dimmed,
     toggleHidden,
+    onsettings,
   }: Props = $props();
 
   const section = useSection();
@@ -46,7 +49,7 @@
   {#each items as it, i (it.id)}
     {@const off = hidden?.(it) ?? false}
     {#if section.editing || !off}
-    <div role="listitem" data-sort-index={i} class={['group relative break-inside-avoid rounded-sm border border-ink/20 p-1.5', section.editing && 'min-h-[4.75rem] pr-7', off && 'border-dashed']}>
+    <div role="listitem" data-sort-index={i} class={['group relative break-inside-avoid rounded-sm border border-ink/20 p-1.5', section.editing && (onsettings ? 'min-h-[9.25rem] pr-7' : 'min-h-[4.75rem] pr-7'), off && 'border-dashed']}>
       <div class={{ 'opacity-50': off || dimmed?.(it) }}>
       {@render item(it, i)}
       </div>
@@ -57,6 +60,9 @@
         <button type="button" class="icon-btn" aria-label="Move down" disabled={i === items.length - 1} onclick={() => moveItem(items, i, i + 1)}>↓</button>
         {#if toggleHidden}
           <button type="button" class="icon-btn" aria-pressed={off} aria-label={off ? 'Show outside edit mode' : 'Hide outside edit mode'} title={off ? 'Hidden outside edit mode and in print; click to show' : 'Hide outside edit mode and in print'} onclick={() => toggleHidden(it)}><EyeIcon {off} /></button>
+        {/if}
+        {#if onsettings}
+          <button type="button" class="icon-btn" aria-label="Settings" title="More settings" onclick={() => onsettings(it)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg></button>
         {/if}
         <button type="button" class="icon-btn text-accent" aria-label="Remove" onclick={() => items.splice(i, 1)}>✕</button>
       </div>

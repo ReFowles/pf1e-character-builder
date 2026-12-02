@@ -8,7 +8,10 @@
 <script lang="ts">
   import { make } from '../../lib/model/defaults';
   import { BONUS_TYPES, MAGIC_SLOTS } from '../../lib/model/types';
-  import { isMasterwork, plainPrice, priceBonus } from '../../lib/rules/gear';
+  import { compositeBow, isMasterwork, plainPrice, priceBonus, ratingFromName } from '../../lib/rules/gear';
+  import DurabilityFields from '../../lib/ui/DurabilityFields.svelte';
+  import { ABILITY_OPTIONS } from '../../lib/ui/options';
+  import { fmt } from '../../lib/ui/format';
   import { unitValue } from '../../lib/rules/items';
   import SpecialsEditor from './SpecialsEditor.svelte';
   import { BONUS_KEYS, KEY_LABELS } from '../../lib/rules/keys';
@@ -21,7 +24,6 @@
   import Modal from '../../lib/ui/Modal.svelte';
   import NumInput from '../../lib/ui/NumInput.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
-  import { goToSection } from '../../lib/ui/goToSection';
 
   // Everything about a piece of gear beyond its row in Equipment: where it is kept, how it
   // is used up, and (for magic items) its aura, slot and effects. Opened from the gear icon.
@@ -68,6 +70,14 @@
     return [{ value: null, label: 'Not in a container' }, ...c.items.filter((k) => k.isContainer && !inside.has(k.id)).map((k) => ({ value: k.id, label: k.name || 'Container' }))];
   });
 
+  const HANDEDNESS = [
+    { value: '' as const, label: '—' },
+    { value: 'light' as const, label: 'Light' },
+    { value: 'one-handed' as const, label: 'One-handed' },
+    { value: 'two-handed' as const, label: 'Two-handed' },
+    { value: 'ranged' as const, label: 'Ranged' },
+  ];
+
   const TIPS = [
     ['Kept in', 'The container this item is inside.'],
     ['Container', 'The item can hold other items.'],
@@ -86,6 +96,12 @@
     ['Suppress', 'Keeps the effect on the item but stops it applying.'],
     ['Ammunition', 'Arrows, bolts and bullets: priced per piece like a weapon, and weapons in Offense can be linked to the stack to spend from it.'],
     ['Special abilities', 'Flaming, keen, fortification… Most are priced as extra enhancement (a +1 flaming sword costs as a +2 weapon); a few have a flat price. Abilities that add damage dice add an Extra damage row to the weapon; keen doubles its threat range.'],
+    ['Atk abil / Dmg abil', 'The ability added to attack rolls, and the one added to damage.'],
+    ['× abil', 'How much of the damage ability applies: ½ in the off hand, 1½ two-handed.'],
+    ['Atk misc / Dmg misc', 'Bonuses to this weapon alone (Weapon Focus, Weapon Specialization).'],
+    ['Composite bow / Str rating', 'A composite bow adds your Strength bonus to damage, up to the rating it is built for; if your modifier is below the rating you take −2 on attacks. Each point adds 100 gp (75 gp on a shortbow). The rating replaces the damage ability.'],
+    ['Hands', 'Light, one-handed or two-handed (alchemical silver is priced by it).'],
+    ['Hardness / HP', 'Hardness and hit points of the item. Blank uses the default for its type, material and enhancement.'],
     ['Masterwork', 'Enhanced gear and some special materials are always masterwork, so the box is locked on.'],
     ['Value', 'The full value of one, with masterwork, enhancement and material included.'],
   ] as const;
@@ -237,18 +253,73 @@
     </fieldset>
   {:else if piece}
     {@const kind = weapon ? 'weapon' : 'armor'}
+    {@const dur = weapon ? d.weapons[weapon.id]?.durability : d.armor[armor!.id]?.durability}
+    {#if weapon}
+      <fieldset class="item-group">
+        <legend>Attack</legend>
+        <div class="grid grid-cols-3 gap-2">
+          <Field label="Kind"><Select bind:value={weapon.kind} options={opts(['melee', 'ranged'] as const)} aria-label="Melee or ranged" /></Field>
+          <Field label="Atk abil"><Select bind:value={weapon.attackAbility} options={ABILITY_OPTIONS} aria-label="Attack ability" /></Field>
+          <Field label="Atk misc"><NumInput bind:value={weapon.attackMisc} signed aria-label="Attack misc bonus" /></Field>
+        </div>
+        <div class="flex flex-wrap gap-x-4 gap-y-2">
+          <label class="check" title="Not proficient: −4 to attack rolls"><input type="checkbox" bind:checked={weapon.nonProficient} aria-label="Not proficient" />Not proficient</label>
+          {#if weapon.flurry || d.flurries.length}
+            <label class="check" title="Usable in a flurry (unarmed strikes, monk weapons): shows the flurry attack line"><input type="checkbox" bind:checked={weapon.flurry} />Flurry</label>
+          {/if}
+        </div>
+      </fieldset>
+      <fieldset class="item-group">
+        <legend>Damage</legend>
+        {#if weapon.strRating === null}
+          <div class="grid grid-cols-3 gap-2">
+            <Field label="Dmg abil"><Select bind:value={weapon.damageAbility} options={[{ value: 'none' as const, label: 'None' }, ...ABILITY_OPTIONS]} aria-label="Damage ability" /></Field>
+            <Field label="× abil">
+              <Select
+                bind:value={weapon.damageMultiplier}
+                options={[
+                  { value: 0.5, label: '½ (off-hand)' },
+                  { value: 1, label: '1' },
+                  { value: 1.5, label: '1½ (two-handed)' },
+                ]}
+                aria-label="Damage ability multiplier"
+              />
+            </Field>
+            <Field label="Dmg misc"><NumInput bind:value={weapon.damageMisc} signed aria-label="Damage misc bonus" /></Field>
+          </div>
+        {:else}
+          {@const bow = compositeBow(weapon.strRating, d.mods.str)}
+          <div class="grid grid-cols-3 gap-2">
+            <Field label="Str rating"><NumInput bind:value={() => weapon.strRating ?? 0, (v) => (weapon.strRating = Math.max(0, v))} aria-label="Strength rating" title="The Strength bonus the bow is built for: +100 gp a point (+75 gp for a shortbow)" /></Field>
+            <Field label="Dmg misc"><NumInput bind:value={weapon.damageMisc} signed aria-label="Damage misc bonus" /></Field>
+          </div>
+          <p class="text-xs opacity-80">
+            Your Strength modifier is {fmt(d.mods.str)}: this bow adds {fmt(bow.damage)} to damage{bow.attack ? `, and you take ${bow.attack} on attacks because it is built for a stronger archer` : ''}.
+          </p>
+        {/if}
+        {#if weapon.kind === 'ranged'}
+          <label class="check" title="A composite bow adds your Strength bonus to damage, up to its rating; with less Strength than the rating you take −2 on attacks">
+            <input type="checkbox" checked={weapon.strRating !== null} onchange={(ev) => (weapon.strRating = ev.currentTarget.checked ? (ratingFromName(weapon.name) ?? 0) : null)} />Composite bow
+          </label>
+        {/if}
+      </fieldset>
+    {/if}
     <fieldset class="item-group">
       <legend>Make</legend>
-      <div class="grid grid-cols-[4rem_1fr] gap-2">
+      <div class={['grid gap-2', weapon ? 'grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)]' : 'grid-cols-[4rem_minmax(0,1fr)]']}>
         <Field label="Enh"><NumInput bind:value={piece.enhancement} signed aria-label="Enhancement" title="Enhancement bonus" /></Field>
         <Field label="Material">
           <Select bind:value={piece.material} options={materialOptions(weapon ? 'weapon' : armor!.kind)} aria-label="Special material" title={piece.material ? MATERIALS[piece.material].summary : 'Special material'} />
         </Field>
+        {#if weapon}
+          <Field label="Hands"><Select bind:value={weapon.handedness} options={HANDEDNESS} aria-label="Handedness" title="Light, one-handed or two-handed (alchemical silver is priced by it)" /></Field>
+        {/if}
       </div>
-      <label class="check" title={piece.enhancement > 0 ? 'Enhanced gear is always masterwork' : 'Masterwork'}>
+      <label class="check" title={piece.enhancement > 0 ? 'Enhanced gear is always masterwork' : weapon ? 'Masterwork: +1 to attack rolls and +300 gp' : 'Masterwork: armor check penalty 1 lower, +150 gp'}>
         <input type="checkbox" disabled={piece.enhancement > 0 || !!(piece.material && MATERIALS[piece.material].masterwork)} bind:checked={() => isMasterwork(piece), (v) => (piece.masterwork = v)} aria-label="Masterwork" />Masterwork
       </label>
       {#if piece.material}<p class="text-xs opacity-70">{MATERIALS[piece.material].summary}</p>{/if}
+      {#if dur}<DurabilityFields item={piece} d={dur} name={piece.name || kind} editing />{/if}
     </fieldset>
     <fieldset class="item-group">
       <legend>Special abilities{priceBonus(piece) > Math.max(0, piece.enhancement) ? ` · priced as +${priceBonus(piece)}` : ''}</legend>
@@ -257,19 +328,19 @@
     <fieldset class="item-group">
       <legend>Carried</legend>
       <div class="grid grid-cols-3 gap-2">
-        <Field label="Qty"><NumInput bind:value={piece.quantity} aria-label="Quantity" /></Field>
+        <Field label="Qty"><NumInput bind:value={piece.quantity} aria-label="Quantity" title="How many you carry; weight and value count each" /></Field>
         <Field label="Wt ea."><NumInput bind:value={piece.weight} aria-label="Weight of one" /></Field>
         <Field label="gp ea.">
           <!-- Shows the full value; typing sets the plain price underneath. -->
           <NumInput
             bind:value={() => (weapon ? d.weapons[weapon.id]?.value : d.armor[armor!.id]?.value) ?? piece.price, (v) => (piece.price = plainPrice(v, piece, kind))}
             aria-label="Value in gp"
-            title="Includes masterwork, enhancement and material"
+            title="Includes masterwork, enhancement, special abilities and material"
           />
         </Field>
       </div>
       <div class="flex flex-wrap gap-x-4 gap-y-2">
-        <label class="check" title="Stashed (at camp, on a mount): its weight doesn't count">
+        <label class="check" title="Stashed (at camp, on a mount): its weight doesn't count; armor comes off">
           <input
             type="checkbox"
             checked={piece.notCarried}
@@ -277,19 +348,12 @@
               piece.notCarried = ev.currentTarget.checked;
               if (armor && armor.notCarried) armor.equipped = false;
             }}
+            aria-label="Away"
           />Away
         </label>
         <label class="check" title="Left off Offense / Defense outside edit mode (and print)"><input type="checkbox" bind:checked={piece.hidden} />Hidden from the sheet</label>
       </div>
     </fieldset>
-    <button
-      type="button"
-      class="btn self-start"
-      onclick={() => {
-        open = false;
-        goToSection(weapon ? 'offense' : 'defense');
-      }}>Edit the rest in {weapon ? 'Offense' : 'Defense'}</button
-    >
   {:else}
     <p class="text-sm italic opacity-70">This item is no longer on the sheet.</p>
   {/if}

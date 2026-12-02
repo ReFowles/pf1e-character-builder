@@ -30,7 +30,7 @@
   import ItemSettingsDialog, { type SettingsTarget } from '../character/ItemSettingsDialog.svelte';
   import type { WeaponDerived } from '../../lib/rules/derive';
   import { splitCrit } from '../../lib/model/crit';
-  import { gearValue, isMasterwork, plainPrice } from '../../lib/rules/gear';
+  import { gearValue, isMasterwork, plainPrice, ratingFromName } from '../../lib/rules/gear';
   import { round2 } from '../../lib/rules/math';
   import { MATERIALS, materialOptions } from '../../lib/rules/materials';
   import DurabilityFields from '../../lib/ui/DurabilityFields.svelte';
@@ -46,6 +46,7 @@
       kind: ranged ? 'ranged' : 'melee',
       attackAbility: ranged ? 'dex' : 'str',
       damageAbility: ranged ? 'none' : 'str',
+      strRating: ratingFromName(it.name),
       damageMultiplier: w.handedness === 'two-handed' ? 1.5 : 1,
       damage: w.damage,
       handedness: (['light', 'one-handed', 'two-handed', 'ranged'] as const).find((h) => h === w.handedness) ?? '',
@@ -183,7 +184,7 @@
 
   <EditMode>{#snippet children(editing)}
   <div class="weapon-list flex flex-col gap-2">
-  <DynamicList bind:items={c.weapons} empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)} dimmed={(w) => w.notCarried}>
+  <DynamicList bind:items={c.weapons} onsettings={(w) => (ammoSettings = { kind: 'weapon', piece: w })} empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)} dimmed={(w) => w.notCarried}>
     {#snippet item(w)}
       {@const wd = d.weapons[w.id]}
       <div class="weapon-grid">
@@ -208,6 +209,7 @@
               {#if w.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{w.quantity}</span>{/if}
               {#if wd?.durability}<DurabilityFields item={w} d={wd.durability} name={weaponName(w)} editing={false} />{/if}
               {#if wd?.unarmed && !wd.unarmed.lethal}<span class="chip shrink-0 py-0 text-[0.65rem]" title="Untrained unarmed strikes deal nonlethal damage (−4 to attack to deal lethal) and provoke attacks of opportunity">nonlethal</span>{/if}
+              {#if w.strRating !== null}<span class="chip shrink-0 py-0 text-[0.65rem]" title="Composite bow: adds your Strength bonus to damage up to +{w.strRating}; −2 on attacks if your modifier is lower">Str +{w.strRating}</span>{/if}
               {#if w.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title="{MATERIALS[w.material].summary}{wd?.overcomes ? ` Overcomes DR/${wd.overcomes}.` : ''}">{MATERIALS[w.material].name.toLowerCase()}</span>{/if}
               {#each w.specials as sp (sp.id)}{#if sp.name.trim()}<span class="chip shrink-0 py-0 text-[0.65rem]" title={findSpecial(sp.name, 'weapon')?.summary}>{sp.name.toLowerCase()}</span>{/if}{/each}
             </div>
@@ -337,58 +339,6 @@
               {#snippet detail(it)}{it.price} · {it.weight} lb each{/snippet}
             </DbPicker>
           {/if}
-        </div>
-      {/if}
-      {#if editing}
-        <div class="mt-1 grid grid-cols-3 items-end gap-2 border-t border-ink/10 pt-1 sm:grid-cols-11 print:hidden">
-          <Field label="Kind">
-            <Select bind:value={w.kind} options={opts(['melee', 'ranged'] as const)} />
-          </Field>
-          <Field label="Atk abil">
-            <Select bind:value={w.attackAbility} options={ABILITY_OPTIONS} />
-          </Field>
-          <Field label="NP" class="items-center"><input type="checkbox" class="mb-1" bind:checked={w.nonProficient} aria-label="Not proficient" title="Not proficient: −4 to attack rolls" /></Field>
-          <Field label="Mwk" class="items-center">
-            <input
-              type="checkbox"
-              class="mb-1"
-              disabled={w.enhancement > 0 || !!(w.material && MATERIALS[w.material].masterwork)}
-              bind:checked={() => isMasterwork(w), (v) => (w.masterwork = v)}
-              aria-label="Masterwork"
-              title={w.enhancement > 0 ? 'Enhanced weapons are always masterwork' : w.material && MATERIALS[w.material].masterwork ? `${MATERIALS[w.material].name} weapons are always masterwork` : 'Masterwork: +1 to attack rolls and +300 gp'}
-            />
-          </Field>
-          <Field label="Material" class="col-span-2">
-            <Select bind:value={w.material} options={materialOptions('weapon')} aria-label="Special material" title={w.material ? MATERIALS[w.material].summary : 'Special material: adamantine, cold iron, darkwood, mithral, alchemical silver'} />
-          </Field>
-          <button type="button" class="btn col-span-2 self-end text-xs" title="Flaming, keen, holy…: priced as extra enhancement" onclick={() => (ammoSettings = { kind: 'weapon', piece: w })}>Special abilities{w.specials.length ? ` (${w.specials.length})` : ''}…</button>
-          <Field label="Hands">
-            <Select bind:value={w.handedness} options={HANDEDNESS} aria-label="Handedness" title="Light, one-handed or two-handed (alchemical silver is priced by it)" />
-          </Field>
-          <Field label="Atk misc"><NumInput bind:value={w.attackMisc} signed /></Field>
-          <Field label="Dmg abil">
-            <Select bind:value={w.damageAbility} options={[{ value: 'none' as const, label: 'None' }, ...ABILITY_OPTIONS]} />
-          </Field>
-          <Field label="× abil">
-            <Select
-              bind:value={w.damageMultiplier}
-              options={[
-                { value: 0.5, label: '½ (off-hand)' },
-                { value: 1, label: '1' },
-                { value: 1.5, label: '1½ (two-handed)' },
-              ]}
-            />
-          </Field>
-          <Field label="Dmg misc"><NumInput bind:value={w.damageMisc} signed /></Field>
-          <Field label="Qty"><NumInput bind:value={w.quantity} aria-label="Quantity" title="How many you carry; weight and value count each" /></Field>
-          <Field label="Wt ea."><NumInput bind:value={w.weight} aria-label="Weight of one" /></Field>
-          <Field label="gp ea.">
-            <!-- Shows the full value (masterwork and enhancement included); typing sets the plain price underneath. -->
-            <NumInput bind:value={() => wd?.value ?? w.price, (v) => (w.price = plainPrice(v, w, 'weapon'))} aria-label="Value in gp" title="Includes masterwork (+300) and enhancement (bonus² × 2,000)" />
-          </Field>
-          <label class="flex items-center gap-1 self-end pb-1 text-xs" title="Stashed (at camp, on a mount): its weight doesn't count"><input type="checkbox" bind:checked={w.notCarried} />Away</label>
-          {#if w.flurry || d.flurries.length}<label class="flex items-center gap-1 self-end pb-1 text-xs" title="Usable in a flurry (unarmed strikes, monk weapons): shows the flurry attack line"><input type="checkbox" bind:checked={w.flurry} />Flurry</label>{/if}
-          {#if wd?.durability}<div class="col-span-full self-end"><DurabilityFields item={w} d={wd.durability} name={weaponName(w)} editing /></div>{/if}
         </div>
       {/if}
     {/snippet}

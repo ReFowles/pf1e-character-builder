@@ -129,7 +129,8 @@
   <EditMode>{#snippet children(editing)}
   <DynamicTable
     bind:items={c.armor}
-    cols={editing ? 14 : 10}
+    cols={10}
+    onsettings={(a) => (settings = { kind: 'armor', piece: a })}
     onadd={() => c.armor.push(make.armor(c.armor.some((a) => a.kind === 'armor') ? 'shield' : 'armor'))}
     addLabel="Armor / shield"
     empty="No armor or shield."
@@ -143,7 +144,6 @@
   >
     {#snippet head()}
       <th title="Equipped">Eq</th>
-      {#if editing}<th class="text-center" title="Enhancement bonus">Enh</th><th class="text-center" title="Masterwork: armor check penalty 1 lower (enhanced armor always is)">Mwk</th>{/if}
       <th>Armor / shield</th>
       <th>Kind</th>
       <th class="text-center">AC</th>
@@ -152,31 +152,16 @@
       <th class="text-center">ASF%</th>
       <th>Category</th>
       <th class="text-center" title="Not proficient: armor check penalty also applies to attack rolls">NP</th>
-      {#if editing}<th class="text-center" title="Quantity">Qty</th>{/if}
       <th class="text-center">Wt</th>
-      {#if editing}<th class="text-center">gp</th>{/if}
     {/snippet}
     {#snippet row(a)}
       <td data-label="Eq" class="cell-fit text-center"><input type="checkbox" class="mx-auto block" bind:checked={a.equipped} disabled={a.notCarried} aria-label="Equipped" title={a.notCarried ? 'Dropped: pick it up to wear it' : undefined} /></td>
-      {#if editing}
-        <td data-label="Enh" class="cell-fit w-11"><NumInput bind:value={a.enhancement} signed aria-label="Enhancement" /></td>
-        <td data-label="Mwk" class="cell-fit text-center">
-          <input
-            type="checkbox"
-            class="mx-auto block"
-            disabled={a.enhancement > 0 || !!(a.material && MATERIALS[a.material].masterwork)}
-            bind:checked={() => isMasterwork(a), (v) => (a.masterwork = v)}
-            aria-label="Masterwork"
-            title={a.enhancement > 0 ? 'Enhanced armor is always masterwork' : 'Masterwork: armor check penalty 1 lower, +150 gp'}
-          />
-        </td>
-      {/if}
       <td data-label="Armor / shield" class="min-w-32">
         <div class="flex items-center gap-1">
-          {#if !editing && a.enhancement}<span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(a.enhancement)}</span>{:else if !editing && a.masterwork}<span class="text-xs font-semibold" title="Masterwork: armor check penalty 1 lower">Mwk</span>{/if}
+          {#if a.enhancement}<span class="font-semibold tabular-nums" title="Enhancement bonus">{fmt(a.enhancement)}</span>{:else if a.masterwork}<span class="text-xs font-semibold" title="Masterwork: armor check penalty 1 lower">Mwk</span>{/if}
           <input class="w-full" bind:value={a.name} aria-label="Name" />
-          {#if !editing && a.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{a.quantity}</span>{/if}
-          {#if !editing && a.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title={materialEffects(a)}>{MATERIALS[a.material].name.toLowerCase()}</span>{/if}
+          {#if a.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{a.quantity}</span>{/if}
+          {#if a.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title={materialEffects(a)}>{MATERIALS[a.material].name.toLowerCase()}</span>{/if}
           {#if !editing}{#each a.specials as sp (sp.id)}{#if sp.name.trim()}<span class="chip shrink-0 py-0 text-[0.65rem]" title={findSpecial(sp.name, a.kind)?.summary}>{sp.name.toLowerCase()}</span>{/if}{/each}{/if}
           {#if !editing && d.armor[a.id]}<DurabilityFields item={a} d={d.armor[a.id].durability} name={a.name || 'Armor'} editing={false} />{/if}
         </div>
@@ -201,25 +186,9 @@
       <td data-label="ASF%" class="cell-fit w-11"><NumInput bind:value={a.spellFailure} aria-label="Arcane spell failure" /></td>
       <td data-label="Category" class="w-24"><input class="w-full" list="armor-categories" bind:value={a.category} aria-label="Category" /></td>
       <td data-label="NP" class="cell-fit text-center"><input type="checkbox" class="mx-auto block" bind:checked={a.nonProficient} aria-label="Not proficient" title="Not proficient: armor check penalty also applies to attack rolls" /></td>
-      {#if editing}<td data-label="Qty" class="cell-fit w-10"><NumInput bind:value={a.quantity} aria-label="Quantity" title="How many you carry; weight and value count each" /></td>{/if}
       <td data-label="Wt" class="cell-fit w-12"><NumInput bind:value={a.weight} aria-label="Weight" /></td>
-      {#if editing}<td data-label="gp" class="cell-fit w-14"><NumInput bind:value={() => d.armor[a.id]?.value ?? a.price, (v) => (a.price = plainPrice(v, a, 'armor'))} aria-label="Value in gp" title="Includes masterwork (+150) and enhancement (bonus² × 1,000)" /></td>{/if}
     {/snippet}
     {#snippet detail(a)}
-      {#if editing}
-        <div class="mb-0.5 flex flex-wrap items-center gap-3 text-xs">
-          <label class="inline-flex items-center gap-1" title="Stashed (at camp, on a mount): can't be worn and its weight doesn't count">
-            <input type="checkbox" checked={a.notCarried} onchange={(e) => stash(a, e.currentTarget.checked)} />Away
-          </label>
-          <label class="inline-flex items-center gap-1">
-            <span class="field-label">Material</span>
-            <Select class="h-6 w-32 text-xs" bind:value={a.material} options={materialOptions(a.kind)} aria-label="{a.name || 'Armor'} material" title={a.material ? MATERIALS[a.material].summary : 'Special material (mithral, adamantine, darkwood, dragonhide)'} />
-          </label>
-          {#if a.material}<span class="opacity-70">{materialEffects(a)}</span>{/if}
-          <button type="button" class="btn py-0 text-xs" title="Fortification, glamered, spell resistance…: priced as extra enhancement or a flat amount" onclick={() => (settings = { kind: 'armor', piece: a })}>Special abilities{a.specials.length ? ` (${a.specials.length})` : ''}…</button>
-          {#if d.armor[a.id]}<DurabilityFields item={a} d={d.armor[a.id].durability} name={a.name || 'Armor'} editing />{/if}
-        </div>
-      {/if}
       <textarea use:keepSize={`${a.id}:notes`} rows="1" class="w-full text-xs" bind:value={a.notes} placeholder="Notes (special materials, abilities…)" aria-label="{a.name || 'Armor'} notes"></textarea>
     {/snippet}
     {#snippet tools()}

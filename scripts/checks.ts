@@ -105,10 +105,10 @@ await page.getByLabel('Remove Sickened').click();
 await expectStat('Melee', '+8');
 
 console.log('— edit-only columns');
-const gpHead = page.locator('[data-section=defense] th', { hasText: /^gp$/ });
-check('armor gp hidden outside edit', (await gpHead.count()) === 0);
+const armorGear = page.locator('[data-section=defense]').getByRole('button', { name: 'Settings', exact: true });
+check('armor settings button hidden outside edit', (await armorGear.count()) === 0);
 await toggleEdit('defense');
-check('armor gp shown in edit', (await gpHead.count()) === 1);
+check('armor settings button shown in edit, one per piece', (await armorGear.count()) === 2, String(await armorGear.count()));
 await toggleEdit('defense');
 check('skill grips hidden outside edit', (await page.locator('[data-section=skills] [data-sort-handle]').count()) === 0);
 
@@ -137,7 +137,7 @@ const gpEach = page.getByLabel('Value each in gp').last();
 await gpEach.fill('100');
 await gpEach.blur();
 // 765.2 gp of gear and coins, plus the +1 longsword's masterwork and enhancement cost (300 + 2,000).
-await expectText('Wealth', totals.locator('td').nth(2), /^3,065\.2 gp$/);
+await expectText('Wealth', totals.locator('td').nth(2), /^3,265\.2 gp$/);
 
 console.log('— persistence after reload');
 await page.waitForTimeout(500);
@@ -881,7 +881,17 @@ await toggleEdit('classes');
   await p.locator('[data-section=defense]').getByLabel('Equipped').first().check();
   const acBefore = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
   await p.locator('[data-section=defense] .section-head').getByRole('button', { name: /^Edit / }).click();
-  await p.locator('[data-section=defense]').getByLabel('Away').first().check();
+  /** Open a weapon's or armor piece's settings from its card's gear button (edit mode). */
+  const openGear = async (section: Locator, nth = 0) => {
+    await section.getByRole('button', { name: 'Settings', exact: true }).nth(nth).click();
+    return p.getByRole('dialog').filter({ hasText: /(Weapon|Armor) settings/ });
+  };
+  const closeGear = (dlg: Locator) => dlg.getByRole('button', { name: 'Close' }).click();
+  {
+    const dlg = await openGear(p.locator('[data-section=defense]'));
+    await dlg.getByLabel('Away').check();
+    await closeGear(dlg);
+  }
   check('stashed armor is unequipped and can’t be worn', !(await p.locator('[data-section=defense]').getByLabel('Equipped').first().isChecked()) && (await p.locator('[data-section=defense]').getByLabel('Equipped').first().isDisabled()));
   const acAfter = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
   check('AC drops without it', parseInt(acAfter) < parseInt(acBefore), `${acBefore} → ${acAfter}`);
@@ -952,14 +962,14 @@ await toggleEdit('classes');
   // A special ability is priced as extra enhancement and brings its damage dice.
   const offense = p.locator('[data-section=offense]');
   const firstWeapon = await offense.getByLabel('Weapon name').first().inputValue();
-  const valueBefore = Number(await offense.getByLabel('Value in gp').first().inputValue());
-  await offense.getByRole('button', { name: /^Special abilities/ }).first().click();
-  const specialDlg = p.getByRole('dialog', { name: firstWeapon });
+  const specialDlg = await openGear(offense);
+  check('the gear button opens that weapon', (await specialDlg.getByRole('heading', { name: firstWeapon }).count()) === 1);
+  const valueBefore = Number(await specialDlg.getByLabel('Value in gp').inputValue());
   await specialDlg.getByRole('combobox', { name: 'Add a special ability' }).click();
   await p.getByRole('option', { name: /^Flaming \(\+1\)/ }).click();
   check('a picked special ability is listed with its bonus', (await specialDlg.getByLabel('Flaming bonus equivalent').inputValue()) === '+1', await specialDlg.getByLabel('Flaming bonus equivalent').inputValue());
-  await specialDlg.getByRole('button', { name: 'Close' }).click();
-  const valueAfter = Number(await offense.getByLabel('Value in gp').first().inputValue());
+  const valueAfter = Number(await specialDlg.getByLabel('Value in gp').inputValue());
+  await closeGear(specialDlg);
   check('flaming raises the value as one more point of enhancement', valueAfter > valueBefore, `${valueBefore} → ${valueAfter}`);
   check('flaming adds its fire dice to the weapon', (await offense.locator('input[value="fire (flaming)"], input').evaluateAll((els) => els.filter((e) => (e as HTMLInputElement).value === 'fire (flaming)').length)) === 1);
   await offenseEdit.click();
@@ -976,14 +986,23 @@ await toggleEdit('classes');
   };
   // The stash check above left the breastplate away: bring it back and wear it.
   await defenseEditing(true);
-  await defense.getByLabel('Away').first().uncheck();
+  {
+    const dlg = await openGear(defense);
+    await dlg.getByLabel('Away').uncheck();
+    await closeGear(dlg);
+  }
   await defense.getByLabel('Equipped').first().check();
   await defenseEditing(false);
   const dexBefore = await maxDexNow();
   await defenseEditing(true);
-  await defense.getByLabel('Breastplate material').click();
-  await p.locator('.select-list:popover-open').getByRole('option', { name: 'Mithral', exact: true }).click();
-  await expectText('the material line says what mithral does', defense.getByText(/^Mithral:/), /15 lb · counts as light · max Dex \d+ · ACP -1 · spell failure 15%/);
+  {
+    const dlg = await openGear(defense);
+    await dlg.getByLabel('Special material').click();
+    await p.locator('.select-list:popover-open').getByRole('option', { name: 'Mithral', exact: true }).click();
+    await closeGear(dlg);
+  }
+  const mithralTip = (await defense.locator('.chip', { hasText: /^mithral$/ }).first().getAttribute('title')) ?? '';
+  check('the material chip says what mithral does', /15 lb · counts as light · max Dex \d+ · ACP -1 · spell failure 15%/.test(mithralTip), mithralTip);
   await defenseEditing(false);
   check('mithral raises max Dex by 2', (await maxDexNow()) === dexBefore + 2, `${dexBefore} → ${await maxDexNow()}`);
 
@@ -991,13 +1010,15 @@ await toggleEdit('classes');
   // The longsword was sold above; the longbow is a projectile weapon: hardness 5, 5 hp, broken at 2 or fewer.
   await p.goto(`${args.url}/#core`);
   const bow = 'Composite longbow (+2)';
-  const bowAttack = async () => (await p.locator('[data-section=offense] .weapon-grid', { has: p.locator('input[aria-label="Weapon name"]') }).first().innerText()).match(/[+-]\d+/)![0];
+  const bowAttack = async () => (await p.locator('[data-section=offense] .weapon-grid', { has: p.locator('input[aria-label="Weapon name"]') }).first().innerText()).replace(/Str \+\d+/, '').match(/[+-]\d+/)![0];
   const atkBefore = Number(await bowAttack());
   const offEdit = p.locator('[data-section=offense] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
   await offEdit.click();
-  check('a weapon gets hardness and hp from the table (bow: 5 / 5)', (await p.getByLabel(`${bow} hardness`).getAttribute('placeholder')) === '5' && (await p.getByLabel(`${bow} maximum hit points`).getAttribute('placeholder')) === '5');
-  await p.getByLabel(`${bow} hit points left`).fill('2');
-  await p.getByLabel(`${bow} hit points left`).blur();
+  const bowDlg = await openGear(p.locator('[data-section=offense]'));
+  check('a weapon gets hardness and hp from the table (bow: 5 / 5)', (await bowDlg.getByLabel(`${bow} hardness`).getAttribute('placeholder')) === '5' && (await bowDlg.getByLabel(`${bow} maximum hit points`).getAttribute('placeholder')) === '5');
+  await bowDlg.getByLabel(`${bow} hit points left`).fill('2');
+  await bowDlg.getByLabel(`${bow} hit points left`).blur();
+  await closeGear(bowDlg);
   await offEdit.click();
   check('a broken weapon takes −2 on attacks', Number(await bowAttack()) === atkBefore - 2, `${atkBefore} → ${await bowAttack()}`);
   await expectText('and is marked broken', p.locator('[data-section=offense]').getByText(/^broken 2\/5$/), /broken 2\/5/);
