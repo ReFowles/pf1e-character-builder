@@ -280,6 +280,17 @@
   .dyn-table.cards tbody.dyn-item > tr:last-child > td:last-child {
     @apply rounded-br-sm;
   }
+  /* Cards caption each field underneath (from data-label), like the weapon cards, instead of a header row above. */
+  .dyn-table.cards thead {
+    display: none;
+  }
+  .dyn-table.cards tbody.dyn-item > tr > td[data-label]::after {
+    content: attr(data-label);
+    @apply block text-[0.6rem] font-semibold tracking-wider whitespace-nowrap uppercase opacity-60;
+  }
+  .dyn-table.cards tbody.dyn-item > tr > td.cell-fit[data-label]::after {
+    @apply text-center;
+  }
   /* Rows hidden outside edit mode (eye toggle) show dimmed while editing. */
   .dyn-table tbody.item-hidden > tr > td:not(.row-actions),
   .dyn-table tr.item-hidden > td:not(.row-actions) {
@@ -309,10 +320,6 @@
     .weapon-grid {
       @apply grid gap-x-2;
       grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.6fr);
-    }
-    /* The column labels sit once above the cards (edit mode too); option labels below stay in each card. */
-    .weapon-list [role='listitem'] .weapon-grid .field-label {
-      display: none;
     }
   }
   /* Ability scores: no table rules; the temp cells are boxed write-in cells (see .write-box). */
@@ -481,6 +488,10 @@
     text-transform: uppercase;
     opacity: 0.6;
   }
+  /* Cards already caption each field underneath. */
+  .dyn-table.cards:not(.keep-table) tbody td[data-label]::before {
+    content: none;
+  }
   /* Narrow cells (checkbox, totals, ranks) stay on the row instead of each claiming a line. */
   .dyn-table:not(.keep-table) tbody td.cell-fit {
     flex: 0 0 auto;
@@ -618,6 +629,26 @@
   .skills-table input[type='checkbox'] {
     width: 0.8rem;
     height: 0.8rem;
+  }
+  /* Weapon and armor cards caption every field, so they sit tighter on paper to keep Core on one page. */
+  .weapon-list {
+    gap: 0.2rem;
+  }
+  .weapon-list > div > div {
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+  }
+  .dyn-table.cards tbody.dyn-item > tr:first-child > td {
+    padding-top: 0.15rem;
+  }
+  .dyn-table.cards tbody.dyn-item > tr:last-child > td {
+    padding-bottom: 0.1rem;
+  }
+  .dyn-table.cards tr.card-gap > td {
+    height: 0.2rem;
+  }
+  .dyn-table.cards .print-row td {
+    height: 1.2rem;
   }
   /* The blank row for handwriting: a line per field, not one rule across the table. */
   .print-row td {

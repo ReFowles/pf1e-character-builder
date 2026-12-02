@@ -172,12 +172,6 @@
 
   <EditMode>{#snippet children(editing)}
   <div class="weapon-list flex flex-col gap-2">
-  <!-- Column labels once above the cards (wide screens and paper); phones label each field. Edit mode adds Enh. -->
-  <div class={['weapon-grid hidden border-x border-transparent px-1.5 print:grid', { 'sm:grid': c.weapons.length }]} aria-hidden="true">
-    {#each COLUMNS as l, i (l)}
-      <span class="field-label flex gap-1">{#if i === 0 && editing}<span class="w-11 shrink-0 text-center">Enh</span>{/if}<span>{l}</span></span>
-    {/each}
-  </div>
   <DynamicList bind:items={c.weapons} onadd={() => c.weapons.push(make.weapon())} addLabel="Weapon" empty="No weapons yet." hidden={(w) => w.hidden} toggleHidden={(w) => (w.hidden = !w.hidden)} dimmed={(w) => w.notCarried}>
     {#snippet item(w)}
       {@const wd = d.weapons[w.id]}
@@ -382,7 +376,7 @@
     {/snippet}
     {#snippet blank()}
       <div class="weapon-grid">
-        {#each COLUMNS as l (l)}<div class="h-5 border-b border-ink/30"></div>{/each}
+        {#each COLUMNS as l (l)}<div class="field"><div class="h-5 border-b border-ink/30"></div><span class="field-label">{l}</span></div>{/each}
       </div>
     {/snippet}
     {#snippet tools()}
