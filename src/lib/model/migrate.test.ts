@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFcbNote, parseGp } from './migrate';
+import { migrate, parseFcbNote, parseGp } from './migrate';
 import { SCHEMA_VERSION } from './defaults';
 import { normalize } from './normalize';
 import { newCharacter } from './defaults';
@@ -226,5 +226,13 @@ describe('migrate v14 -> v15', () => {
   it('keeps hero points on for characters saved with them, and off for new ones', () => {
     expect(normalize({ schemaVersion: 14, heroPoints: 2 }).heroPointsRule).toBe(true);
     expect(newCharacter().heroPointsRule).toBe(false);
+  });
+});
+
+describe('schema 17 → 18', () => {
+  it('marks hand-typed unarmed strike rows as unarmed, keeping typed dice', () => {
+    const out = migrate({ schemaVersion: 17, weapons: [{ name: 'Unarmed Strike', damage: '1d6' }, { name: 'Longsword' }] });
+    expect(out.weapons[0]).toMatchObject({ unarmed: true, flurry: true, damage: '1d6' });
+    expect(out.weapons[1].unarmed).toBeUndefined();
   });
 });

@@ -256,6 +256,12 @@ STEPS[16] = (d) => ({
   items: arr(d.items).map((it) => ('consumable' in it ? it : { ...it, consumable: consumableKindOf({ name: String(it.name ?? ''), charges: Number(it.charges) || 0 }) })),
 });
 
+STEPS[17] = (d) => ({
+  ...d,
+  // Unarmed strikes became their own kind of weapon. Typed dice stay as an override.
+  weapons: arr(d.weapons).map((w) => (/^\s*unarmed( strike)?\s*$/i.test(String(w.name ?? '')) ? { ...w, unarmed: true, flurry: true } : w)),
+});
+
 export function migrate(data: Plain): Plain {
   let version = typeof data.schemaVersion === 'number' ? data.schemaVersion : 1;
   let out = data;

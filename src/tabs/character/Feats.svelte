@@ -4,6 +4,7 @@
   import { uid } from '../../lib/model/id';
   import { bonusRowsFor, featKey } from '../../lib/rules/featBonuses';
   import { addFeatUses, usesText } from '../../lib/rules/featureUses';
+  import { ensureUnarmed, grantsUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
   import type { Feat } from '../../lib/model/types';
   import { app } from '../../lib/state.svelte';
   import Section from '../../lib/ui/Section.svelte';
@@ -27,11 +28,15 @@
   function applyBonuses(name: string) {
     const rows = bonusRowsFor(name, uid);
     if (rows.length && !c.bonuses.some((b) => b.source === rows[0].source)) c.bonuses.push(...rows);
+    // Improved Unarmed Strike brings an unarmed strike row to Offense.
+    if (grantsUnarmed(name) && ensureUnarmed(c)) app.notify('Unarmed strike added to Offense');
   }
   function remove(f: Feat) {
     const key = featKey(f.name);
     c.feats.splice(c.feats.indexOf(f), 1);
     if (key && !c.feats.some((x) => featKey(x.name) === key)) c.bonuses = c.bonuses.filter((b) => b.source !== key);
+    if (grantsUnarmed(f.name) && !hasUnarmedSource(c) && c.weapons.some((w) => w.unarmed))
+      app.notify('Improved Unarmed Strike removed. The unarmed strike stays (now 1d3 nonlethal).', { label: 'Remove it', run: () => removeUnarmed(app.char) });
   }
 </script>
 

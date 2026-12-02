@@ -24,6 +24,7 @@ import { armorDurability, weaponDurability, type Durability } from './durability
 import { SKILL_BY_KEY, isClassSkill, subtypeKey, type SkillDef } from './skills';
 import { SPELL_TABLE_BY_ID } from './spellTables';
 import { scaleDice } from './dice';
+import { flurries as flurriesFor, unarmedStrike, type Flurry, type UnarmedDerived } from './unarmed';
 import { formatNotation, parseNotation } from '../dice/notation';
 import { ABILITY_INCREASE_TIERS, PATH_HP, mythicPowerMax, surgeDie } from './mythic';
 import { addFractions, formatFraction, parseFraction } from './fraction';
@@ -91,6 +92,12 @@ export interface WeaponDerived {
   attacks: number[];
   /** Damage dice adjusted for size changes (Enlarge Person...). */
   damageDice: string;
+  /** Dice before size changes: the typed dice, or an unarmed strike's automatic ones. */
+  baseDice: string;
+  /** Unarmed strikes: what sets the dice and whether they're lethal. */
+  unarmed: UnarmedDerived | null;
+  /** Flurry attack lines (only for weapons marked usable in a flurry). */
+  flurries: { name: string; source: string; attacks: number[]; penalty: number }[];
   damageBonus: number;
   attackBreakdown: Total;
   damageBreakdown: Total;
@@ -204,6 +211,8 @@ export interface Derived {
   skillRanks: { spent: number; available: number };
   classSkills: Set<string>;
   weapons: Record<string, WeaponDerived>;
+  /** Flurries the classes grant (Flurry of Blows, Brawler's Flurry), in BAB terms. */
+  flurries: Flurry[];
   armor: Record<string, ArmorDerived>;
   weight: GearTotals;
   wealth: GearTotals;
@@ -614,7 +623,10 @@ export function derive(c: Character): Derived {
   const init = stack([bonus('init', mods.dex, 'DEX'), ...set.list(['init'])]);
 
   const weapons: Record<string, WeaponDerived> = {};
+  const unarmed = unarmedStrike(c, classLevels);
+  const flurries = flurriesFor(c, classLevels, bab);
   for (const w of c.weapons) {
+    const baseDice = w.unarmed && !w.damage.trim() ? unarmed.dice : w.damage;
     const keys = ['attack', `attack.${w.kind}`];
     const durability = weaponDurability(w);
     const broken = durability?.broken ? -2 : 0;
@@ -641,7 +653,10 @@ export function derive(c: Character): Derived {
     const damageBonus = damageBreakdown.total;
     weapons[w.id] = {
       attacks: iteratives(bab).map((b) => b + offset),
-      damageDice: scaleDice(w.damage, sizeSteps),
+      damageDice: scaleDice(baseDice, sizeSteps),
+      baseDice,
+      unarmed: w.unarmed ? unarmed : null,
+      flurries: w.flurry ? flurries.map((f) => ({ ...f, attacks: f.attacks.map((b) => b + offset) })) : [],
       damageBonus,
       attackBreakdown,
       damageBreakdown,
@@ -808,6 +823,7 @@ export function derive(c: Character): Derived {
     skillRanks: { spent, available },
     classSkills,
     weapons,
+    flurries,
     armor,
     weight,
     wealth,

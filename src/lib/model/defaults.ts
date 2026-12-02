@@ -45,7 +45,7 @@ import type {
   EidolonEvolution,
 } from './types';
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 const ability = (): AbilityScore => ({
   base: 10,
@@ -128,6 +128,8 @@ export const make = {
     ammo: [],
     notes: '',
     extraDamage: [],
+    unarmed: false,
+    flurry: false,
   }),
   ammo: (name = ''): AmmoEntry => ({ id: uid(), name, count: 0, price: 0, weight: 0, masterwork: false, enhancement: 0, material: '' }),
   extraDamage: (): ExtraDamage => ({ id: uid(), dice: '', type: '', active: true }),

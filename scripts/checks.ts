@@ -1021,14 +1021,42 @@ await toggleEdit('classes');
   await monk.locator('tbody tr').first().getByRole('button', { name: 'Stunning Fist', exact: true }).click();
   await monk.getByRole('button', { name: '+ Abilities & Consumables' }).click();
   await monk.getByRole('button', { name: 'Close' }).click();
+  const weaponNames = () => p.locator('[data-section=offense] input[aria-label="Weapon name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  check('picking Monk adds an unarmed strike to Offense', (await weaponNames()).includes('Unarmed strike'), String(await weaponNames()));
   const poolNames = await p.locator('[data-section=readiness] input[aria-label="Pool name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   const abilityNames = await p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   check('pool and ability are on the sheet', poolNames.includes('Ki Pool') && abilityNames.includes('Stunning Fist') && !abilityNames.includes('Ki Pool'), `${poolNames} / ${abilityNames.filter((n) => n.length > 2)}`);
   await p.getByLabel('Remove class').last().click();
-  await p.getByRole('status').getByRole('button', { name: 'Remove all 2' }).click();
+  await p.getByRole('status').getByRole('button', { name: 'Remove all 3' }).click();
+  check('removing the class can take its unarmed strike too', !(await weaponNames()).includes('Unarmed strike'));
   const poolsAfter = await p.locator('[data-section=readiness] input[aria-label="Pool name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   check('removing the class can take its pool and ability too', !poolsAfter.includes('Ki Pool') && (await p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))).every((v) => v !== 'Stunning Fist'));
   await classesEdit.click();
+  await ctx.close();
+}
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  // Valeros retrained as an 8th-level monk.
+  const k = { ...fixture.classes[0], name: 'Monk', presetId: 'monk', bab: '3/4', archetypes: [] };
+  const monk = { ...fixture, classes: [k], favoredClassIds: [k.id], levels: Array.from({ length: 8 }, (_, i) => ({ ...fixture.levels[0], id: `monk-${i}`, classId: k.id, gestaltClassId: '' })) };
+  await seedCharacter(p, monk);
+  console.log('— unarmed strike and flurry');
+  await p.goto(`${args.url}/#core`);
+  const offense = p.locator('[data-section=offense]');
+  const editOffense = () => offense.locator('.section-head').getByRole('button', { name: /^(Edit|Done editing) / }).click();
+  await editOffense();
+  await offense.getByRole('button', { name: '+ Unarmed strike' }).click();
+  await editOffense();
+  await expectText('an 8th-level monk strikes for 1d10', offense.getByText(/^1d10/).first(), /^1d10/);
+  await expectText('flurry of blows shows four attacks', offense.getByText('Flurry of Blows', { exact: true }).locator('..'), /Flurry of Blows\s*[+-]\d+\/[+-]\d+\/[+-]\d+\/[+-]\d+$/i);
+  check('only the unarmed strike flurries', (await offense.getByText('Flurry of Blows', { exact: true }).count()) === 1);
+  await editOffense();
+  await offense.getByRole('button', { name: '− Unarmed strike' }).click();
+  check('the button removes it again', (await offense.getByRole('button', { name: '+ Unarmed strike' }).count()) === 1);
+  await editOffense();
   await ctx.close();
 }
 

@@ -69,7 +69,7 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 **Shipped.** `rules/durability.ts` gives weapons, armor and shields hardness and hit points from the SRD table (weapons by construction, guessed from the name: blade, metal-hafted, wooden-hafted or projectile, and by size; armor at its bonus × 5; shields by type), then the material (hardness; adamantine a third more hp) and +2 hardness / +10 hp per +1. `hardness` and `hp` override the defaults (null = default); `hpDamage` is the damage taken. At half its hp an item is broken and `derive()` applies it: weapons −2 attack and damage, threat on a 20 only, ×2; armor and shields half their AC bonus and twice their check penalty. Edit mode shows Hardness and HP left / max; otherwise a chip appears once the item is damaged.
 
-- **Not done.** Gear items (rope, chests) don't track hp; natural attacks and unarmed strikes aren't objects. Two-handed metal-hafted weapons aren't in the SRD table and use the one-handed row.
+- **Not done.** Gear items (rope, chests) don't track hp; natural attacks and unarmed strikes aren't objects (by design). Two-handed metal-hafted weapons aren't in the SRD table and use the one-handed row.
 
 ### 2g. Special materials
 
@@ -87,6 +87,23 @@ Ground rules that apply throughout (from CLAUDE.md): the character stores inputs
 
 ---
 
+## 4. Unarmed strikes and flurries
+
+### 4a. Core classes and Improved Unarmed Strike
+
+**Shipped.** `Weapon.unarmed` and `Weapon.flurry` (schema 18; rows named "Unarmed strike" were marked, keeping typed dice as an override). `rules/unarmed.ts`: blank damage on an unarmed row comes from the best of Monk, Monk (Unchained) and Brawler levels on the monk table (they don't stack), else 1d3 (nonlethal without Improved Unarmed Strike), scaled from Medium to the character's size; temporary size changes apply on top. `derive()` gives each flurry-marked weapon its flurry lines: Monk (Two-Weapon Fighting style at −2, monk level as BAB, extra attacks at 1st/8th/15th), Unchained Monk (extra attacks at the highest bonus at 1st and 11th) and Brawler's Flurry (−2, from 2nd, extra attacks at 2nd/8th/15th). Picking one of those classes or the feat adds the row; removing the last source offers to remove it; "+ / − Unarmed strike" in Offense's edit mode does it by hand. Weapons picked from the data are marked Flurry when they're monk weapons (curated names).
+
+### 4b. Archetypes (next)
+
+**Goal.** Archetypes that change unarmed damage or flurry follow from `ClassDef.archetypes`, through a curated table in `rules/unarmed.ts` (`{ class, archetype, unarmedAs?, flurry? }`), unit-tested per entry against the archetype text in `public/data/archetypes.json`.
+
+- **Unarmed damage as a monk** from other classes: warpriest Sacred Fist, paladin Iroran Paladin, magus Iron-Ring Striker, bloodrager Bloody-Knuckled Rowdy, kineticist Elemental Ascetic, and the others the data lists; check each for its effective level (some are "level − 3", some full).
+- **Flurry changed or removed**: Sensei and Monk of the Empty Hand lose flurry; Zen Archer flurries with bows; Sohei with any weapon group it picks; Master of Many Styles and Martial Artist variants. Sacred Fist gains Flurry of Blows (as monk, warpriest level as BAB).
+- **Brawler archetypes** that alter Brawler's Flurry (Hinyasi, Verdant Grappler, Winding Path Renegade).
+- **Check first.** Whether a stacking clause exists for any archetype that adds levels to another class's unarmed damage (default stays "best, no stacking").
+
+---
+
 ## Build order
 
-Everything above is built. Remaining smaller items are listed under each section as **Not done** or **Still to do**.
+Everything above is built except 4b. Remaining smaller items are listed under each section as **Not done** or **Still to do**.

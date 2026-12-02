@@ -201,6 +201,10 @@ export interface Weapon extends Identified {
   ammo: AmmoEntry[];
   notes: string;
   extraDamage: ExtraDamage[];
+  /** An unarmed strike: blank damage takes the dice from class levels and size (rules/unarmed.ts). */
+  unarmed: boolean;
+  /** Usable in a flurry (unarmed strikes, monk weapons): shows the flurry attack line. */
+  flurry: boolean;
 }
 
 export interface AmmoEntry extends Identified {

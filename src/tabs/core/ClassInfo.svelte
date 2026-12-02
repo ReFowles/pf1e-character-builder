@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { UNARMED_CLASSES, ensureUnarmed, hasUnarmedSource, removeUnarmed } from '../../lib/rules/unarmed';
   import { fromClass, removeClassUses } from '../../lib/rules/featureUses';
   import { classKnowledges, make } from '../../lib/model/defaults';
   import { toggle } from '../../lib/arrays';
@@ -80,6 +81,7 @@
       castingAdvance: preset.castingAdvance ? { which: preset.castingAdvance.which, levels: [...preset.castingAdvance.levels] } : undefined,
     });
     ensureKnowledgeRows(preset.classSkills);
+    if (preset.id in UNARMED_CLASSES && ensureUnarmed(c)) app.notify(`${preset.name}: unarmed strike added to Offense`);
     // Prestige levels already taken pick up the class's spellcasting advancement.
     c.levels.forEach((l, i) => {
       if (levelClassIds(c, l).includes(k.id)) l.spellAdvance = levelSpellAdvance(c, i);
@@ -124,10 +126,18 @@
     c.favoredClassIds = c.favoredClassIds.filter((id) => id !== k.id);
     // Its tracked abilities and pools (Rage, Ki Pool) stay unless you say so.
     const left = fromClass(c, k.id);
-    const n = left.abilities.length + left.pools.length;
+    // Its unarmed strike row too, unless another class or Improved Unarmed Strike still improves it.
+    const unarmed = !!k.presetId && k.presetId in UNARMED_CLASSES && !hasUnarmedSource(c) && c.weapons.some((w) => w.unarmed);
+    const n = left.abilities.length + left.pools.length + +unarmed;
     if (n) {
-      const names = [...left.abilities, ...left.pools].map((x) => x.name).join(', ');
-      app.notify(`${k.name || 'The class'} removed. Its tracked abilities stay: ${names}.`, { label: `Remove ${n === 1 ? 'it' : `all ${n}`}`, run: () => removeClassUses(app.char, k.id) });
+      const names = [...left.abilities, ...left.pools].map((x) => x.name).concat(unarmed ? ['Unarmed strike'] : []).join(', ');
+      app.notify(`${k.name || 'The class'} removed. Its tracked abilities stay: ${names}.`, {
+        label: `Remove ${n === 1 ? 'it' : `all ${n}`}`,
+        run: () => {
+          removeClassUses(app.char, k.id);
+          if (unarmed) removeUnarmed(app.char);
+        },
+      });
     }
   }
 

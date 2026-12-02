@@ -30,6 +30,7 @@
   import { round2 } from '../../lib/rules/math';
   import { MATERIALS, materialOptions } from '../../lib/rules/materials';
   import DurabilityFields from '../../lib/ui/DurabilityFields.svelte';
+  import { ensureUnarmed, isMonkWeapon, removeUnarmed } from '../../lib/rules/unarmed';
 
   function addWeapon(it: DbItem) {
     const w = it.weapon!;
@@ -48,11 +49,19 @@
       type: w.type,
       weight: it.weight,
       price: parseGp(it.price),
+      flurry: isMonkWeapon(it.name),
     });
   }
 
+
   const c = $derived(app.char);
   const d = $derived(app.d);
+
+  const hasUnarmed = $derived(c.weapons.some((w) => w.unarmed));
+  function toggleUnarmed() {
+    if (hasUnarmed) removeUnarmed(c);
+    else ensureUnarmed(c);
+  }
 
   const HANDEDNESS = [
     { value: '' as const, label: '—' },
@@ -76,7 +85,9 @@
   /** Damage hover: dice (and their size before a size change), bonus sources and extra dice. */
   const damageTip = (w: Weapon, wd: WeaponDerived) =>
     [
-      `${wd.damageDice || '—'}${wd.damageDice !== w.damage ? ` (${w.damage} before size change)` : ''}`,
+      `${wd.damageDice || '—'}${wd.damageDice !== wd.baseDice ? ` (${wd.baseDice} before size change)` : ''}`,
+      wd.unarmed && (w.damage.trim() ? `Typed dice; clear them for ${wd.unarmed.dice} (${wd.unarmed.source})` : `Unarmed: ${wd.unarmed.source}`),
+      wd.unarmed && !wd.unarmed.lethal && 'Nonlethal: −4 to attack to deal lethal damage. Provokes attacks of opportunity without Improved Unarmed Strike.',
       breakdown(wd.damageBreakdown),
       ...wd.extraDamage.map((x) => `${plusNotation(x.notation)} ${x.type || x.macro || 'extra'}${x.macro ? ` (${x.macro})` : ''}, not multiplied on a critical`),
     ]
@@ -113,6 +124,8 @@
       ]}
     />
     <p>Ranged weapons track ammunition: one row per kind (arrows, cold iron arrows…) with − to use one. Dashed chips are extra dice from active macros.</p>
+    <p><strong>Unarmed strike</strong> works out its own dice when Damage is blank: 1d3 nonlethal, lethal with Improved Unarmed Strike, and the monk table for monk and brawler levels (the best class; they don't stack), scaled for size. Picking those classes or the feat adds the row; the button beside Find weapon adds or removes it.</p>
+    <p><strong>Flurry</strong>: weapons marked Flurry show a second attack line for Flurry of Blows (monk: −2, monk level as BAB, extra attacks at 1st, 8th, 15th; unchained monk: extra attacks at full bonus at 1st and 11th) or Brawler's Flurry (−2, extra attacks at 2nd, 8th, 15th).</p>
     <p>Extra attacks come every 5 points of BAB above +5 (−5 each). Damage adds the damage ability modifier × its multiplier (½ off-hand, 1½ two-handed), enhancement and damage bonuses.</p>
   {/snippet}
   <div class="grid grid-cols-4 gap-2">
@@ -154,6 +167,7 @@
               <input class="w-full min-w-0 font-semibold" bind:value={w.name} aria-label="Weapon name" />
               {#if w.quantity > 1}<span class="text-sm whitespace-nowrap tabular-nums opacity-70" title="Quantity">×{w.quantity}</span>{/if}
               {#if wd?.durability}<DurabilityFields item={w} d={wd.durability} name={weaponName(w)} editing={false} />{/if}
+              {#if wd?.unarmed && !wd.unarmed.lethal}<span class="chip shrink-0 py-0 text-[0.65rem]" title="Untrained unarmed strikes deal nonlethal damage (−4 to attack to deal lethal) and provoke attacks of opportunity">nonlethal</span>{/if}
               {#if w.material}<span class="chip shrink-0 py-0 text-[0.65rem]" title="{MATERIALS[w.material].summary}{wd?.overcomes ? ` Overcomes DR/${wd.overcomes}.` : ''}">{MATERIALS[w.material].name.toLowerCase()}</span>{/if}
             </div>
           </Field>
@@ -167,7 +181,7 @@
         <Field label="Damage">
           {#if editing}
             <div class="flex items-center gap-0.5">
-              <input class="w-16 min-w-0" bind:value={w.damage} placeholder="1d8" aria-label="Damage dice" />
+              <input class="w-16 min-w-0" bind:value={w.damage} placeholder={wd?.unarmed ? wd.unarmed.dice : '1d8'} aria-label="Damage dice" title={wd?.unarmed ? `Blank: ${wd.unarmed.dice} from ${wd.unarmed.source}. Typed dice override it.` : undefined} />
               {#if wd && wd.damageBonus !== 0}<span class="font-bold whitespace-nowrap tabular-nums">{fmt(wd.damageBonus)}</span>{/if}
             </div>
           {:else}
@@ -198,6 +212,17 @@
           {#if editing}<input class="w-14 sm:w-full" bind:value={w.type} placeholder="S/P/B" aria-label="Type" />{:else}<div class="px-1 leading-7 whitespace-nowrap">{w.type}</div>{/if}
         </Field>
       </div>
+      {#each wd?.flurries ?? [] as f (f.name + f.source)}
+        <div class="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm" title="{f.name} ({f.source}) as a full-attack action{f.penalty ? `: ${f.penalty} on every attack` : ''}">
+          <span class="field-label">{f.name}</span>
+          <span class="font-bold tabular-nums">
+            <Iterative
+              text={f.attacks.map(fmt).join('/')}
+              onroll={wd ? { title: `${weaponName(w)} ${f.name.toLowerCase()}`, bonus: f.attacks[0], bonuses: f.attacks, parts: [...partsOf(wd.attackBreakdown), ...(f.attacks[0] !== wd.attacks[0] ? [{ source: f.name, value: f.attacks[0] - wd.attacks[0] }] : [])], extras: wd.attackDice, tip: attackTip(w, wd) } : undefined}
+            />
+          </span>
+        </div>
+      {/each}
       {#if editing}
         <div class="mt-1 flex flex-wrap items-end gap-x-3 gap-y-1">
           {#each w.extraDamage as x, i (x.id)}
@@ -315,6 +340,7 @@
             <NumInput bind:value={() => wd?.value ?? w.price, (v) => (w.price = plainPrice(v, w, 'weapon'))} aria-label="Value in gp" title="Includes masterwork (+300) and enhancement (bonus² × 2,000)" />
           </Field>
           <label class="flex items-center gap-1 self-end pb-1 text-xs" title="Stashed (at camp, on a mount): its weight doesn't count"><input type="checkbox" bind:checked={w.notCarried} />Away</label>
+          {#if w.flurry || d.flurries.length}<label class="flex items-center gap-1 self-end pb-1 text-xs" title="Usable in a flurry (unarmed strikes, monk weapons): shows the flurry attack line"><input type="checkbox" bind:checked={w.flurry} />Flurry</label>{/if}
           {#if wd?.durability}<div class="col-span-full self-end"><DurabilityFields item={w} d={wd.durability} name={weaponName(w)} editing /></div>{/if}
         </div>
       {/if}
@@ -325,6 +351,7 @@
       </div>
     {/snippet}
     {#snippet tools()}
+      <button type="button" class="btn text-xs" title={hasUnarmed ? 'Remove the unarmed strike row' : 'Add an unarmed strike row (dice from class levels and feats)'} onclick={toggleUnarmed}>{hasUnarmed ? '− Unarmed strike' : '+ Unarmed strike'}</button>
       <DbPicker kind="items" label="Find weapon" filter={(it) => !!it.weapon} onpick={addWeapon}>
         {#snippet detail(it)}{it.weapon?.damage} · {it.weapon?.crit} · {it.weapon?.handedness} · {it.weight} lb{/snippet}
       </DbPicker>
