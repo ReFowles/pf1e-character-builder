@@ -402,8 +402,9 @@ function cls(d: Doc, kind: DbClass['kind']): DbClass & { linked?: (DbClassFeatur
 
 const classes = [
   ...load('classes')
-    .filter((d) => d.type === 'class' && d.system.subType !== 'npc' && !NPC_CLASSES.has(slug(d.name)))
-    .map((d) => cls(d, /unchained/i.test(d.name) ? 'unchained' : 'base')),
+    // The five NPC classes are kept, marked so the class picker offers them only on an NPC sheet. Other "npc" subtype entries (racial HD stand-ins) stay out.
+    .filter((d) => d.type === 'class' && (NPC_CLASSES.has(slug(d.name)) || d.system.subType !== 'npc'))
+    .map((d) => cls(d, NPC_CLASSES.has(slug(d.name)) ? 'npc' : /unchained/i.test(d.name) ? 'unchained' : 'base')),
   ...(opts.archetypes ? load('pf-prestige-classes', opts.archetypes).filter((d) => d.type === 'class').map((d) => cls(d, 'prestige')) : []),
 ];
 

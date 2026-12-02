@@ -14,6 +14,8 @@ export interface ClassPreset {
   castingAbility?: Ability;
   source: string;
   prestige?: boolean;
+  /** Adept, aristocrat, commoner, expert, warrior: offered on NPC sheets only. */
+  npc?: boolean;
   spellType?: 'arcane' | 'divine' | 'psychic';
   castingAdvance?: CastingAdvance;
 }
@@ -132,6 +134,7 @@ export function presetFromDb(e: DbClass): ClassPreset {
     castingAbility: e.castingAbility,
     source: e.source,
     prestige: e.kind === 'prestige',
+    npc: e.kind === 'npc',
     spellType: PRESET_SPELL_TYPE[e.id] ?? (e.casting?.spells === 'arcane' || e.casting?.spells === 'divine' || e.casting?.spells === 'psychic' ? e.casting.spells : undefined),
     castingAdvance: CASTING_ADVANCE[e.id],
   };

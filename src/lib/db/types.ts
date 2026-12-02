@@ -92,7 +92,8 @@ export interface DbClass {
   /** Slug of the name: lowercase, non-alphanumerics → '-'. */
   id: string;
   name: string;
-  kind: 'base' | 'unchained' | 'prestige';
+  /** `npc`: adept, aristocrat, commoner, expert, warrior (offered on NPC sheets only). */
+  kind: 'base' | 'unchained' | 'prestige' | 'npc';
   hd: number;
   /** Foundry high/med/low. */
   bab: 'full' | '3/4' | '1/2';
