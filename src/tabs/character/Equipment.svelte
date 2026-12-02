@@ -170,6 +170,7 @@
     ['CL', 'Caster level; the aura\'s strength follows from it (faint, moderate, strong or overwhelming).'],
     ['Applies to', 'What an effect changes. Hover or tap shows the full name; a key shown in the accent color is unknown and does nothing.'],
     ['switched', 'Only while switched on (boots of speed): a macro for this item toggles the effect, instead of it always applying while worn. The macro appears in Macros; it only works while the item is worn and not used up.'],
+    ['suppress', 'Keeps the effect on the item but stops it applying; its chip is struck through.'],
     ['+ Effect', 'Adds a bonus this item gives while equipped, applied through the usual stacking rules.'],
     ['Weapon/armor name', 'Click it to edit that weapon or armor in Offense or Defense.'],
     ['hidden', 'The row is left off the sheet outside edit mode.'],
@@ -236,7 +237,7 @@
                 {#if !editing && it.magic && it.effects.length}
                   <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
                   <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1" title={worn.has(it.id) ? 'Effects apply while equipped' : 'Effects not applied: equip it (and keep it on you) to apply'}>
-                    {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) || (e.activated && !switchedOn(it)), 'border-dashed': e.activated }]} title={e.activated ? 'Switched on and off in Macros' : undefined}>{effectLabel(e)}</span>{/each}
+                    {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) || e.suppressed || (e.activated && !switchedOn(it)), 'border-dashed': e.activated, 'line-through': e.suppressed }]} title={e.suppressed ? 'Suppressed: gives nothing until it is un-suppressed in Edit' : e.activated ? 'Switched on and off in Macros' : undefined}>{effectLabel(e)}</span>{/each}
                     <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
                   </div>
                 {:else}
@@ -335,6 +336,9 @@
                               }}
                               aria-label="Switched on and off"
                             />switched
+                          </label>
+                          <label class="inline-flex items-center gap-0.5" title="Suppressed: the effect stays on the item but gives nothing">
+                            <input type="checkbox" checked={!!e.suppressed} onchange={(ev) => (e.suppressed = ev.currentTarget.checked)} aria-label="Suppress effect" />suppress
                           </label>
                           <button
                             type="button"

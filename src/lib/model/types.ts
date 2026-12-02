@@ -410,6 +410,8 @@ export interface ItemEffect extends Identified {
   type: BonusType;
   /** Only while switched on (boots of speed): applied through the item's linked macro instead of always. */
   activated?: boolean;
+  /** Suppressed: the effect is kept on the item but gives nothing (an overlapping bonus, a dormant power). */
+  suppressed?: boolean;
 }
 
 export const MAGIC_SLOTS = [

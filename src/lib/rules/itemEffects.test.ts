@@ -35,6 +35,14 @@ describe('item effects in derive', () => {
     return c;
   };
 
+  it('gives nothing while suppressed', () => {
+    const c = belted();
+    c.items[0].effects[0].suppressed = true;
+    expect(derive(c).abilities.str.score).toBe(14);
+    c.items[0].effects[0].suppressed = false;
+    expect(derive(c).abilities.str.score).toBe(18);
+  });
+
   it('applies while equipped and on the character', () => {
     const c = belted();
     expect(derive(c).abilities.str.score).toBe(18);

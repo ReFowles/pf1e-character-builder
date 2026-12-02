@@ -313,8 +313,8 @@ export function derive(c: Character): Derived {
   }
   set.add(...c.bonuses.map((b) => ({ ...b, source: b.source || 'Misc' })));
   // Worn items' fixed bonuses (belt of giant strength, ring of protection).
-  // Activated effects (boots of speed) apply only through the item's macro.
-  for (const it of wornItems(c.items)) set.add(...it.effects.filter((e) => !e.activated).map((e) => ({ key: e.key, value: e.value, type: e.type, source: it.name || 'Item', origin: 'item' as const })));
+  // Activated effects (boots of speed) apply only through the item's macro; suppressed ones not at all.
+  for (const it of wornItems(c.items)) set.add(...it.effects.filter((e) => !e.activated && !e.suppressed).map((e) => ({ key: e.key, value: e.value, type: e.type, source: it.name || 'Item', origin: 'item' as const })));
   // Feats that scale with level are applied by name (fixed ones are bonus rows, see rules/featBonuses).
   if (hasFeat(c.feats, 'Toughness')) set.add({ key: 'hp.max', value: Math.max(3, level), type: 'untyped', source: 'Toughness' });
 

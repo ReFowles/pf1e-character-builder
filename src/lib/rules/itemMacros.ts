@@ -23,11 +23,11 @@ export function macroAvailable(c: Pick<Character, 'items'>, m: Pick<Macro, 'orig
   return !!it && !usedUp(it) && wornItems(c.items).includes(it);
 }
 
-/** A macro's effects: a linked one's come from its item's activated effects. */
+/** A macro's effects: a linked one's come from its item's activated effects (suppressed ones left out). */
 export function macroEffects(c: Pick<Character, 'items'>, m: Macro): MacroEffect[] {
   if (m.origin?.kind !== 'item') return m.effects;
   const it = linkedItem(c, m);
-  return (it?.effects ?? []).filter((e) => e.activated).map((e) => ({ id: e.id, key: e.key, value: String(e.value), type: e.type }));
+  return (it?.effects ?? []).filter((e) => e.activated && !e.suppressed).map((e) => ({ id: e.id, key: e.key, value: String(e.value), type: e.type }));
 }
 
 /** Give an item with activated effects its linked macro (once); take it away when none are left. Returns the macro, if any. */

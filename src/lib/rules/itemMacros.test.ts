@@ -35,6 +35,14 @@ describe('activated item effects', () => {
     expect(derive(c).ac.normal.total).toBe(off);
   });
 
+  it('leave out a suppressed effect even while the macro is on', () => {
+    const { c, boots, m } = bootsOfSpeed();
+    const off = derive(c).ac.normal.total;
+    m.active = true;
+    boots.effects[0].suppressed = true;
+    expect(derive(c).ac.normal.total).toBe(off);
+  });
+
   it('read their values from the item, so editing the item changes the macro', () => {
     const { c, boots, m } = bootsOfSpeed();
     m.active = true;
