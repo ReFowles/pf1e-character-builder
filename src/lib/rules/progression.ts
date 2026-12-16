@@ -44,7 +44,7 @@ export interface Progression {
   rows: ProgressionRow[];
   /** Spell levels that appear anywhere in the table (cantrips at will count). */
   spellLevels: number[];
-  /** "Bravery: Archer, Two-Handed Fighter": features more than one chosen archetype changes, which can't be combined. */
+  /** "Bravery: Archer, Two-Handed Fighter": features more than one chosen archetype changes at the same level, which can't be combined. */
   conflicts: string[];
 }
 
@@ -91,8 +91,10 @@ export function progression(
         list.push({ by: a.name, levels: r.levels });
         replaced.set(r.name, list);
       }
+  // Two archetypes clash over a feature only when they take it at the same level (or one takes all of it).
+  const overlap = (a: { levels?: number[] }, b: { levels?: number[] }) => !a.levels || !b.levels || a.levels.some((l) => b.levels!.includes(l));
   const conflicts = [...replaced]
-    .map(([name, list]) => [name, [...new Set(list.map((x) => x.by))]] as const)
+    .map(([name, list]) => [name, [...new Set(list.filter((x) => list.some((y) => y.by !== x.by && overlap(x, y))).map((x) => x.by))]] as const)
     .filter(([, by]) => by.length > 1)
     .map(([name, by]) => `${name}: ${by.join(', ')}`);
   const replacedAt = (name: string, level: number) => replaced.get(name)?.find((r) => !r.levels || r.levels.includes(level))?.by;

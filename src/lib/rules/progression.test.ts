@@ -56,6 +56,16 @@ describe('progression', () => {
     expect(progression(fighter, { bab: 'full', goodSaves: ['fort'] }, [a, b]).conflicts).toEqual(['Bravery: Archer, Two-Handed Fighter']);
   });
 
+  it('lets archetypes share a feature when they take it at different levels', () => {
+    const a = archetype('Archer', [{ ...feature('Hawkeye', [2]), replaces: [{ name: 'Bravery', levels: [2] }] }]);
+    const b = archetype('Lore Warden', [{ ...feature('Know Thy Enemy', [6]), replaces: [{ name: 'Bravery', levels: [6] }] }]);
+    const p = progression(fighter, { bab: 'full', goodSaves: ['fort'] }, [a, b]);
+    expect(p.conflicts).toEqual([]);
+    expect([2, 6, 10].map((l) => p.rows[l - 1].features.find((f) => f.name === 'Bravery')?.replacedBy)).toEqual(['Archer', 'Lore Warden', undefined]);
+    const c = archetype('Brawler', [{ ...feature('Close Control', [2]), replaces: [{ name: 'Bravery' }] }]);
+    expect(progression(fighter, { bab: 'full', goodSaves: ['fort'] }, [a, b, c]).conflicts).toEqual(['Bravery: Archer, Lore Warden, Brawler']);
+  });
+
   it('uses a prestige class table as printed', () => {
     const prc: DbClass = {
       ...fighter,

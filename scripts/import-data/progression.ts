@@ -146,37 +146,61 @@ export interface Replacement {
   levels?: number[];
 }
 
+const ORDINAL_WORD = /\b(\d+)(?:st|nd|rd|th)\b/g;
+/** Trailing "1st, 3rd and " before an ordinal, and the words allowed between an ordinal and the feature it describes. */
+const ORDINAL_RUN_END = /(?:\b(?:\d+(?:st|nd|rd|th)|and|or|level)\s*)+$/;
+const ORDINAL_TO_NAME = /^(?:\s*(?:\d+(?:st|nd|rd|th)|and|or|level)\b)*(?:\s+(?!(?:on|of|in|to|from|at|as|and|or)\b)[a-z]+)?\s*$/;
+/** "A hexcrafter can select a hex in place of a magus arcana": a choice, not a replacement. */
+const OPTIONAL = /\b(?:can(?:'t|not)?|may|could)\b/i;
+
 /**
  * Base class features an archetype feature replaces, from its "This ability
  * replaces …" sentences. Links resolve by id; plain names match the base
- * class's feature names. Ordinals in the phrase ("the discoveries gained at
- * 6th and 12th level") and instance numbers ("armor training 1", the
- * feature's first step) limit the replacement to those levels.
+ * class's feature names. Ordinals ("the discoveries gained at 6th and 12th
+ * level", "the 2nd- and 8th-level rage powers") and instance numbers ("armor
+ * training 1", the feature's first step) limit the replacement to those
+ * levels. When a sentence names several features, each ordinal belongs to the
+ * feature it sits beside ("the exploits gained at 1st and 3rd levels, as well
+ * as magical supremacy" takes two exploits and all of magical supremacy).
  */
 export function replacements(html: string, base: { id?: string; name: string; levels: number[] }[]): Replacement[] {
   const out: Replacement[] = [];
   const flat = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const m of flat.matchAll(/\b(?:replaces?|in place of)\b([^.;]*)/gi)) {
-    let phrase = m[1];
-    const hits = new Map<string, number[] | undefined>();
-    // Linked names first: @UUID[Compendium.pf1.class-abilities.Item.<id>]{label}.
-    for (const link of phrase.matchAll(/@UUID\[[^\]]*?\.([A-Za-z0-9]{16})\](?:\{([^}]*)\})?/g)) {
-      const f = base.find((b) => b.id === link[1]) ?? (link[2] ? base.find((b) => featureKey(b.name) === featureKey(link[2])) : undefined);
-      if (f) hits.set(f.name, undefined);
-    }
-    phrase = phrase.replace(/@UUID\[[^\]]*\](?:\{([^}]*)\})?/g, ' ');
-    const key = ` ${featureKey(phrase)} `;
+  for (const m of flat.matchAll(/\b(replaces?|in place of)\b([^.;]*)/gi)) {
+    // "can select a hex in place of a magus arcana", "can replace one of her infusions": a choice, not a replacement.
+    if (!/^replaces$/i.test(m[1]) && OPTIONAL.test(flat.slice(0, m.index).split(/[.;]/).pop() ?? '')) continue;
+    // Links (@UUID[Compendium.pf1.class-abilities.Item.<id>]{label}) become the feature's name, in place.
+    const phrase = m[2].replace(/@UUID\[([^\]]*)\](?:\{([^}]*)\})?/g, (_, uuid: string, label?: string) => {
+      const id = uuid.split('.').pop();
+      return ` ${base.find((b) => b.id === id)?.name ?? label ?? ''} `;
+    });
+    let rest = ` ${featureKey(phrase)} `;
+    const found: { name: string; at: number; steps?: number[] }[] = [];
     // Longest names first, so "improved uncanny dodge" isn't also read as "uncanny dodge".
-    let rest = key;
     for (const f of [...base].sort((a, b) => b.name.length - a.name.length)) {
       const k = ` ${featureKey(f.name)} `;
-      if (k.trim().length < 3 || !rest.includes(k)) continue;
-      const steps = rest.match(new RegExp(`${k}((?:\\d{1,2} (?:and )?)+)`))?.[1].match(/\d+/g)?.map((n) => f.levels[Number(n) - 1]).filter((l) => l);
-      rest = rest.replace(k, ' ');
-      hits.set(f.name, steps?.length ? steps : undefined);
+      const at = k.trim().length < 3 ? -1 : rest.indexOf(k);
+      if (at < 0 || found.some((x) => x.name === f.name)) continue;
+      const steps = rest.slice(at + k.length).match(/^(?:\d{1,2} (?:and )?)+/)?.[0].match(/\d+/g)?.map((n) => f.levels[Number(n) - 1]).filter((l) => l);
+      // Blank the name out (same length, so positions hold).
+      rest = `${rest.slice(0, at + 1)}${' '.repeat(k.length - 2)}${rest.slice(at + k.length - 1)}`;
+      found.push({ name: f.name, at, ...(steps?.length ? { steps } : {}) });
     }
-    const levels = ordinals(phrase);
-    for (const [name, steps] of hits) out.push(steps ? { name, levels: steps } : levels.length && hits.size === 1 ? { name, levels } : { name });
+    found.sort((a, b) => a.at - b.at);
+    const levels = new Map<string, Set<number>>();
+    for (const o of rest.matchAll(ORDINAL_WORD)) {
+      const prev = found.findLast((x) => x.at < o.index);
+      const next = found.find((x) => x.at > o.index);
+      // "gained at 1st, 3rd and 9th level" follows its feature; "the 2nd- and 8th-level [utility] rage powers" comes right before it.
+      const after = /\bat\s*$/.test(rest.slice(0, o.index).replace(ORDINAL_RUN_END, ''));
+      const before = !!next && ORDINAL_TO_NAME.test(rest.slice(o.index + o[0].length, next.at + 1));
+      const owner = (after ? prev : before ? next : undefined) ?? (found.length === 1 ? found[0] : undefined);
+      if (owner) levels.set(owner.name, (levels.get(owner.name) ?? new Set()).add(Number(o[1])));
+    }
+    for (const f of found) {
+      const at = f.steps ?? [...(levels.get(f.name) ?? [])];
+      out.push(at.length ? { name: f.name, levels: at } : { name: f.name });
+    }
   }
   // One entry per base feature; a whole-feature replacement wins over a partial one.
   const merged = new Map<string, Replacement>();
