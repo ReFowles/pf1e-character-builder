@@ -21,7 +21,7 @@ import { abilityMod, round2 } from './math';
 import { compositeBow, effectiveAcp, gearValue, isMasterwork } from './gear';
 import { MATERIALS, armorAfterMaterial, materialDamage, materialWeight } from './materials';
 import { armorDurability, weaponDurability, type Durability } from './durability';
-import { SKILL_BY_KEY, isClassSkill, subtypeKey, type SkillDef } from './skills';
+import { BACKGROUND_RANKS_PER_LEVEL, SKILL_BY_KEY, isBackgroundSkill, isClassSkill, subtypeKey, type SkillDef } from './skills';
 import { SPELL_TABLE_BY_ID } from './spellTables';
 import { scaleDice } from './dice';
 import { flurries as flurriesFor, unarmedStrike, type Flurry, type UnarmedDerived } from './unarmed';
@@ -65,6 +65,8 @@ export interface SkillDerived {
   label: string;
   total: number;
   classSkill: boolean;
+  /** Takes background ranks (only set while the Background Skills rule is on). */
+  background: boolean;
   /** Trained-only skill with no ranks. */
   unusable: boolean;
   breakdown: Total;
@@ -211,7 +213,11 @@ export interface Derived {
   speed: { base: number; encumbered: boolean; reduced: number; reason: string };
   hp: { max: Total; current: number; perLevel: number[] };
   skills: Record<string, SkillDerived>;
-  skillRanks: { spent: number; available: number };
+  /**
+   * Ranks spent against the ranks to spend, with where they come from. Under the Background Skills rule,
+   * `background` is that pool; ranks in background skills beyond it count against the main one.
+   */
+  skillRanks: { spent: number; available: number; breakdown: Total; background: { spent: number; available: number; breakdown: Total } | null };
   classSkills: Set<string>;
   weapons: Record<string, WeaponDerived>;
   /** Extra attacks at the highest bonus for melee and ranged weapons (haste, rapid shot). */
@@ -720,11 +726,15 @@ export function derive(c: Character): Derived {
   // --- Skills -------------------------------------------------------------
   const classSkills = new Set(c.classes.flatMap((k) => k.classSkills));
   const skills: Record<string, SkillDerived> = {};
-  let spent = 0;
+  let spentOther = 0;
+  let spentBackground = 0;
   for (const e of c.skills) {
     const def = SKILL_BY_KEY[e.skill];
-    if (!def) continue;
-    spent += e.ranks;
+    // Artistry and Lore only exist under the Background Skills rule; their rows wait while it's off.
+    if (!def || (def.backgroundOnly && !c.backgroundSkills)) continue;
+    const background = c.backgroundSkills && isBackgroundSkill(e.skill, e.subtype);
+    if (background) spentBackground += e.ranks;
+    else spentOther += e.ranks;
     const cs = e.classSkill ?? isClassSkill(classSkills, e.skill, e.subtype);
     const keys = ['skills', `skills.${def.ability}`, `skill.${e.skill}`];
     if (e.subtype) keys.push(`skill.${e.skill}.${subtypeKey(e.subtype)}`);
@@ -741,6 +751,7 @@ export function derive(c: Character): Derived {
       label: skillLabel(def, e),
       total: breakdown.total,
       classSkill: cs,
+      background,
       unusable: def.trainedOnly && e.ranks <= 0,
       breakdown,
       extraDice: diceFor(keys),
@@ -748,9 +759,23 @@ export function derive(c: Character): Derived {
     };
   }
   const intMod = abilities.int.mod;
-  const available =
-    c.levels.reduce((s, _, i) => s + Math.max(1, best(i, (k) => k.skillRanks) + intMod), 0) +
-    fcbSkill;
+  const ranksBreakdown = stack([
+    bonus('skillRanks', c.levels.reduce((s, _, i) => s + Math.max(1, best(i, (k) => k.skillRanks) + intMod), 0), 'Class + INT per level'),
+    bonus('skillRanks', fcbSkill, 'Favored class'),
+    ...set.list(['skillRanks']),
+  ]);
+  const backgroundBreakdown = stack([
+    bonus('skillRanks.background', BACKGROUND_RANKS_PER_LEVEL * c.levels.length, `Background skills (${BACKGROUND_RANKS_PER_LEVEL} per level)`),
+    ...set.list(['skillRanks.background']),
+  ]);
+  const backgroundRanks = c.backgroundSkills ? Math.max(0, backgroundBreakdown.total) : 0;
+  const skillRanks: Derived['skillRanks'] = {
+    // Background skills can take ordinary ranks too, once their own are used up.
+    spent: spentOther + Math.max(0, spentBackground - backgroundRanks),
+    available: ranksBreakdown.total,
+    breakdown: ranksBreakdown,
+    background: c.backgroundSkills ? { spent: Math.min(spentBackground, backgroundRanks), available: backgroundRanks, breakdown: backgroundBreakdown } : null,
+  };
 
   // --- Spellcasting -------------------------------------------------------
   const spellcasting: Record<string, SpellcastingDerived> = {};
@@ -835,7 +860,7 @@ export function derive(c: Character): Derived {
     speed,
     hp,
     skills,
-    skillRanks: { spent, available },
+    skillRanks,
     classSkills,
     weapons,
     extraAttacks,

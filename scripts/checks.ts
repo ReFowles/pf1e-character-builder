@@ -36,6 +36,7 @@ function check(desc: string, ok: boolean, detail = '') {
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${desc}${detail ? `: ${detail}` : ''}`);
 }
+const chipsHave = (name: string, chips: string[]) => chips.some((c) => c.trim() === name);
 const hpMax = () => page.locator('[data-section=hp] [data-hp-max]');
 /** Switch to a sheet tab by its label (the gear tab is "Settings"). */
 const goTab = (name: string) => page.locator('nav').getByRole('button', { name, exact: true }).click();
@@ -480,6 +481,52 @@ await expectText('Companion title', comp.locator('.section-head h2'), /animal co
 // Linked to Fighter 4: animal companion level 4 = 4 HD, BAB +3.
 await expectText('Companion summary', comp.locator('p.text-sm').first(), /4 HD · level 4/);
 await expectText('Companion BAB', comp.locator('.stat', { has: page.locator('.field-label', { hasText: /^BAB$/ }) }).locator('.stat-value'), /^\+3$/);
+
+console.log('— companion archetypes');
+const compEdit = () => comp.locator('.section-head').getByRole('button', { name: /^(Edit|Done editing) / }).click();
+const compChips = () => comp.locator('.field-label', { hasText: /^Special abilities$/ }).locator('xpath=..').locator('.chip:not(.line-through)').allInnerTexts();
+const standardChips = await compChips();
+check('standard abilities at level 4', ['Link', 'Share spells', 'Evasion'].every((s) => chipsHave(s, standardChips)), standardChips.join(', '));
+await compEdit();
+await comp.getByRole('button', { name: '⌕ Find archetype' }).click();
+await comp.getByLabel('Find archetype').fill('bodyguard');
+await comp.getByRole('option', { name: /^Bodyguard/ }).first().click();
+await compEdit();
+// Bodyguard: Shared Vigilance for share spells, Tenacious Guardian (3rd) for evasion; Uncanny Dodge only comes at 9th.
+const withArchetype = await compChips();
+check('archetype replaces standard abilities', chipsHave('Link', withArchetype) && !chipsHave('Share spells', withArchetype) && !chipsHave('Evasion', withArchetype), withArchetype.join(', '));
+check('archetype abilities arrive by level', chipsHave('Shared Vigilance', withArchetype) && chipsHave('Tenacious Guardian', withArchetype) && !chipsHave('Uncanny Dodge', withArchetype));
+await expectText('Archetype in the summary', comp.locator('p.text-sm').first(), /\(Bodyguard\)/);
+await compEdit();
+await comp.getByRole('button', { name: '+ Custom archetype' }).click();
+await comp.getByLabel('Archetype name').last().fill('Homebrew');
+await comp.getByLabel('Add an ability Homebrew replaces').fill('Link');
+await comp.getByLabel('Add an ability Homebrew replaces').press('Enter');
+await comp.getByRole('button', { name: '+ Ability' }).last().click();
+await comp.getByLabel('Archetype ability').last().fill('Pack Bond');
+await compEdit();
+const custom = await compChips();
+check('custom archetype applies by hand', !chipsHave('Link', custom) && chipsHave('Pack Bond', custom), custom.join(', '));
+
+console.log('— background skills and rank bonuses');
+await goTab('Core');
+const rankText = () => page.locator('[data-section=skills] .section-head').innerText();
+const ranksAvailable = async () => Number((await rankText()).match(/\d+\/(\d+) ranks/)?.[1]);
+const ranksBefore = await ranksAvailable();
+check('no background ranks without the rule', !/background/.test(await rankText()) && (await page.locator('[data-section=skills] table').last().locator('tr', { hasText: /Artistry|Lore/ }).count()) === 0);
+await openSettings();
+await page.getByRole('checkbox', { name: /^Background skills/ }).check();
+await goTab('Core');
+// Five levels by now (a prestige level was added above): 2 background ranks each.
+await expectText('Background ranks', page.locator('[data-section=skills] .section-head'), /\d+\/10 background/);
+check('ordinary ranks are unchanged', (await ranksAvailable()) === ranksBefore, String(await ranksAvailable()));
+check('Artistry and Lore join the list', (await page.locator('[data-section=skills] table').last().locator('tr', { hasText: /Artistry|Lore/ }).count()) === 2);
+await toggleEdit('skills');
+await page.getByRole('button', { name: 'Add Skill bonuses' }).click();
+await pick(page.locator('[data-section=skills]').getByLabel('Applies to').last(), 'Ranks to spend');
+await page.locator('[data-section=skills]').getByLabel('Bonus value').last().fill('3');
+await toggleEdit('skills');
+check('a bonus adds ranks to spend', (await ranksAvailable()) === ranksBefore + 3, String(await ranksAvailable()));
 
 console.log('— first-run walkthrough');
 await goTab('Core');

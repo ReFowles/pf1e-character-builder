@@ -130,6 +130,8 @@
   }
   const raise = (a: Ability) => (c.abilities[a].level += 1);
   const remaining = $derived(d.skillRanks.available - d.skillRanks.spent);
+  const background = $derived(d.skillRanks.background);
+  const backgroundLeft = $derived(background ? background.available - background.spent : 0);
 </script>
 
 {#snippet status(done: boolean)}
@@ -209,10 +211,11 @@
       {/if}
 
       <li class="item">
-        {@render status(remaining === 0)}
+        {@render status(remaining === 0 && backgroundLeft === 0)}
         <div class="flex flex-col gap-1">
           <strong>Skill ranks</strong>
           <span class={{ 'text-accent': remaining < 0 }}>{remaining > 0 ? `${remaining} of ${d.skillRanks.available} ranks left to spend.` : remaining < 0 ? `${-remaining} more ranks spent than available.` : 'All ranks spent.'}</span>
+          {#if background}<span>{backgroundLeft > 0 ? `${backgroundLeft} of ${background.available} background ranks left to spend.` : 'All background ranks spent.'}</span>{/if}
           <button type="button" class="btn self-start" onclick={() => goTo('skills')}>Go to Skills</button>
         </div>
       </li>

@@ -22,9 +22,12 @@
   const c = $derived(app.char);
   // Keys follow the current skill list (Craft (alchemy)…); bonus rows on a key no longer listed still show.
   const skillKeyDefs = $derived(skillKeys(c.skills));
-  const skillKeyLabels = $derived(Object.fromEntries(skillKeyDefs.map((k) => [k.key, k.label])));
+  // Ranks to spend take bonuses too: a house rule, a trait, a background pool of a different size.
+  const rankKeyDefs = $derived([{ key: 'skillRanks', label: 'Ranks to spend' }, ...(c.backgroundSkills ? [{ key: 'skillRanks.background', label: 'Background ranks' }] : [])]);
+  const skillKeyLabels = $derived(Object.fromEntries([...skillKeyDefs, ...rankKeyDefs].map((k) => [k.key, k.label])));
   const bonusSkillKeys = $derived([
     ...skillKeyDefs.map((k) => k.key),
+    ...rankKeyDefs.map((k) => k.key),
     ...new Set(c.bonuses.filter((b) => b.key.startsWith('skill') && !(b.key in skillKeyLabels)).map((b) => b.key)),
   ]);
   // Notes can sit on a skill key the list no longer has (a race's Knowledge); keep those visible too.
@@ -100,7 +103,7 @@
       <td class="w-full">
         <div class="flex items-center gap-1">
           <span class="whitespace-nowrap max-sm:text-sm" use:rollable={{ title: sd.label, bonus: sd.total, parts: partsOf(sd.breakdown), extras: sd.extraDice, tip: skillTip(sd) }}>
-            {sd.def.name}{#if sd.def.trainedOnly}<sup title="Trained only" class="ml-0.5 font-bold text-accent">T</sup>{/if}{#if sd.def.acp}<sup title="Armor check penalty applies" class="ml-0.5">*</sup>{/if}
+            {sd.def.name}{#if sd.def.trainedOnly}<sup title="Trained only" class="ml-0.5 font-bold text-accent">T</sup>{/if}{#if sd.def.acp}<sup title="Armor check penalty applies" class="ml-0.5">*</sup>{/if}{#if sd.background}<sup title="Background skill: takes background ranks" class="ml-0.5 opacity-70">B</sup>{/if}
           </span>
           {#if sd.def.multi}
             {#if inFavorites}
@@ -154,7 +157,9 @@
 
 <Section id="skills" editable>
   {#snippet actions()}
-    <span class="text-xs tabular-nums" class:text-gold={ranks.spent > ranks.available} title="Ranks spent / available">{ranks.spent}/{ranks.available} ranks</span>
+    <span class="text-xs tabular-nums">
+      <span class:text-gold={ranks.spent > ranks.available} title={tipLines('Ranks spent / available', breakdown(ranks.breakdown))}>{ranks.spent}/{ranks.available} ranks</span>{#if ranks.background}<span title={tipLines('Background ranks spent / available', breakdown(ranks.background.breakdown))}>&nbsp;· {ranks.background.spent}/{ranks.background.available} background</span>{/if}
+    </span>
   {/snippet}
   {#snippet info()}
     <p>Total = ranks + ability modifier + 3 for a class skill with at least one rank + size (Fly, Stealth) + armor check penalty ({app.d.acp}) where marked * + bonuses.</p>
@@ -169,9 +174,13 @@
       ['★', 'Favorite: pins the skill to the sheet.'],
       ['CS', 'Class skill.'],
       ['⋮⋮', 'Drag to reorder favorites.'],
-      ['ranks spent / available', 'Ranks you have put into skills against the ranks your levels give you. Turns gold when you have spent more than you have.'],
+      ['ranks spent / available', 'Ranks you have put into skills against the ranks your levels give you. Turns gold when you have spent more than you have. To change the number available (a house rule, a trait), add a bonus under Skill bonuses in Edit mode and set Applies to → Ranks to spend.'],
+      ['background / B', 'With the Background Skills rule on (Settings → Rules), every level gives 2 more ranks that only background skills (B) can take. Ranks in those skills use the background ranks first, then ordinary ones. Applies to → Background ranks changes how many there are.'],
       ['Skill total', 'The full breakdown of the total (ranks, ability, class skill, bonuses) appears in the lists below.'],
     ]} />
+    <BreakdownList
+      items={[{ label: 'Ranks to spend', total: ranks.breakdown, signed: false }, ...(ranks.background ? [{ label: 'Background ranks to spend', total: ranks.background.breakdown, signed: false }] : [])]}
+    />
     <BreakdownList
       items={c.skills
         .map((s) => ({ s, sd: app.d.skills[s.id] }))
@@ -202,7 +211,7 @@
         </table>
       </Subsection>
       <p class="text-[0.65rem] opacity-60">
-        <sup class="font-bold text-accent">T</sup> trained only · <sup>*</sup> armor check penalty ({app.d.acp}) · class skills with ranks get +3
+        <sup class="font-bold text-accent">T</sup> trained only · <sup>*</sup> armor check penalty ({app.d.acp}){#if c.backgroundSkills} · <sup>B</sup> background skill{/if} · class skills with ranks get +3
       </p>
       <div class="print:hidden"><BonusList keys={bonusSkillKeys} labels={skillKeyLabels} label="Skill bonuses" placeholder="Source (e.g. Skill Focus)" /></div>
       <NoteList keys={noteSkillKeys} labels={skillKeyLabels} placeholder="+2 in dim light" />

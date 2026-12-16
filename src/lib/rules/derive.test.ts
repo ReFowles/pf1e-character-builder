@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { make, newCharacter } from '../model/defaults';
+import { addBackgroundSkills, make, newCharacter } from '../model/defaults';
 import type { Character } from '../model/types';
 import { unitValue } from './items';
 import { derive } from './derive';
@@ -223,6 +223,50 @@ describe('derive round 2', () => {
     expect(sc.base[4]).toBe(1); // 4th-level slot at wizard table row 7
     // Formula references are case-insensitive, so the var key is lowercase.
     expect(evaluate('@class.wizard.casterLevel', d.vars)).toBe(7);
+  });
+});
+
+describe('skill ranks', () => {
+  it('adds bonuses on the ranks to spend', () => {
+    const c = fighter();
+    const base = derive(c).skillRanks.available;
+    c.bonuses.push({ ...make.bonus(), key: 'skillRanks', value: 3, source: 'House rule' });
+    const d = derive(c);
+    expect(d.skillRanks.available).toBe(base + 3);
+    expect(d.skillRanks.breakdown.parts.map((p) => p.source)).toContain('House rule');
+    expect(d.skillRanks.background).toBeNull();
+  });
+
+  it('keeps background ranks apart under the Background Skills rule', () => {
+    const c = fighter();
+    const base = derive(c).skillRanks.available;
+    addBackgroundSkills(c.skills);
+    const rank = (skill: string, ranks: number, subtype?: string) => {
+      const e = c.skills.find((s) => s.skill === skill && (subtype === undefined || !s.subtype))!;
+      e.ranks = ranks;
+      if (subtype !== undefined) e.subtype = subtype;
+      return e;
+    };
+    rank('climb', 2);
+    rank('appraise', 3);
+    const lore = rank('lore', 2, 'Taverns');
+    // Rule off: Lore doesn't exist and every rank is an ordinary one.
+    let d = derive(c);
+    expect(d.skills[lore.id]).toBeUndefined();
+    expect([d.skillRanks.spent, d.skillRanks.available, d.skillRanks.background]).toEqual([5, base, null]);
+
+    c.backgroundSkills = true;
+    d = derive(c);
+    expect(d.skills[lore.id].background).toBe(true);
+    expect(d.skillRanks.background).toMatchObject({ spent: 5, available: 6 });
+    expect([d.skillRanks.spent, d.skillRanks.available]).toEqual([2, base]);
+
+    // Past the background pool, background skills use ordinary ranks.
+    rank('knowledge', 3, 'History');
+    c.bonuses.push({ ...make.bonus(), key: 'skillRanks.background', value: 1, source: 'GM' });
+    d = derive(c);
+    expect(d.skillRanks.background).toMatchObject({ spent: 7, available: 7 });
+    expect(d.skillRanks.spent).toBe(2 + 1);
   });
 });
 

@@ -348,11 +348,20 @@ export const make = {
 
 /** The starting skill list: one row per skill. Knowledge rows are added for class skills. */
 export function defaultSkills(): SkillEntry[] {
-  return SKILLS.map((d) => {
+  return SKILLS.filter((d) => !d.backgroundOnly).map((d) => {
     const e = d.multi ? make.skill(d.key, '') : make.skill(d.key);
     // Perception is rolled constantly, so new characters start with it favorited.
     if (d.key === 'perception') e.favorite = true;
     return e;
+  });
+}
+
+/** Rows for the skills that only exist under the Background Skills rule (Artistry, Lore), each in its alphabetical place. */
+export function addBackgroundSkills(skills: SkillEntry[]) {
+  SKILLS.forEach((d, i) => {
+    if (!d.backgroundOnly || skills.some((e) => e.skill === d.key)) return;
+    const before = new Set(SKILLS.slice(0, i).map((x) => x.key));
+    skills.splice(skills.findLastIndex((e) => before.has(e.skill)) + 1, 0, make.skill(d.key, ''));
   });
 }
 
@@ -419,6 +428,7 @@ export function newCharacter(): Character {
     conditions: [],
     speeds: { base: 30, armored: 0, other: [] },
     senses: [],
+    backgroundSkills: false,
     heroPointsRule: false,
     heroPoints: 1,
     skills,

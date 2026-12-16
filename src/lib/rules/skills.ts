@@ -10,6 +10,8 @@ export interface SkillDef {
   acp: boolean;
   /** Can have multiple rows with a subtype (Craft, Knowledge, ...). */
   multi: boolean;
+  /** Only exists under the Background Skills rule (Artistry, Lore). */
+  backgroundOnly?: true;
 }
 
 const s = (
@@ -24,6 +26,7 @@ const s = (
 export const SKILLS: SkillDef[] = [
   s('acrobatics', 'Acrobatics', 'dex', false, true),
   s('appraise', 'Appraise', 'int'),
+  { ...s('artistry', 'Artistry', 'int', false, false, true), backgroundOnly: true },
   s('bluff', 'Bluff', 'cha'),
   s('climb', 'Climb', 'str', false, true),
   s('craft', 'Craft', 'int', false, false, true),
@@ -37,6 +40,7 @@ export const SKILLS: SkillDef[] = [
   s('intimidate', 'Intimidate', 'cha'),
   s('knowledge', 'Knowledge', 'int', true, false, true),
   s('linguistics', 'Linguistics', 'int', true),
+  { ...s('lore', 'Lore', 'int', true, false, true), backgroundOnly: true },
   s('perception', 'Perception', 'wis'),
   s('perform', 'Perform', 'cha', false, false, true),
   s('profession', 'Profession', 'wis', true, false, true),
@@ -69,6 +73,14 @@ export const KNOWLEDGES = [
 
 /** Normalize a subtype into a key fragment: "Arcana" -> "arcana". */
 export const subtypeKey = (subtype: string | undefined) => slug(subtype ?? '');
+
+// Background Skills (Pathfinder Unchained): every level gives 2 extra ranks that only these skills can take.
+const BACKGROUND_SKILLS = new Set(['appraise', 'artistry', 'craft', 'handleAnimal', 'linguistics', 'lore', 'perform', 'profession', 'sleightOfHand']);
+const BACKGROUND_KNOWLEDGES = new Set(['engineering', 'geography', 'history', 'nobility']);
+export const BACKGROUND_RANKS_PER_LEVEL = 2;
+
+export const isBackgroundSkill = (skill: string, subtype?: string) =>
+  BACKGROUND_SKILLS.has(skill) || (skill === 'knowledge' && BACKGROUND_KNOWLEDGES.has(subtypeKey(subtype)));
 
 /**
  * Class skill lists hold either a skill key ("stealth", "knowledge" for all

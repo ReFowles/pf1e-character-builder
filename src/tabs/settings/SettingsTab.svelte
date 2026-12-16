@@ -4,7 +4,7 @@
   import { app } from '../../lib/state.svelte';
   import { theme } from '../../lib/theme.svelte';
   import { SECTION_BY_ID, SECTIONS, TAB_DEFS, type Tab } from '../../lib/sections';
-  import { defaultUi } from '../../lib/model/defaults';
+  import { addBackgroundSkills, defaultUi } from '../../lib/model/defaults';
   import { addSpellBlock, removeSpellBlock, spellSectionId, spellSectionTitle } from '../../lib/spellBlocks';
   import { addCompanion, companionSectionId, companionTitle, removeCompanion } from '../../lib/companions';
   import Section from '../../lib/ui/Section.svelte';
@@ -127,6 +127,7 @@
         ['Point buy', 'Prices the base ability scores against a budget.'],
         ['Point buy budget / One free 18', 'The points you can spend; the free 18 lets one score reach 18 without paying for it.'],
         ["Richard's Point Buy", 'Variant costs: 11-14 cost 1 point each, 15-16 cost 2, 17-18 cost 3.'],
+        ['Background skills', 'An optional rule from Pathfinder Unchained. Every level gives 2 more skill ranks that can only go into background skills: Appraise, Artistry, Craft, Handle Animal, Knowledge (engineering, geography, history, nobility), Linguistics, Lore, Perform, Profession and Sleight of Hand. Skills counts them apart from ordinary ranks and adds Artistry and Lore to the list. For a different number of ranks, add a bonus in Skills → Skill bonuses.'],
         ['Critical hits', 'Multiply the total: roll damage normally, then multiply the whole total (×2, ×3…). Multiply the dice: roll multiplied dice (×2 means twice as many dice), with the bonus multiplied too.'],
       ]} />
     {/snippet}
@@ -141,6 +142,10 @@
     <label class="flex items-center gap-2 text-sm" title="Hero points (Pathfinder Unchained-style luck pool) show under Readiness. Their count is kept while the rule is off.">
       <input type="checkbox" bind:checked={c.heroPointsRule} />
       Hero points
+    </label>
+    <label class="flex items-center gap-2 text-sm" title="Pathfinder Unchained: 2 more skill ranks per level that only background skills can take, and the Artistry and Lore skills.">
+      <input type="checkbox" checked={c.backgroundSkills} onchange={(e) => ((c.backgroundSkills = e.currentTarget.checked), c.backgroundSkills && addBackgroundSkills(c.skills))} />
+      Background skills (2 extra ranks per level)
     </label>
     <label class="flex items-center gap-2 text-sm">
       <input type="checkbox" bind:checked={c.gestalt} />

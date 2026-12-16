@@ -759,6 +759,8 @@ export interface Character {
   speeds: Speeds;
   /** Special senses, one box each beside the speeds. */
   senses: Sense[];
+  /** Background Skills are in play (an optional rule): 2 more ranks per level for background skills only, and the Artistry and Lore skills. */
+  backgroundSkills: boolean;
   /** Hero Points are in play (an optional rule); the count is kept while it's off. */
   heroPointsRule: boolean;
   heroPoints: number;

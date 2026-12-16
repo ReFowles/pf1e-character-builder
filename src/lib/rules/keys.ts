@@ -41,6 +41,8 @@ export const BONUS_KEYS: KeyDef[] = [
   ...SKILL_ABILITIES.map((a) => ({ key: `skills.${a}`, label: `All ${ABILITY_NAMES[a]}-based skill checks` })),
   ...SKILLS.map((s) => ({ key: `skill.${s.key}`, label: `${s.name}${s.multi ? ' (all)' : ''}` })),
   ...KNOWLEDGES.map((k) => ({ key: `skill.knowledge.${k}`, label: `Knowledge (${k})` })),
+  { key: 'skillRanks', label: 'Skill ranks to spend' },
+  { key: 'skillRanks.background', label: 'Background skill ranks to spend (Background Skills rule)' },
   { key: 'craft.check', label: 'Checks to craft items (Crafting tab), on top of the skill' },
   { key: 'cl', label: 'Caster level' },
   { key: 'concentration', label: 'Concentration checks' },
@@ -79,6 +81,8 @@ export const KEY_SHORT: Record<string, string> = {
   speed: 'Speed',
   'hp.max': 'Max HP',
   skills: 'All skills',
+  skillRanks: 'Ranks to spend',
+  'skillRanks.background': 'Background ranks',
   ...Object.fromEntries(SKILL_ABILITIES.map((a) => [`skills.${a}`, `${a.toUpperCase()} skills`])),
 };
 export const keyShort = (k: string) => KEY_SHORT[k] ?? KEY_LABELS[k] ?? k;
