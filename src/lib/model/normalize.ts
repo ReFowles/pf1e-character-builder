@@ -48,6 +48,8 @@ const ITEM_FACTORIES: Record<string, () => unknown> = {
   companions: () => make.companion(),
   'companions.attacks': make.companionAttack,
   'companions.skills': () => make.companionSkill(),
+  'companions.archetypes': () => make.companionArchetype(),
+  'companions.archetypes.features': () => make.companionArchetypeFeature(),
   'companions.eidolon.evolutions': make.evolution,
 };
 

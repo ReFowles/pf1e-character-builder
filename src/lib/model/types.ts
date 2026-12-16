@@ -657,6 +657,21 @@ export interface CompanionSkill extends Identified {
   misc: number;
 }
 
+/** An ability a companion archetype grants from a master level on. */
+export interface CompanionArchetypeFeature extends Identified {
+  name: string;
+  level: number;
+  summary: string;
+}
+
+/** An archetype on a companion (Mauler familiar, Bodyguard animal companion): copied from the data or typed in. */
+export interface CompanionArchetype extends Identified {
+  name: string;
+  /** Standard abilities it takes away, by name ("Share spells", "Spell resistance"). */
+  replaces: string[];
+  features: CompanionArchetypeFeature[];
+}
+
 /** A familiar, animal companion, eidolon or other creature tied to the character. */
 export interface Companion extends Identified {
   name: string;
@@ -694,6 +709,7 @@ export interface Companion extends Identified {
   feats: string[];
   tricks: string[];
   special: string[];
+  archetypes: CompanionArchetype[];
   notes: string;
 }
 

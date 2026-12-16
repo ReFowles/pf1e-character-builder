@@ -9,7 +9,7 @@
   import { ABILITIES, COMPANION_KINDS, CREATURE_TYPES, EIDOLON_BASE_FORMS, SAVES, SAVE_NAMES, SIZES, type Companion, type CreatureType } from '../../lib/model/types';
   import { CREATURE_PROGRESSION, KIND_LABELS, deriveCompanion } from '../../lib/rules/companions';
   import { COMPANION_LABELS, DRAKE_POWERS, DRAKE_SUBTYPES, EIDOLON_BASE_FORMS as BASE_FORMS, EIDOLON_SUBTYPES, PHANTOM_FOCI } from '../../lib/rules/companionTables';
-  import type { DbCompanion } from '../../lib/db/types';
+  import type { DbArchetype, DbCompanion } from '../../lib/db/types';
   import Combobox from '../../lib/ui/Combobox.svelte';
   import DbPicker from '../../lib/ui/DbPicker.svelte';
   import { companionSectionId, companionTitle, removeCompanion } from '../../lib/companions';
@@ -75,11 +75,28 @@
     x.special = [...new Set([...x.special, ...e.special])];
     if (e.advancement && !x.notes.includes(e.advancement)) x.notes = [x.notes.trim(), e.advancement].filter(Boolean).join('\n');
   }
+  /** Archetypes in the data for this kind of companion (the rest are typed in). */
+  const archetypeClass = $derived(x.kind === 'animal' ? 'animal-companion' : x.kind === 'familiar' ? 'familiar' : null);
+  /** Copy an archetype from the data: what it replaces and each ability with the level it arrives at. */
+  function applyArchetype(a: DbArchetype) {
+    if (x.archetypes.some((y) => y.name.trim().toLowerCase() === a.name.toLowerCase())) return app.notify(`${who} already has the ${a.name} archetype.`);
+    x.archetypes.push({
+      ...make.companionArchetype(a.name),
+      replaces: [...new Set(a.features.flatMap((f) => f.replaces.map((r) => r.name)))],
+      features: a.features.map((f) => ({ ...make.companionArchetypeFeature(f.levels[0] ?? 1), name: f.name, summary: f.summary })),
+    });
+  }
+  const archetypeNames = $derived(x.archetypes.map((a) => a.name.trim()).filter(Boolean).join(', '));
+  /** "Share spells: Bully, Racer": abilities more than one archetype replaces, which can't be combined. */
+  const archetypeClashes = $derived.by(() => {
+    const by = new Map<string, Set<string>>();
+    for (const a of x.archetypes) for (const r of a.replaces) by.set(r.trim().toLowerCase(), (by.get(r.trim().toLowerCase()) ?? new Set()).add(a.name.trim() || 'Archetype'));
+    return [...by].filter(([, names]) => names.size > 1).map(([r, names]) => `${r}: ${[...names].join(', ')}`);
+  });
   const sizeText = $derived(cd.size === x.size ? x.size : `${cd.size} (grown from ${x.size})`);
-  // Special abilities from the progression table (the user's own are edited as chips).
-  const tableSpecial = $derived(cd.special.filter((s) => !x.special.includes(s)));
 
   const TIPS = [
+    ['Archetypes', "Edit mode. Find archetype copies a familiar or animal companion archetype from the rules data: the standard abilities it replaces come off the list and its own abilities appear at their levels. Custom archetype is a blank one to fill in. Everything stays editable: what it replaces, and each ability's name and level. An archetype's numbers (ability scores, natural armor, skills, feats) are entered in the companion's own fields."],
     ['Level ±', 'Adjusts the effective level: Boon Companion +4, ranger −3…'],
     ['Apply base form', "Copies the base form's size, speed, saves, attacks and ability scores (eidolon)."],
     ['Pool ±', 'Adjusts the evolution pool, e.g. an extra Evolution feat.'],
@@ -111,6 +128,9 @@
       <p>Drakes follow the charge's level (ranger drake warden: level −3): d12 hit dice, BAB (= HD), all saves good, 3 skill ranks per HD, natural armor +2 at 3rd and every three levels, one size larger at 5th, 9th, 13th and 17th (+4 Str, −2 Dex, +2 Con, +2 natural armor each), +1 to an ability at 5th, 10th, 15th and 20th, and a drake power at 3rd, 7th, 11th, 15th and 19th plus the subtype's free power.</p>
     {:else}
       <p>Hit dice come from the HD field (or the master's level when it's 0). BAB, saves, skill ranks and feats follow the creature type ({CREATURE_PROGRESSION[x.creatureType].label}). Cohorts from Leadership are full characters: build them as a separate character in the roster.</p>
+    {/if}
+    {#if x.archetypes.length}
+      <p>Archetypes ({archetypeNames || 'unnamed'}): the standard abilities they replace are left out and their own abilities are listed from the level they arrive{cd.replacedSpecial.length ? ` (replaced: ${cd.replacedSpecial.map((r) => r.name).join(', ')})` : ''}. Changes to numbers are entered in the misc fields.</p>
     {/if}
     <p>Secondary natural attacks take −5 and add half Str to damage. Hit points use the average roll per hit die.</p>
     <BreakdownList
@@ -190,6 +210,7 @@
       {/if}
       <p class="text-sm">
         <span class="font-semibold capitalize">{x.species || KIND_LABELS[x.kind]}</span>
+        {#if archetypeNames}<span class="font-semibold">({archetypeNames})</span>{/if}
         <span class="opacity-70">· {sizeText} {CREATURE_PROGRESSION[x.creatureType].label.toLowerCase()} · {cd.hd} HD{x.kind !== 'other' ? ` · level ${cd.level}` : ''} · speed {x.speed || '—'}{cd.naturalDamage ? ` · slam ${cd.naturalDamage}` : ''}{x.kind === 'phantom' ? ` · ${x.phantom.form}` : ''}</span>
       </p>
       {#if cd.pool}
@@ -385,10 +406,55 @@
               <Chips bind:items={x.tricks} placeholder="Add trick…" label="Add trick" />
             </div>
           {/if}
+          {#if editing}
+            <div class="flex flex-col gap-1 print:hidden">
+              <span class="field-label">Archetypes</span>
+              {#each x.archetypes as a, i (a.id)}
+                <div class="flex flex-col gap-1.5 rounded-sm border border-ink/20 p-1.5">
+                  <div class="flex items-end gap-2">
+                    <Field label="Archetype" class="min-w-0 flex-1"><input class="font-semibold" bind:value={a.name} placeholder="Mauler, Bodyguard…" aria-label="Archetype name" /></Field>
+                    <button type="button" class="btn" onclick={() => x.archetypes.splice(i, 1)}>Remove</button>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="field-label">Replaces</span>
+                    <Chips bind:items={a.replaces} suggestions={cd.replaceable} placeholder="Add replaced ability…" label="Add an ability {a.name || 'the archetype'} replaces" />
+                  </div>
+                  <div class="flex flex-col gap-0.5">
+                    <span class="field-label">Grants (level · ability)</span>
+                    {#each a.features as f, j (f.id)}
+                      <div class="flex items-center gap-1">
+                        <NumInput class="h-6 w-10 shrink-0" bind:value={f.level} aria-label="Level {f.name || 'the ability'} is gained" />
+                        <input class="h-6 min-w-0 flex-1" bind:value={f.name} placeholder="Ability" title={f.summary || undefined} aria-label="Archetype ability" />
+                        <button type="button" class="icon-btn size-5 text-accent" aria-label="Remove {f.name || 'ability'}" onclick={() => a.features.splice(j, 1)}>✕</button>
+                      </div>
+                    {/each}
+                    <button type="button" class="add-btn self-start" onclick={() => a.features.push(make.companionArchetypeFeature())}>+ Ability</button>
+                  </div>
+                </div>
+              {/each}
+              {#if archetypeClashes.length}
+                <p class="text-xs text-accent">These archetypes replace the same abilities, so they can't be combined: {archetypeClashes.join('; ')}.</p>
+              {/if}
+              <div class="flex flex-wrap items-center gap-2">
+                {#if archetypeClass}
+                  <DbPicker kind="archetypes" label="Find archetype" filter={(a) => a.classId === archetypeClass} onpick={applyArchetype}>
+                    {#snippet detail(a)}{a.summary}{/snippet}
+                  </DbPicker>
+                {/if}
+                <button type="button" class="add-btn" title="A blank archetype to fill in" onclick={() => x.archetypes.push(make.companionArchetype())}>+ Custom archetype</button>
+              </div>
+            </div>
+          {/if}
           <div class="flex flex-col gap-1">
             <span class="field-label">Special abilities</span>
-            {#if tableSpecial.length}
-              <div class="flex flex-wrap gap-1">{#each tableSpecial as s, i (i)}<span class="chip">{s}</span>{/each}</div>
+            {#if cd.standardSpecial.length || cd.archetypeSpecial.length || (editing && cd.replacedSpecial.length)}
+              <div class="flex flex-wrap gap-1">
+                {#each cd.standardSpecial as s, i (i)}<span class="chip">{s}</span>{/each}
+                {#each cd.archetypeSpecial as f, i (i)}<span class="chip text-accent" title={[f.archetype, f.summary].filter(Boolean).join(': ')}>{f.name}</span>{/each}
+                {#if editing}
+                  {#each cd.replacedSpecial as r, i (i)}<span class="chip line-through opacity-60 print:hidden" title="Replaced by {r.by}">{r.name}</span>{/each}
+                {/if}
+              </div>
             {/if}
             <Chips bind:items={x.special} placeholder="Add special…" label="Add special ability" />
           </div>

@@ -413,10 +413,24 @@ const classes = [
 // links point at its features; each feature's text says what it replaces.
 const ARCHETYPE_TEXT = 1000;
 const classByName = new Map(classes.map((c) => [c.name.toLowerCase(), c]));
+// Familiar and animal companion archetypes are filed under the "classes" Familiar and Companion. What they
+// replace are the standard abilities by master level, named as the sheet lists them (src/lib/rules/companions.ts).
+const std = (...xs: [string, number][]) => xs.map(([name, level]) => ({ id: undefined, name, levels: [level] }));
+const COMPANION_BASES: Record<string, { id: string; linked: { id?: string; name: string; levels: number[] }[] }> = {
+  familiar: {
+    id: 'familiar',
+    linked: std(['Alertness', 1], ['Improved evasion', 1], ['Share spells', 1], ['Empathic link', 1], ['Deliver touch spells', 3], ['Speak with master', 5], ['Speak with animals of its kind', 7], ['Spell resistance', 11], ['Scry on familiar', 13]),
+  },
+  companion: {
+    id: 'animal-companion',
+    linked: std(['Link', 1], ['Share spells', 1], ['Evasion', 3], ['Devotion', 6], ['Multiattack', 9], ['Improved evasion', 15]),
+  },
+};
 const archetypes: DbArchetype[] = [];
 for (const d of opts.archetypes ? load('pf-archetypes', opts.archetypes) : []) {
   if (d.type !== 'feat') continue;
-  const k = classByName.get(String(d.system.associations?.classes?.[0] ?? '').toLowerCase());
+  const className = String(d.system.associations?.classes?.[0] ?? '').toLowerCase();
+  const k = classByName.get(className) ?? COMPANION_BASES[className];
   if (!k?.linked) {
     fallback('archetype of a class not in the data');
     continue;

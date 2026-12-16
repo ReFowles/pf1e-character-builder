@@ -6,6 +6,8 @@ import type {
   Ability,
   AbilityScore,
   Companion,
+  CompanionArchetype,
+  CompanionArchetypeFeature,
   CompanionAttack,
   CompanionKind,
   CompanionSkill,
@@ -247,6 +249,8 @@ export const make = {
     notes: '',
   }),
   evolution: (): EidolonEvolution => ({ id: uid(), name: '', cost: 1, notes: '' }),
+  companionArchetypeFeature: (level = 1): CompanionArchetypeFeature => ({ id: uid(), name: '', level, summary: '' }),
+  companionArchetype: (name = ''): CompanionArchetype => ({ id: uid(), name, replaces: [], features: [] }),
   companionSkill: (name = '', ability: Ability = 'dex'): CompanionSkill => ({ id: uid(), name, ability, ranks: 0, classSkill: true, misc: 0 }),
   companion: (kind: CompanionKind = 'animal'): Companion => {
     const seed = COMPANION_SEEDS[kind] ?? COMPANION_SEEDS.animal;
@@ -294,6 +298,7 @@ export const make = {
       feats: [],
       tricks: [],
       special: [],
+      archetypes: [],
       notes: '',
     };
   },

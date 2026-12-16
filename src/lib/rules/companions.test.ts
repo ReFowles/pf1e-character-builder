@@ -52,6 +52,31 @@ describe('companions', () => {
     expect(f.skillRanks.available).toBeNull();
   });
 
+  it('swaps standard abilities for an archetype\'s own', () => {
+    const { c, k } = withClass('Wizard', 11, { hd: 6, bab: '1/2', goodSaves: ['will'] });
+    const cat = { ...make.companion('familiar'), masterClassId: k.id };
+    const plain = deriveCompanion(c, derive(c), cat);
+    expect(plain.special).toEqual(expect.arrayContaining(['Alertness (master)', 'Deliver touch spells', 'Spell resistance 16']));
+    expect(plain.replaceable).toContain('Spell resistance');
+    cat.archetypes = [
+      {
+        ...make.companionArchetype('Mauler'),
+        replaces: ['Deliver touch spells', 'alertness', 'Spell resistance'],
+        features: [
+          { ...make.companionArchetypeFeature(3), name: 'Battle Form' },
+          { ...make.companionArchetypeFeature(11), name: 'Damage Reduction' },
+          { ...make.companionArchetypeFeature(13), name: 'Later' },
+        ],
+      },
+    ];
+    const f = deriveCompanion(c, derive(c), cat);
+    expect(f.standardSpecial).toEqual(['Improved evasion', 'Share spells', 'Empathic link', 'Speak with master', 'Speak with animals of its kind']);
+    expect(f.archetypeSpecial.map((x) => x.name)).toEqual(['Battle Form', 'Damage Reduction']);
+    expect(f.replacedSpecial).toEqual(['Alertness (master)', 'Deliver touch spells', 'Spell resistance'].map((name) => ({ name, by: 'Mauler' })));
+    expect(f.spellResistance).toBe(0);
+    expect(f.special).toEqual([...f.standardSpecial, 'Battle Form', 'Damage Reduction']);
+  });
+
   it("borrows the master's gestalt base saves", () => {
     const { c, k } = withClass('Wizard', 5, { hd: 6, bab: '1/2', goodSaves: ['will'] });
     const ftr = { ...make.classDef(), name: 'Fighter', hd: 10, bab: 'full' as const, goodSaves: ['fort' as const] };

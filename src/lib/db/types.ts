@@ -154,7 +154,7 @@ export interface DbArchetypeFeature extends DbClassFeature {
 export interface DbArchetype {
   /** "Two-Handed Fighter". */
   name: string;
-  /** DbClass id of the class it modifies. */
+  /** DbClass id of the class it modifies; `familiar` or `animal-companion` for companion archetypes, which replace the standard abilities by name. */
   classId: string;
   summary: string;
   source: string;

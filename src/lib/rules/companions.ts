@@ -104,7 +104,16 @@ export interface CompanionDerived {
   feats: number | null;
   /** Tricks known for animals (Int 1–2); null when not limited. */
   tricks: { known: number | null; bonus: number };
+  /** Every special ability by name: standard ones still in place, then archetype abilities, then the companion's own. */
   special: string[];
+  /** Standard abilities for the level that no archetype has replaced (with spell resistance, damage reduction…). */
+  standardSpecial: string[];
+  /** Archetype abilities gained by this level. */
+  archetypeSpecial: { name: string; archetype: string; summary: string }[];
+  /** Standard abilities an archetype takes away, whatever the level. */
+  replacedSpecial: { name: string; by: string }[];
+  /** Names an archetype can replace: the kind's standard abilities at any level. */
+  replaceable: string[];
   spellResistance: number;
   source: string;
   /** Size after a drake's growth steps. */
@@ -120,6 +129,9 @@ export interface CompanionDerived {
   /** Levels granting a +1 ability pick (empty when the kind has none). */
   increaseLevels: number[];
 }
+
+/** "Alertness (master)" and "alertness" are the same ability: archetypes name what they replace without the detail. */
+const specialKey = (name: string) => name.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
 
 const clampLevel = (lvl: number) => Math.max(0, Math.min(20, lvl));
 
@@ -279,18 +291,25 @@ export function deriveCompanion(c: Character, d: Derived, comp: Companion): Comp
   }
   const available = familiar ? null : table?.skillsPerHd ? table.skillsPerHd * hd : Math.max(1, type.ranks + mod('int')) * hd;
 
-  const unlocked = (list: [number, string][]) => list.filter(([lvl]) => level >= lvl).map(([, name]) => name);
-  const spellResistance = familiar && level >= 11 ? level + 5 : 0;
+  // Archetypes swap standard abilities for their own.
+  const replacedBy = new Map<string, string>();
+  for (const a of comp.archetypes) for (const r of a.replaces) if (r.trim() && !replacedBy.has(specialKey(r))) replacedBy.set(specialKey(r), a.name.trim() || 'Archetype');
+  const standard = table ? table.special : familiar ? [...FAMILIAR_SPECIAL, [11, 'Spell resistance'] as [number, string]] : [];
+  const unlocked = (list: [number, string][]) => list.filter(([lvl, name]) => level >= lvl && !replacedBy.has(specialKey(name))).map(([, name]) => name);
+  const spellResistance = familiar && level >= 11 && !replacedBy.has('spell resistance') ? level + 5 : 0;
+  const archetypeSpecial = comp.archetypes.flatMap((a) =>
+    a.features.filter((f) => f.name.trim() && level >= f.level).map((f) => ({ name: f.name.trim(), archetype: a.name.trim(), summary: f.summary })),
+  );
   const powers = drake ? DRAKE_POWER_LEVELS.filter((l) => level >= l).length + (level >= (['fire', 'cold'].includes(comp.drake.subtype) ? 3 : 1) ? 1 : 0) : null;
   const phantomDr = phantom && !incorporeal ? (level >= 20 ? 'DR 15/—' : level >= 15 ? 'DR 15/magic' : level >= 10 ? 'DR 10/magic' : level >= 5 ? 'DR 5/magic' : 'DR 5/slashing') : null;
-  const special = [
+  const standardSpecial = [
     ...(table ? unlocked(table.special) : familiar ? unlocked(FAMILIAR_SPECIAL) : []),
     ...(spellResistance ? [`Spell resistance ${spellResistance}`] : []),
     ...(phantomDr ? [phantomDr] : []),
     ...(focus ? [`${comp.phantom.focus} focus (${focus.skills.join(', ')})`] : []),
     ...(drake && comp.drake.subtype ? [`${comp.drake.subtype} drake`] : []),
-    ...comp.special,
   ];
+  const special = [...standardSpecial, ...archetypeSpecial.map((f) => f.name), ...comp.special];
   const bonusTricks = animal ? col(ANIMAL_TABLE.tricks) : 0;
   const int = abilities.int.score;
   const slamRow = phantom ? [...PHANTOM_SLAM].reverse().find(([lvl]) => level >= lvl) : undefined;
@@ -326,6 +345,10 @@ export function deriveCompanion(c: Character, d: Derived, comp: Companion): Comp
     feats: table ? col(table.feats) : familiar ? null : hd > 0 ? 1 + Math.floor((hd - 1) / 2) : 0,
     tricks: { known: int <= 2 && comp.creatureType === 'animal' ? 3 * int + bonusTricks : null, bonus: bonusTricks },
     special,
+    standardSpecial,
+    archetypeSpecial,
+    replacedSpecial: standard.filter(([, name]) => replacedBy.has(specialKey(name))).map(([, name]) => ({ name, by: replacedBy.get(specialKey(name))! })),
+    replaceable: standard.map(([, name]) => name),
     spellResistance,
     source,
     size: effectiveSize,
