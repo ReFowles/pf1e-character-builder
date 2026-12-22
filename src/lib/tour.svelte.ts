@@ -1,9 +1,6 @@
-// First-run walkthrough: coach marks pointing at a section's Edit and Info
-// buttons, the dice log and the Settings tab. Shown once per device (prefs.tourSeen); replayable from Settings.
 import { prefs } from './prefs.svelte';
 
 export interface TourStep {
-  /** CSS selector of the element to point at. */
   target: string;
   title: string;
   text: string;
@@ -33,7 +30,6 @@ export const TOUR_STEPS: TourStep[] = [
 ];
 
 class Tour {
-  /** Index of the current step, or -1 when closed. */
   step = $state(-1);
 
   get open() {

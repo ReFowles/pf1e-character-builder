@@ -3,9 +3,7 @@
 
   interface Props extends Omit<HTMLInputAttributes, 'value'> {
     value: number;
-    /** Show a leading + for positive values when not focused. */
     signed?: boolean;
-    /** Show 0 as an empty field (so the placeholder shows). */
     blankZero?: boolean;
   }
   let { value = $bindable(), signed = false, blankZero = false, class: cls = '', ...rest }: Props = $props();

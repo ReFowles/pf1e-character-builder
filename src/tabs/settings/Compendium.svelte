@@ -5,11 +5,7 @@
   import Section from '../../lib/ui/Section.svelte';
   import InfoTips from '../../lib/ui/InfoTips.svelte';
 
-  // Look anything up in the bundled rules data: spells, feats, traits, items, classes,
-  // archetypes, races, buffs, companions and evolutions. Each data file loads the first
-  // time its kind is searched.
   let query = $state('');
-  /** Kinds left out of the search; none by default. */
   let off = $state<DbKind[]>([]);
   const kinds = $derived(COMPENDIUM_KINDS.filter((k) => !off.includes(k.kind)));
   const toggle = (kind: DbKind) => (off = off.includes(kind) ? off.filter((k) => k !== kind) : [...off, kind]);
@@ -18,12 +14,10 @@
   let loading = $state(0);
   let failed = $state<string[]>([]);
   const ready = $derived(query.trim().length >= 2);
-  // Load what the search needs once there is something to search for.
   $effect(() => {
     if (!ready) return;
     for (const { kind, label } of kinds) {
       if (sets[kind] || failed.includes(label)) continue;
-      // Marked at once so the same file isn't asked for twice.
       sets[kind] = [];
       loading++;
       loadDb(kind)

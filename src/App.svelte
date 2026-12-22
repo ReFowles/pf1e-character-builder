@@ -20,12 +20,10 @@
   import LevelUpDialog from './tabs/core/LevelUpDialog.svelte';
   import { classDialogs } from './tabs/core/classDialogs.svelte';
 
-  // Leave the Mythic tab if it gets disabled while open.
   $effect(() => {
     if (!app.tabs.includes(app.tab)) app.setTab('core');
   });
 
-  // Autosave: serialize (which tracks every field), then write after a pause.
   let timer: ReturnType<typeof setTimeout>;
   $effect(() => {
     const snapshot = $state.snapshot(app.char);
@@ -33,21 +31,18 @@
     timer = setTimeout(() => app.persist(snapshot), 300);
   });
 
-  // Flush pending edits if the page is closed mid-debounce.
   $effect(() => {
     const flush = () => {
       clearTimeout(timer);
       try {
         saveCharacter($state.snapshot(app.char));
       } catch {
-        /* storage full: already reported */
       }
     };
     addEventListener('pagehide', flush);
     return () => removeEventListener('pagehide', flush);
   });
 
-  // Keep the active tab on screen when the strip scrolls sideways.
   function keepVisible(node: HTMLElement, active: boolean) {
     const show = (on: boolean) => on && node.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     show(active);
@@ -92,7 +87,6 @@
         'tab-panel',
         {
           'screen-hidden': app.tab !== tab,
-          // Settings never prints; an empty Spells or Companions tab skips its page (see TAB_DEFS).
           'print:hidden': app.section(`tab:${tab}`).printHidden || !(TAB_DEFS[tab].printable?.(app.char) ?? true),
         },
       ]}

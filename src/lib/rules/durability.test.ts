@@ -20,7 +20,6 @@ describe('hardness and hit points (SRD table)', () => {
 
   it('adds +2 hardness and +10 hp per point of enhancement, and follows the material', () => {
     expect(weaponDurability(weapon({ name: 'Longsword', handedness: 'one-handed', enhancement: 2 }))).toMatchObject({ hardness: 14, hp: 25 });
-    // Adamantine: hardness 20 and a third more hit points.
     expect(weaponDurability(weapon({ name: 'Greatsword', handedness: 'two-handed', material: 'adamantine' }))).toMatchObject({ hardness: 20, hp: 13 });
     expect(weaponDurability(weapon({ name: 'Longsword', handedness: 'one-handed', hardness: 7, hp: 9 }))).toMatchObject({ hardness: 7, hp: 9 });
   });
@@ -57,7 +56,6 @@ describe('broken', () => {
     const fine = derive(c);
     c.armor[0].hpDamage = 20;
     const broken = derive(c);
-    // 6 + 1 → 3 + 0.
     expect(fine.ac.normal.total - broken.ac.normal.total).toBe(4);
     expect(broken.armor[c.armor[0].id].checkPenalty).toBe(2 * fine.armor[c.armor[0].id].checkPenalty);
   });

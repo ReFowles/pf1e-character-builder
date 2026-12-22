@@ -1,8 +1,6 @@
 <script lang="ts">
-  // Placeholder card for an optional tab with nothing in it yet.
   interface Props {
     message: string;
-    /** Button text after the plus sign. */
     action: string;
     onadd: () => void;
   }

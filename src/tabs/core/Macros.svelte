@@ -140,7 +140,6 @@
             </div>
           {/each}
           {#each m.damageDice as x, i (x.id)}
-            <!-- Dice count gets its own line: formulas like ceil(@class.rogue.level / 2) need the room. -->
             <div class="flex flex-col gap-1 rounded-sm border border-ink/10 p-1">
               <div class="flex items-center gap-1">
                 <input class="min-w-0 flex-1 font-mono text-xs" bind:value={x.count} aria-label="Number of dice" class:text-accent={!!app.d.macroErrors[x.id]} title="Number of dice: a number or formula (0 for a flat bonus only). Refs: {FORMULA_REFS.join(' ')}" />

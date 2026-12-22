@@ -1,6 +1,5 @@
 import { SIZES, type Ability, type BabProgression, type Coins, type Save, type Size, type XpTrack } from '../model/types';
 
-/** XP required to reach each level (index 0 = level 1). Core Rulebook table 3-1. */
 export const XP_TABLE: Record<Exclude<XpTrack, 'milestone'>, number[]> = {
   slow: [
     0, 3000, 7500, 14000, 23000, 35000, 53000, 77000, 115000, 160000, 235000, 330000, 475000,
@@ -16,20 +15,16 @@ export const XP_TABLE: Record<Exclude<XpTrack, 'milestone'>, number[]> = {
   ],
 };
 
-/** XP needed for the level after `level`, or null at level 20+ (and on the milestone track). */
 export function xpForNextLevel(track: XpTrack, level: number): number | null {
   if (track === 'milestone') return null;
   return XP_TABLE[track][Math.max(level, 1)] ?? null;
 }
 
 export interface SizeMods {
-  /** AC and attack roll modifier. */
   ac: number;
-  /** Special size modifier for CMB/CMD. */
   cm: number;
   fly: number;
   stealth: number;
-  /** Carrying capacity multiplier (bipeds). */
   carry: number;
 }
 
@@ -45,7 +40,6 @@ export const SIZE_MODS: Record<Size, SizeMods> = {
   colossal: { ac: -8, cm: 8, fly: -8, stealth: -16, carry: 16 },
 };
 
-/** Heavy-load maximum (lb) for Str 1..29; light = floor(heavy/3), medium = floor(heavy*2/3). */
 const HEAVY_LOAD = [
   10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 115, 130, 150, 175, 200, 230, 260, 300, 350, 400, 460,
   520, 600, 700, 800, 920, 1040, 1200, 1400,
@@ -55,7 +49,6 @@ export interface Capacity {
   light: number;
   medium: number;
   heavy: number;
-  /** Lift over head = heavy; off ground = 2×; push or drag = 5×. */
   liftOverHead: number;
   liftOffGround: number;
   pushDrag: number;
@@ -64,7 +57,6 @@ export interface Capacity {
 export function carryingCapacity(str: number, size: Size): Capacity {
   let heavy = 0;
   if (str > 0) {
-    // Above 29, each +10 Str multiplies capacity by 4.
     let s = str;
     let mult = 1;
     while (s > 29) {
@@ -84,13 +76,11 @@ export function carryingCapacity(str: number, size: Size): Capacity {
   };
 }
 
-/** Multiply every carrying capacity band (Ant Haul, Muleback Cords...). */
 export function scaleCapacity(cap: Capacity, mult: number): Capacity {
   if (mult === 1) return cap;
   return Object.fromEntries(Object.entries(cap).map(([k, v]) => [k, Math.floor(v * mult)])) as unknown as Capacity;
 }
 
-/** A size category moved by steps (+1 = one larger), clamped to fine..colossal. */
 export function shiftSize(size: Size, steps: number): Size {
   const i = SIZES.indexOf(size);
   return SIZES[Math.max(0, Math.min(SIZES.length - 1, (i < 0 ? 4 : i) + steps))];
@@ -105,7 +95,6 @@ export function loadFor(weight: number, cap: Capacity): Load {
   return 'overloaded';
 }
 
-/** Max Dex and check penalty imposed by carried load. */
 export const LOAD_PENALTIES: Record<Load, { maxDex: number | null; acp: number }> = {
   light: { maxDex: null, acp: 0 },
   medium: { maxDex: 3, acp: -3 },
@@ -113,7 +102,6 @@ export const LOAD_PENALTIES: Record<Load, { maxDex: number | null; acp: number }
   overloaded: { maxDex: 0, acp: -6 },
 };
 
-/** Speed while in medium/heavy armor or load (30 -> 20, 20 -> 15, 40 -> 30...). */
 export function reducedSpeed(speed: number): number {
   const r = 10 * Math.floor(speed / 30) + (speed % 30 >= 15 ? 5 : 0);
   return Math.max(speed - r, Math.min(speed, 5));
@@ -125,7 +113,6 @@ export function babFor(progression: BabProgression, level: number): number {
   return Math.floor(level / 2);
 }
 
-/** Ability modifier each save adds. */
 export const SAVE_ABILITY: Record<Save, Ability> = { fort: 'con', ref: 'dex', will: 'wis' };
 
 export function saveFor(good: boolean, level: number): number {
@@ -133,20 +120,17 @@ export function saveFor(good: boolean, level: number): number {
   return good ? 2 + Math.floor(level / 2) : Math.floor(level / 3);
 }
 
-/** Bonus spells per day from a high ability score, for spell level 1..9. */
 export function bonusSpells(abilityMod: number, spellLevel: number): number {
   if (spellLevel < 1 || abilityMod < spellLevel) return 0;
   return 1 + Math.floor((abilityMod - spellLevel) / 4);
 }
 
-/** Iterative attack bonuses for a BAB: [+11, +6, +1]. `extra` more attacks come first at the highest bonus (haste: [+11, +11, +6, +1]). */
 export function iteratives(bab: number, extra = 0): number[] {
   const out = [bab];
   for (let b = bab - 5; b >= 1 && out.length < 4; b -= 5) out.push(b);
   return [...Array(Math.max(0, extra)).fill(bab), ...out];
 }
 
-/** Attack line for a BAB plus other modifiers: "+11/+6/+1". */
 export function iterativeText(bab: number, total: number, extra = 0): string {
   return iteratives(bab, extra)
     .map((b) => b + total - bab)
@@ -154,10 +138,8 @@ export function iterativeText(bab: number, total: number, extra = 0): string {
     .join('/');
 }
 
-/** Coins weigh 50 to the pound. */
 export const COINS_PER_LB = 50;
 
-/** Value of a purse in gp (1 pp = 10 gp, 1 gp = 10 sp = 100 cp). */
 export const coinsToGp = (k: Coins) => k.pp * 10 + k.gp + k.sp / 10 + k.cp / 100;
 
 export const coinCount = (k: Coins) => k.pp + k.gp + k.sp + k.cp;

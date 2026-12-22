@@ -19,7 +19,6 @@
     'Elven', 'Giant', 'Gnome', 'Goblin', 'Gnoll', 'Halfling', 'Ignan', 'Infernal', 'Orc', 'Sylvan',
     'Terran', 'Undercommon',
   ];
-  // Official races to pick from until the race data loads; the field still accepts any text for homebrew.
   const FALLBACK_RACES = [
     'Dwarf', 'Elf', 'Gnome', 'Half-Elf', 'Half-Orc', 'Halfling', 'Human',
     'Aasimar', 'Catfolk', 'Dhampir', 'Drow', 'Fetchling', 'Goblin', 'Hobgoblin', 'Ifrit', 'Kobold',
@@ -33,11 +32,9 @@
       : FALLBACK_RACES.map((value) => ({ value })),
   );
   const ci = $derived(app.char.info);
-  // Size-changing effects (Enlarge/Reduce Person) move the effective size; the select sets the base.
   const effective = $derived(app.d.effectiveSize);
   const shifted = $derived(effective !== ci.size);
 
-  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
   const TIPS = [
     ['Race details button (book icon)', 'Racial traits: applies ability modifiers, size and speed, and adds traits to the sheet.'],
     ['Size', 'Closed, the box shows only the effective size letter (accent colour when an effect like Enlarge Person has shifted it); hover shows the effective size and the base size. Open it to set the base size.'],
@@ -65,7 +62,6 @@
     </Field>
     <Field label="Race">
       <div class="flex items-center gap-0.5">
-        <!-- Picking a race from the list opens its traits, ready to apply. -->
         <Combobox
           class="min-w-0 flex-1"
           bind:value={ci.race}
@@ -81,7 +77,6 @@
       </div>
     </Field>
     <Field label="Size">
-      <!-- Closed, the select shows just the effective size letter; the open list sets the base size. -->
       <Select bind:value={ci.size} options={opts(SIZES)} aria-label="Size" title={shifted ? `${effective} (base ${ci.size})` : effective}>
         {#snippet display()}<span class="font-semibold {shifted ? 'text-accent' : ''}">{effective[0].toUpperCase()}</span>{/snippet}
       </Select>

@@ -13,7 +13,6 @@ describe('compendium search', () => {
   it('finds one name across kinds, each labelled', () => {
     const hits = searchCompendium([classes, feats, traits], 'stunning fist');
     expect(hits.map((h) => h.label)).toEqual(expect.arrayContaining(['Feat', 'Class feature']));
-    // The feat itself comes before the monk feature of the same name.
     expect(hits.findIndex((h) => h.label === 'Feat')).toBeLessThan(hits.findIndex((h) => h.label === 'Class feature'));
   });
 

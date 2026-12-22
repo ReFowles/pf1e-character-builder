@@ -3,7 +3,6 @@ import type { BonusType } from '../model/types';
 export interface ConditionDef {
   name: string;
   effects: { key: string; value: number; type?: BonusType }[];
-  /** Character loses Dex bonus to AC (and dodge bonuses). */
   loseDex?: boolean;
   summary: string;
 }
@@ -11,7 +10,6 @@ export interface ConditionDef {
 const pen = (keys: string[], value: number) => keys.map((key) => ({ key, value }));
 const ALL_D20 = ['attack', 'save', 'skills'];
 
-/** Standard PF1 conditions. Effects apply through the bonus engine as untyped penalties. */
 export const CONDITIONS: Record<string, ConditionDef> = {
   bleed: { name: 'Bleed', effects: [], summary: 'Takes damage each turn until healed.' },
   blinded: {
@@ -117,7 +115,6 @@ export const CONDITIONS: Record<string, ConditionDef> = {
   },
 };
 
-/** Look up a condition by key, or by name for free-typed chips. */
 export function findCondition(label: string): ConditionDef | undefined {
   if (CONDITIONS[label]) return CONDITIONS[label];
   const norm = label.trim().toLowerCase().replace(/[^a-z]/g, '');

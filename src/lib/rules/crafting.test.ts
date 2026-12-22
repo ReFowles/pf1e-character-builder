@@ -41,7 +41,6 @@ describe('crafting checks and DCs', () => {
       { key: 'craft.check', value: 1, type: 'competence', source: 'Guidance' },
       { key: 'craft.check', value: 2, type: 'circumstance', source: 'Valet' },
     ]);
-    // Guidance's competence +1 loses to the circlet's +2.
     expect(check.total).toBe(10 + 2 + 5 + 2);
     expect(check.parts.find((p) => p.source === 'Guidance')?.applied).toBe(false);
   });
@@ -111,7 +110,6 @@ describe('paying from a purse', () => {
   it('breaks platinum when the gold runs out, and makes change', () => {
     const coins = purse(3, 5, 0, 0);
     expect(payGp(coins, 12.5)).toBe(true);
-    // 5 gp, then one platinum broken: 10 gp − 7.5 gp = 2 gp 5 sp back.
     expect(coins).toEqual(purse(2, 2, 5, 0));
   });
 

@@ -1,5 +1,3 @@
-// Class and archetype data for the progression table and level-up checklist,
-// loaded on first use and shared by both.
 import { loadDb } from '.';
 import type { DbArchetype, DbClass } from './types';
 

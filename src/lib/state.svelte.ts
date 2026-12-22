@@ -20,7 +20,7 @@ import {
 
 const tabFromHash = (): Tab => {
   const raw = location.hash.slice(1);
-  const h = (raw === 'combat' ? 'core' : raw) as Tab; // #combat was the Core tab's old name
+  const h = (raw === 'combat' ? 'core' : raw) as Tab;
   return TABS.includes(h) ? h : 'core';
 };
 
@@ -30,11 +30,9 @@ class AppState {
   roster = $state<RosterEntry[]>([]);
   char = $state<Character>(newCharacter());
   d = $derived(derive(this.char));
-  /** Tabs this character uses; Spells, Companions and Mythic only once enabled in Settings. */
   tabs = $derived(TABS.filter((t) => TAB_DEFS[t].enabled?.(this.char) ?? true));
   tab = $state<Tab>(tabFromHash());
   toast = $state<string | null>(null);
-  /** A button on the current toast (Undo after a sale). */
   toastAction = $state<{ label: string; run: () => void } | null>(null);
 
   constructor() {
@@ -43,7 +41,6 @@ class AppState {
     const loaded = (active && loadCharacter(active)) || (this.roster[0] && loadCharacter(this.roster[0].id));
     if (loaded) this.char = loaded;
     else this.persist(this.char);
-    // Old bookmarks use #combat; rewrite them to #core without adding a history entry.
     if (location.hash === '#combat') history.replaceState(null, '', '#core');
     addEventListener('hashchange', () => (this.tab = tabFromHash()));
   }
@@ -61,7 +58,6 @@ class AppState {
     this.char.ui.sections[id] = { ...this.section(id), ...patch };
   }
 
-  /** A tab's fixed sections in small-screen order: the saved order, then any others in default order. */
   mobileOrder(tab: Tab): string[] {
     const ids = SECTIONS.filter((s) => s.tab === tab).map((s) => s.id);
     const saved = (this.char.ui.mobileOrder[tab] ?? []).filter((id) => ids.includes(id));
@@ -75,7 +71,6 @@ class AppState {
     this.char.ui.mobileOrder[tab] = order;
   }
 
-  /** Show a toast; with an action (Undo) it stays a little longer. */
   notify(message: string, action?: { label: string; run: () => void }) {
     this.toast = message;
     this.toastAction = action ?? null;
@@ -89,7 +84,6 @@ class AppState {
     );
   }
 
-  /** Save a character; reports storage errors as a toast. */
   persist(c: Character) {
     try {
       this.roster = saveCharacter(c);
@@ -131,7 +125,6 @@ class AppState {
     this.persist(this.char);
   }
 
-  /** Download the character as a Foundry VTT (Pathfinder 1e system) actor. */
   exportFoundry() {
     const c = $state.snapshot(this.char) as Character;
     downloadJson(toFoundryActor(c, derive(c)), foundryFileName(c));

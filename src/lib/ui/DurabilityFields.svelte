@@ -2,9 +2,6 @@
   import type { Durability } from '../rules/durability';
   import NumInput from './NumInput.svelte';
 
-  // Hardness and hit points of a weapon, armor piece or shield. In edit mode: the
-  // overrides (blank = the default for its type and material) and damage taken.
-  // Otherwise a chip once it's damaged, marked when broken.
   interface Props {
     item: { hardness: number | null; hp: number | null; hpDamage: number };
     d: Durability;

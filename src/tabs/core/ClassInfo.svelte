@@ -24,7 +24,6 @@
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import { classDialogs } from './classDialogs.svelte';
 
-  // Base and unchained presets are built in; prestige (and any extra base) classes come from the bundled database on first open.
   let dbPresets = $state<ClassPreset[]>([]);
   let dbLoading = false;
   function loadClassDb() {
@@ -38,7 +37,6 @@
   const groupOf = (p: ClassPreset) => (p.npc ? 'NPC' : p.prestige ? 'Prestige' : /unchained/i.test(p.id) ? 'Unchained' : 'Base');
   const CLASS_OPTIONS = $derived(
     [...CLASS_PRESETS, ...dbPresets]
-      // The NPC classes are offered on NPC sheets only.
       .filter((p) => !p.npc || app.char.npcMode)
       .map((p) => ({ value: p.name, group: groupOf(p), title: p.source }))
       .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.value.localeCompare(b.value)),
@@ -49,13 +47,11 @@
   const ready = $derived(d.xpNext !== null && c.xp.current >= d.xpNext);
   let newLevelClass = $state('');
   let newGestaltClass = $state('');
-  /** Class the + Level button adds: the chosen one, else the favored class, else the first. */
   const newLevelId = $derived(newLevelClass || c.favoredClassIds[0] || c.classes[0]?.id);
   const BAB_LABEL = { full: 'full BAB', '3/4': '¾ BAB', '1/2': '½ BAB' };
   const showProgression = (id: string) => classDialogs.showProgression(id);
   const showLevelUp = (i: number) => classDialogs.showLevelUp(i);
 
-  /** Add Knowledge rows for any knowledge class skills not already on the sheet. */
   function ensureKnowledgeRows(classSkills: string[]) {
     for (const sub of classKnowledges(classSkills)) {
       if (c.skills.some((s) => s.skill === 'knowledge' && subtypeKey(s.subtype) === sub)) continue;
@@ -85,7 +81,6 @@
     });
     ensureKnowledgeRows(preset.classSkills);
     if (preset.id in UNARMED_CLASSES && ensureUnarmed(c)) app.notify(`${preset.name}: unarmed strike added to Offense`);
-    // Prestige levels already taken pick up the class's spellcasting advancement.
     c.levels.forEach((l, i) => {
       if (levelClassIds(c, l).includes(k.id)) l.spellAdvance = levelSpellAdvance(c, i);
     });
@@ -94,15 +89,12 @@
   function onName(k: ClassDef) {
     const preset = findPreset(k.name, dbPresets);
     if (!preset || preset.id === k.presetId) return;
-    // Another class's archetypes don't apply.
     if (k.presetId) k.archetypes = [];
     applyPreset(k, preset);
     showProgression(k.id);
   }
 
-  /** Casting classes a level can advance, with the table's suggestion marked. */
   function advanceOptions(l: LevelEntry, i: number) {
-    // Either side of a gestalt level can be the prestige class.
     const k = levelClassIds(c, l)
       .map((id) => c.classes.find((x) => x.id === id))
       .find((x) => x?.castingAdvance);
@@ -127,9 +119,7 @@
     c.levels = c.levels.filter((l) => l.classId !== k.id);
     c.classes.splice(i, 1);
     c.favoredClassIds = c.favoredClassIds.filter((id) => id !== k.id);
-    // Its tracked abilities and pools (Rage, Ki Pool) stay unless you say so.
     const left = fromClass(c, k.id);
-    // Its unarmed strike row too, unless another class or Improved Unarmed Strike still improves it.
     const unarmed = (classGrantsUnarmed(k) || classGrantsFlurry(k)) && !hasUnarmedSource(c) && c.weapons.some((w) => w.unarmed);
     const n = left.abilities.length + left.pools.length + +unarmed;
     if (n) {
@@ -154,13 +144,11 @@
     showLevelUp(c.levels.length - 1);
   }
   const onLevelClass = (l: LevelEntry, i: number) => (l.spellAdvance = levelSpellAdvance(c, i));
-  /** Gestalt side choices: none, or any class other than the level's own. */
   const gestaltOptions = (mainId: string | undefined) => classOptions(c.classes.filter((k) => k.id !== mainId), { value: '', label: '—' });
 
   const className = (id: string) => c.classes.find((k) => k.id === id)?.name || '—';
   const toggleFavored = (id: string) => (c.favoredClassIds = toggle(c.favoredClassIds, id));
 
-  // Named "other" FCBs already used, offered as choices on every favored level.
   const knownOther = $derived.by(() => {
     const seen = new Map<string, string>();
     for (const l of c.levels)
@@ -168,8 +156,6 @@
     return [...seen].map(([label, amount]) => ({ label, amount }));
   });
 
-  // A new "other" FCB is typed into a local draft and committed on blur/Enter,
-  // so the character (and every dropdown built from it) doesn't change mid-typing.
   let drafts = $state<Record<string, { label: string; amount: string }>>({});
 
   const fcbValue = (l: LevelEntry) =>
@@ -196,7 +182,6 @@
     }
   }
 
-  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
   const TIPS = [
     ['Level checklist button', "Opens the level-up checklist for your current level (the table's row button opens it for that level)."],
     ['Experience target', 'The next level\'s experience threshold for your XP track (change the track in Settings).'],
@@ -246,7 +231,6 @@
     {:else if c.xp.track !== 'milestone'}
       <div class="flex flex-1 flex-col items-end">
         <div class="flex items-center justify-end gap-1">
-          <!-- On paper: an empty box to write the running total in, like the coin boxes. -->
           <div class="rounded-sm print:border print:border-ink/40">
             <NumInput class="w-28 text-right print:invisible" bind:value={c.xp.current} aria-label="Current experience" />
           </div>
@@ -291,7 +275,6 @@
             </td>
             <td class="w-8 text-center align-middle font-bold tabular-nums" title={app.d.castingLevels[k.id] !== app.d.classLevels[k.id] ? `Caster level ${app.d.castingLevels[k.id]} with prestige advancement` : undefined}>{app.d.classLevels[k.id] ?? 0}</td>
             <td>
-              <!-- The table button centres on the name and its archetype line together. -->
               <div class="flex items-center gap-1">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1">
@@ -308,7 +291,6 @@
             {#if editing}
               <td class="w-6"><button type="button" class="icon-btn text-accent" aria-label="Remove class" onclick={() => removeClass(i)}>✕</button></td>
             {:else}
-              <!-- Separate cells so the bullets line up across classes. -->
               <td class="progression pl-2">d{k.hd}</td>
               <td class="progression">{BAB_LABEL[k.bab]}</td>
               <td class="progression">{k.goodSaves.map((s) => s[0].toUpperCase()).join('') || '—'}</td>
@@ -316,7 +298,6 @@
             {/if}
           </tr>
           {#if editing}
-            <!-- Progression controls on their own line so the class name keeps its width in a narrow card. -->
             <tr>
               <td></td>
               <td></td>

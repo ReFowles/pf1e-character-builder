@@ -6,10 +6,8 @@ export interface KeyDef {
   label: string;
 }
 
-/** Abilities that have skills keyed to them (Constitution has none). */
 const SKILL_ABILITIES = ABILITIES.filter((a) => SKILLS.some((s) => s.ability === a));
 
-/** Every bonus key derive() reads, for pickers and validation. */
 export const BONUS_KEYS: KeyDef[] = [
   ...ABILITIES.map((a) => ({ key: `ability.${a}`, label: `${ABILITY_NAMES[a]} score` })),
   { key: 'attack', label: 'All attack rolls' },
@@ -54,7 +52,6 @@ export const KEY_LABELS: Record<string, string> = Object.fromEntries(
   BONUS_KEYS.map((k) => [k.key, k.label]),
 );
 
-/** Short names for narrow pickers (bonus rows); falls back to KEY_LABELS. */
 export const KEY_SHORT: Record<string, string> = {
   ...Object.fromEntries(ABILITIES.map((a) => [`ability.${a}`, a.toUpperCase()])),
   attack: 'Attack',
@@ -87,7 +84,6 @@ export const KEY_SHORT: Record<string, string> = {
 };
 export const keyShort = (k: string) => KEY_SHORT[k] ?? KEY_LABELS[k] ?? k;
 
-/** Formula references available to macros and resource formulas. */
 export const FORMULA_REFS = [
   '@level',
   '@hd',
@@ -99,10 +95,6 @@ export const FORMULA_REFS = [
   '@macro.<name>.dice',
 ];
 
-/**
- * Skill bonus keys for the character's skill list: all skills, by ability,
- * then each skill and each subtype row (Craft (alchemy), Perform (sing)…).
- */
 export function skillKeys(skills: SkillEntry[]): KeyDef[] {
   const out: KeyDef[] = [
     { key: 'skills', label: 'All skills' },
@@ -122,7 +114,6 @@ export function skillKeys(skills: SkillEntry[]): KeyDef[] {
   return out;
 }
 
-/** What a macro's extra dice can apply to: damage, attack rolls, saves or skill checks. */
 export function diceTargets(weapons: Weapon[], skills: SkillEntry[]): { value: string; label: string; group: string }[] {
   return [
     { value: 'all', label: 'All weapons', group: 'Damage' },
@@ -138,7 +129,6 @@ export function diceTargets(weapons: Weapon[], skills: SkillEntry[]): { value: s
   ];
 }
 
-/** Short label for a dice target (`weapon:<id>` resolves to the weapon's name). */
 export function diceTargetLabel(target: string, weapons: Weapon[], skills: SkillEntry[]): string {
   return diceTargets(weapons, skills).find((t) => t.value === target)?.label ?? (target.startsWith('weapon:') ? 'Removed weapon' : target);
 }

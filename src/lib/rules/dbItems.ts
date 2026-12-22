@@ -1,5 +1,3 @@
-// Sheet items built from the bundled rules data: gear and magic items, and potions,
-// scrolls and wands made from a spell. Used by Equipment's search and by Crafting.
 import type { DbItem, DbSpell } from '../db/types';
 import { make } from '../model/defaults';
 import { uid } from '../model/id';
@@ -13,7 +11,6 @@ const toSlot = (s: string): MagicSlot | '' => {
   return (MAGIC_SLOTS as readonly string[]).includes(slot) ? (slot as MagicSlot) : '';
 };
 
-/** A picked piece of gear or magic item, with its slot, aura, charges and (for known permanent items) its bonus filled in. */
 export function itemFromDb(it: DbItem): Item {
   const slot = it.category === 'magic' ? toSlot(it.slot) || 'slotless' : '';
   const charges = it.charges ?? 0;
@@ -26,7 +23,6 @@ export function itemFromDb(it: DbItem): Item {
     magic: it.category === 'magic' || !!it.aura,
     slot,
     equipped: !!slot,
-    // Known permanent items (belts, headbands, cloaks of resistance…) come with their bonus.
     effects: presetEffects(it.name).map((e) => ({ id: uid(), ...e })),
     consumable: charges ? 'charges' : consumableKindOf(it),
     charges,
@@ -36,7 +32,6 @@ export function itemFromDb(it: DbItem): Item {
   };
 }
 
-/** A potion, scroll or wand of a spell at the standard price. */
 export function consumableItem(kind: ConsumableKind, sp: DbSpell, spec: ConsumableSpec): Item {
   return {
     ...make.item(),

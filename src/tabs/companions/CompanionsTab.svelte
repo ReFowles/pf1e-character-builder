@@ -7,7 +7,6 @@
   const c = $derived(app.char);
 </script>
 
-<!-- One section per companion; more can be added from Settings. -->
 <div class="flex flex-col gap-2">
   {#each c.companions as comp (comp.id)}
     <CompanionSection {comp} />

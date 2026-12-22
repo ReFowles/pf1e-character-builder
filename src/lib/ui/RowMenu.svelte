@@ -11,10 +11,8 @@
   import { uid } from '../model/id';
   import { placeList } from './popoverList';
 
-  // A ⋯ button opening a small menu of row actions (Sell…, Away) outside edit mode.
   interface Props {
     items: RowMenuItem[];
-    /** Names the row for screen readers: "Actions for <label>". */
     label: string;
   }
   let { items, label }: Props = $props();

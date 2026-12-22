@@ -6,11 +6,8 @@ export interface SkillDef {
   name: string;
   ability: Ability;
   trainedOnly: boolean;
-  /** Armor check penalty applies. */
   acp: boolean;
-  /** Can have multiple rows with a subtype (Craft, Knowledge, ...). */
   multi: boolean;
-  /** Only exists under the Background Skills rule (Artistry, Lore). */
   backgroundOnly?: true;
 }
 
@@ -71,10 +68,8 @@ export const KNOWLEDGES = [
   'religion',
 ];
 
-/** Normalize a subtype into a key fragment: "Arcana" -> "arcana". */
 export const subtypeKey = (subtype: string | undefined) => slug(subtype ?? '');
 
-// Background Skills (Pathfinder Unchained): every level gives 2 extra ranks that only these skills can take.
 const BACKGROUND_SKILLS = new Set(['appraise', 'artistry', 'craft', 'handleAnimal', 'linguistics', 'lore', 'perform', 'profession', 'sleightOfHand']);
 const BACKGROUND_KNOWLEDGES = new Set(['engineering', 'geography', 'history', 'nobility']);
 export const BACKGROUND_RANKS_PER_LEVEL = 2;
@@ -82,10 +77,6 @@ export const BACKGROUND_RANKS_PER_LEVEL = 2;
 export const isBackgroundSkill = (skill: string, subtype?: string) =>
   BACKGROUND_SKILLS.has(skill) || (skill === 'knowledge' && BACKGROUND_KNOWLEDGES.has(subtypeKey(subtype)));
 
-/**
- * Class skill lists hold either a skill key ("stealth", "knowledge" for all
- * knowledges) or "skill:subtype" ("knowledge:arcana").
- */
 export function isClassSkill(classSkills: Iterable<string>, skill: string, subtype?: string) {
   const set = new Set(classSkills);
   return set.has(skill) || (!!subtype && set.has(`${skill}:${subtypeKey(subtype)}`));

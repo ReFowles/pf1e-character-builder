@@ -20,9 +20,7 @@
   import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
-  // Keys follow the current skill list (Craft (alchemy)…); bonus rows on a key no longer listed still show.
   const skillKeyDefs = $derived(skillKeys(c.skills));
-  // Ranks to spend take bonuses too: a house rule, a trait, a background pool of a different size.
   const rankKeyDefs = $derived([{ key: 'skillRanks', label: 'Ranks to spend' }, ...(c.backgroundSkills ? [{ key: 'skillRanks.background', label: 'Background ranks' }] : [])]);
   const skillKeyLabels = $derived(Object.fromEntries([...skillKeyDefs, ...rankKeyDefs].map((k) => [k.key, k.label])));
   const bonusSkillKeys = $derived([
@@ -30,14 +28,12 @@
     ...rankKeyDefs.map((k) => k.key),
     ...new Set(c.bonuses.filter((b) => b.key.startsWith('skill') && !(b.key in skillKeyLabels)).map((b) => b.key)),
   ]);
-  // Notes can sit on a skill key the list no longer has (a race's Knowledge); keep those visible too.
   const noteSkillKeys = $derived([
     ...skillKeyDefs.map((k) => k.key),
     ...new Set(c.situational.filter((n) => n.key.startsWith('skill') && !(n.key in skillKeyLabels)).map((n) => n.key)),
   ]);
   const ranks = $derived(app.d.skillRanks);
 
-  /** Favorites in the user's order; any not yet in favoriteOrder go last. */
   const favorites = $derived.by(() => {
     const favs = c.skills.filter((s) => s.favorite);
     const pos = new Map(c.favoriteOrder.map((id, i) => [id, i]));
@@ -57,7 +53,6 @@
   }
 
   function addSubtype(e: SkillEntry) {
-    // Insert after the last row of the same skill.
     const last = c.skills.findLastIndex((s) => s.skill === e.skill);
     c.skills.splice(last + 1, 0, make.skill(e.skill, ''));
   }
@@ -69,7 +64,6 @@
 
   function toggleClassSkill(e: SkillEntry, checked: boolean) {
     const fromClass = isClassSkill(app.d.classSkills, e.skill, e.subtype);
-    // Store an override only when it differs from the class list.
     if (checked === fromClass) delete e.classSkill;
     else e.classSkill = checked;
   }

@@ -48,7 +48,6 @@ describe('gestalt prestige levels', () => {
     c.levels[2].gestaltClassId = wiz.id;
     c.gestalt = true;
     expect(prestigeLevelOf(c, 2)).toBe(2);
-    // The second EK level would advance wizard, but wizard is already this level's other side.
     expect(levelSpellAdvance(c, 2)).toEqual([]);
     c.levels[2].gestaltClassId = ftr.id;
     expect(levelSpellAdvance(c, 2)).toEqual([wiz.id]);

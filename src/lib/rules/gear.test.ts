@@ -8,7 +8,6 @@ describe('gear', () => {
     const w = { ...make.weapon(), price: 15 };
     expect(gearValue(w, 'weapon')).toBe(15);
     expect(gearValue({ ...w, masterwork: true }, 'weapon')).toBe(315);
-    // +1 longsword: 15 + 300 (masterwork, implied) + 2,000
     expect(gearValue({ ...w, enhancement: 1 }, 'weapon')).toBe(2315);
     expect(gearValue({ ...w, enhancement: 3, masterwork: true }, 'weapon')).toBe(15 + 300 + 18000);
   });
@@ -40,7 +39,6 @@ describe('gear', () => {
     expect(derive(c).weapons[id].attackBreakdown.total).toBe(plain + 1);
     c.weapons[0].enhancement = 2;
     expect(derive(c).weapons[id].attackBreakdown.total).toBe(plain + 2);
-    // Masterwork is attack only: damage is unchanged without an enhancement.
     c.weapons[0].enhancement = 0;
     expect(derive(c).weapons[id].damageBonus).toBe(derive({ ...c, weapons: [{ ...c.weapons[0], masterwork: false }] }).weapons[id].damageBonus);
   });
@@ -73,7 +71,6 @@ describe('ammunition', () => {
   it('prices a piece: masterwork +6 gp, enhancement at the weapon cost for 50', () => {
     expect(gearValue(arrow, 'ammo')).toBe(0.05);
     expect(gearValue({ ...arrow, masterwork: true }, 'ammo')).toBe(6.05);
-    // +1: 6 masterwork + 2,000 / 50.
     expect(gearValue({ ...arrow, enhancement: 1 }, 'ammo')).toBe(46.05);
     expect(gearValue({ ...arrow, enhancement: 2 }, 'ammo')).toBe(166.05);
   });
@@ -96,7 +93,6 @@ describe('composite bows', () => {
     expect(compositeBow(2, 3)).toEqual({ damage: 2, attack: 0 });
     expect(compositeBow(2, 2)).toEqual({ damage: 2, attack: 0 });
     expect(compositeBow(4, 3)).toEqual({ damage: 3, attack: -2 });
-    // A Strength penalty always applies, and a plain composite bow (rating 0) adds nothing.
     expect(compositeBow(0, -1)).toEqual({ damage: -1, attack: -2 });
     expect(compositeBow(0, 3)).toEqual({ damage: 0, attack: 0 });
   });

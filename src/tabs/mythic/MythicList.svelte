@@ -10,7 +10,6 @@
   interface Props {
     id: string;
     items: MythicEntry[];
-    /** Column label for the number: "Tier" or "Level". */
     numberLabel?: string;
     nameLabel: string;
     addLabel: string;

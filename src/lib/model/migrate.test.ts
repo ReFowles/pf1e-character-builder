@@ -190,7 +190,6 @@ describe('migrate v9 -> v10', () => {
         { id: 'r2', name: 'Ki', max: 0, maxExpr: '@wis.mod', current: 2 },
       ],
     });
-    // The typed text became a row, and (schema 20) that row an ammunition item in Equipment the bow links to.
     const arrows = c.items.find((it) => it.id === c.weapons[0].ammoIds[0]);
     expect([arrows?.name, arrows?.quantity, arrows?.ammo]).toEqual(['20 arrows', 0, { masterwork: false, enhancement: 0, material: '', specials: [] }]);
     expect(c.weapons[1].ammoIds).toEqual([]);

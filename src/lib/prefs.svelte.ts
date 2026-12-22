@@ -1,6 +1,3 @@
-// Per-device preferences (not saved with characters): dice options and the
-// first-run walkthrough flag. Dark mode has its own store in theme.svelte.ts.
-
 export interface Prefs {
   dice: { threeD: boolean; color: string; scale: number };
   tourSeen: boolean;

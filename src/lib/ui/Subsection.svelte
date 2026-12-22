@@ -5,26 +5,14 @@
   import Chevron from './Chevron.svelte';
   import { useSection } from './sectionContext';
 
-  // A collapsible group inside a section, dialog or popover. Two looks: the underlined
-  // subhead ("All skills", "Resources") with an open chevron, and `plain` for captions with
-  // no rule ("Situational", a group of racial traits) with a filled triangle. Collapsing
-  // hides it on screen only; print shows it. The body is never indented: it starts at the
-  // same left edge as the heading's marker.
   interface Props {
     title: string;
-    /** Extra text after the title, e.g. a count. */
     count?: string | number;
-    /** Tooltip on the heading. */
     hint?: string;
-    /** Small caption heading with no underline. */
     plain?: boolean;
-    /** Remembered per character as `<section>:<name>`; without it (or outside a section) the state lasts until the page reloads. */
     name?: string;
-    /** Starts open unless told otherwise. */
     defaultOpen?: boolean;
-    /** Text beside the heading that stays when collapsed (a count, a DC). */
     aside?: Snippet;
-    /** Controls at the end of the heading (add, refill…); hidden while collapsed. */
     actions?: Snippet;
     class?: ClassValue;
     bodyClass?: ClassValue;

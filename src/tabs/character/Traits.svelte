@@ -29,7 +29,6 @@
       <td data-label="Kind" class="w-24">
         <Select bind:value={t.kind} options={opts(['character', 'racial', 'drawback'] as const)} aria-label="Kind" />
       </td>
-      <!-- Racial traits come from the race and have no category. -->
       <td data-label="Category" class="w-28">{#if t.kind !== 'racial'}<input bind:value={t.category} placeholder="Combat, Faith…" aria-label="Category" />{/if}</td>
     {/snippet}
     {#snippet detail(t)}

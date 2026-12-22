@@ -1,19 +1,13 @@
-// Special abilities for magic weapons, ammunition, armor and shields (PF1 Core Rulebook
-// and a few common later ones). Most are priced as extra enhancement: a +1 flaming
-// longsword costs as a +2 weapon. A few have a flat price instead.
 import type { GearSpecial } from '../model/types';
 
 export type SpecialFor = 'weapon' | 'ammo' | 'armor' | 'shield';
 
 export interface SpecialDef {
   name: string;
-  /** Priced as this much extra enhancement; 0 when `price` is flat. */
   bonus: number;
-  /** Flat price in gp; 0 when priced by bonus. */
   price: number;
   for: SpecialFor[];
-  /** Dice it adds to weapon damage (flaming: 1d6 fire). */
-  damage?: { dice: string; type: string; /** Only against some targets (holy vs evil): added switched off. */ conditional?: boolean };
+  damage?: { dice: string; type: string; conditional?: boolean };
   summary: string;
 }
 
@@ -26,7 +20,6 @@ const d = (name: string, bonus: number, on: SpecialFor[], summary: string, damag
 const flat = (name: string, price: number, on: SpecialFor[], summary: string): SpecialDef => ({ name, bonus: 0, price, for: on, summary });
 
 export const SPECIALS: SpecialDef[] = [
-  // --- Weapons and ammunition
   d('Bane', 1, WA, '+2 enhancement and +2d6 damage against one kind of creature.', { dice: '2d6', type: 'bane', conditional: true }),
   d('Corrosive', 1, WA, '+1d6 acid damage.', { dice: '1d6', type: 'acid' }),
   d('Cunning', 1, W, '+4 to confirm criticals against creatures you have Knowledge ranks about.'),
@@ -60,7 +53,6 @@ export const SPECIALS: SpecialDef[] = [
   d('Brilliant energy', 4, WA, 'Ignores armor and shield bonuses.'),
   d('Dancing', 4, W, 'Fights on its own for 4 rounds.'),
   d('Vorpal', 5, W, 'Severs the head on a confirmed natural 20. Slashing melee weapons.'),
-  // --- Armor and shields
   d('Fortification, light', 1, AS, '25% chance to turn a critical hit or sneak attack into a normal hit.'),
   d('Fortification, moderate', 3, AS, '50% chance to turn a critical hit or sneak attack into a normal hit.'),
   d('Fortification, heavy', 5, AS, '75% chance to turn a critical hit or sneak attack into a normal hit.'),
@@ -89,15 +81,12 @@ export const SPECIALS: SpecialDef[] = [
   flat('Undead controlling', 49000, AS, 'Control up to 26 HD of undead a day.'),
 ];
 
-/** The library entries that can go on this kind of gear. */
 export const specialsFor = (what: SpecialFor): SpecialDef[] => SPECIALS.filter((s) => s.for.includes(what));
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** The library entry for a special ability by name on this kind of gear (names repeat: ghost touch differs on weapons and armor). */
 export const findSpecial = (name: string, what: SpecialFor): SpecialDef | undefined => SPECIALS.find((s) => same(s.name, name) && s.for.includes(what));
 
 export const hasSpecial = (specials: Pick<GearSpecial, 'name'>[] | undefined, name: string) => !!specials?.some((s) => same(s.name, name));
 
-/** The damage type text a special ability's extra dice carry, so they can be found again when it is removed: "fire (flaming)". */
 export const specialDamageType = (def: Pick<SpecialDef, 'name' | 'damage'>) => (def.damage ? `${def.damage.type} (${def.name.toLowerCase()})` : '');

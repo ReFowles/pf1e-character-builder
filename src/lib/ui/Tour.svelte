@@ -7,12 +7,10 @@
   const current = $derived(tour.open ? TOUR_STEPS[tour.step] : null);
   let ring = $state<{ x: number; y: number; w: number; h: number } | null>(null);
 
-  // First visit on this device: start once the Core tab is showing.
   $effect(() => {
     if (!prefs.data.tourSeen && app.tab === 'core' && !tour.open) tour.start();
   });
 
-  // Follow the target through steps, scrolling and resizing.
   function place() {
     const el = current ? document.querySelector<HTMLElement>(current.target) : null;
     if (!el) {
@@ -39,19 +37,16 @@
       removeEventListener('resize', place);
     };
   });
-  // The callout sits under the ring, kept inside the viewport.
   const callout = $derived.by(() => {
     if (!ring) return null;
     const w = Math.min(320, innerWidth - 16);
     const x = Math.max(8, Math.min(ring.x + ring.w / 2 - w / 2, innerWidth - w - 8));
-    // Near the bottom of the screen (the roll log button), open the callout above the target instead.
     const above = ring.y > innerHeight * 0.55;
     return { x, above, y: ring.y + ring.h + 10, bottom: innerHeight - ring.y + 10, w, arrow: ring.x + ring.w / 2 - x };
   });
 </script>
 
 {#if current && ring && callout}
-  <!-- A transparent cutout whose huge shadow tints the page; the target inside stays bright. -->
   <div
     class="pointer-events-none fixed z-40 rounded-md border-2 border-accent print:hidden"
     style:left="{ring.x}px"

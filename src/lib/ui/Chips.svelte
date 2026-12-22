@@ -8,7 +8,6 @@
     placeholder?: string;
     suggestions?: string[];
     label?: string;
-    /** Editable outside the section's edit mode (e.g. conditions change every fight). */
     always?: boolean;
   }
   let { items = $bindable(), placeholder = 'Add…', suggestions = [], label, always = false }: Props = $props();
@@ -23,7 +22,6 @@
   }
 </script>
 
-<!-- Chips size to their text; they're editable in the section's edit mode (or always). -->
 <div class="flex flex-wrap items-center gap-1">
   {#each items as item, i (i)}
     {#if editing}

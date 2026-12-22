@@ -9,8 +9,6 @@
   import Select from '../../lib/ui/Select.svelte';
   import { gp } from '../../lib/ui/format';
 
-  // Builds a custom magic item's price from what it does, using the Core Rulebook's table
-  // for estimating magic item values. The project's price follows the total as it changes.
   interface Props {
     project: CraftProject | null;
   }
@@ -25,7 +23,6 @@
   });
   const p = $derived(project && app.char.crafting.projects.includes(project) ? project : null);
   const price = $derived(p?.build ? buildPrice(p.build) : null);
-  // The project's price (and a caster level, when spell effects suggest one) follow the build.
   $effect(() => {
     if (!p || !price) return;
     if (p.price !== price.total) p.price = price.total;

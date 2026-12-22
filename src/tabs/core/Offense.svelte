@@ -80,22 +80,17 @@
 
   const COLUMNS = ['Weapon', 'Attack', 'Damage', 'Critical', 'Range', 'Type'];
   const weaponName = (w: Weapon) => w.name || 'Weapon';
-  /** Ammo hover: value and weight of what's left. */
   const ammoTip = (a: Item) => {
     const each = unitValue(a);
     return `${a.quantity} × ${each.toLocaleString()} gp = ${round2(each * a.quantity).toLocaleString()} gp · ${round2(unitWeight(a) * a.quantity)} lb`;
   };
-  /** The ammunition whose settings are open. */
   let ammoSettings = $state<SettingsTarget | null>(null);
-  /** New ammunition goes into Equipment and is linked to the weapon. */
   function addAmmo(w: Weapon, item: Item) {
     c.items.push(item);
     w.ammoIds.push(item.id);
   }
-  /** Attack hover: bonus sources, macro dice and situational notes for the weapon's kind. */
   const attackTip = (w: Weapon, wd: WeaponDerived) =>
     tipLines(breakdown(wd.attackBreakdown), ...wd.attackDice.map((x) => `${plusNotation(x.notation)} ${x.label}`), notesTip(d.notes.attack[w.kind])) ?? '';
-  /** Damage hover: dice (and their size before a size change), bonus sources and extra dice. */
   const damageTip = (w: Weapon, wd: WeaponDerived) =>
     [
       `${wd.damageDice || '—'}${wd.damageDice !== wd.baseDice ? ` (${wd.baseDice} before size change)` : ''}`,
@@ -110,22 +105,18 @@
   function rollDamage(w: Weapon, wd: WeaponDerived, crit = false) {
     const notation = damageNotation(wd.damageDice, wd.damageBonus);
     if (!notation) return app.notify(`Enter dice for ${weaponName(w)} (e.g. 1d8) to roll damage.`);
-    // A broken weapon crits at ×2.
     const times = crit ? critMultiplier(wd.crit) : 1;
     const n = parseNotation(notation)!;
-    // "dice" mode rolls the multiplied dice; "total" mode rolls normally and multiplies the result.
     const byDice = crit && app.char.critMode === 'dice';
     void roll({
       title: `${weaponName(w)} ${crit ? `critical ×${times}` : 'damage'}`,
       notation: formatNotation(byDice ? multiplyNotation(n, times) : n),
       parts: partsOf(wd.damageBreakdown).map((p) => (byDice ? { ...p, value: p.value * times } : p)),
       multiplier: crit && !byDice ? times : 1,
-      // Extra dice (Flaming, sneak attack…) aren't multiplied on a critical.
       extras: wd.extraDamage.map((x) => ({ label: x.type || x.macro || 'extra', notation: x.notation })),
     });
   }
 
-  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
   const TIPS = [
     ['Hardness and HP (Edit)', 'Hardness and hit points of the item. Leave them blank to use the default for its type, material and enhancement; the HP box on the left is hit points left. A damaged item shows "hp left/max" and is broken at half its hit points.'],
     ['Enhancement', "The weapon's enhancement bonus, added to attack and damage."],
@@ -228,7 +219,6 @@
               {#if wd && wd.damageBonus !== 0}<span class="font-bold whitespace-nowrap tabular-nums">{fmt(wd.damageBonus)}</span>{/if}
             </div>
           {:else}
-            <!-- Dice (adjusted for size changes) with the modifier right after: 2d6+8. -->
             <div class="flex items-center gap-0.5 px-1 leading-7 font-bold whitespace-nowrap tabular-nums">
               {#if wd}
                 <span use:rollable={{ title: `${weaponName(w)} damage`, roll: () => rollDamage(w, wd), tip: damageTip(w, wd) }}>{wd.damageDice || '—'}{wd.damageBonus !== 0 ? fmt(wd.damageBonus) : ''}</span>
@@ -284,7 +274,6 @@
           >
         </div>
       {:else if w.extraDamage.some((x) => x.dice) || wd?.extraDamage.some((x) => x.macro)}
-        <!-- Click a chip to switch it on or off (sneak attack only when the target is flanked or denied Dex). -->
         <div class="mt-1 flex flex-wrap items-center gap-1">
           {#each w.extraDamage.filter((x) => x.dice) as x (x.id)}
             <button
@@ -307,7 +296,6 @@
       {@const ammo = ammoFor(c.items, w)}
       {#if w.kind === 'ranged' || ammo.length}
         {@const spare = c.items.filter((it) => it.ammo && !w.ammoIds.includes(it.id))}
-        <!-- Ammunition lives in Equipment; a weapon links to the stacks it fires, so two bows can share arrows. Counts stay blank on paper for pencil. -->
         <div class={['mt-1 flex flex-wrap items-center gap-1', { 'print:hidden': !ammo.length }]}>
           <span class="field-label">Ammo</span>
           {#each ammo as a (a.id)}

@@ -1,22 +1,13 @@
-// Pointer-based drag reordering for table rows or list items. Works with mouse
-// and touch (HTML5 drag-and-drop doesn't fire on most touch screens).
-//
-// Usage: <tbody use:sortable={{ onmove: (from, to) => ... }}>, rows carry
-// data-sort-index, and a handle inside each row carries data-sort-handle.
-
 export interface SortableOptions {
-  /** Return the dragged row's new index when moving it isn't a plain jump to `to` (rows that carry others along). */
   onmove: (from: number, to: number) => number | void;
 }
 
 export function sortable(node: HTMLElement, options: SortableOptions) {
   let opts = options;
   let from = -1;
-  /** The row in hand, marked so it can look picked up. Rows are keyed, so the element moves with it. */
   let held: HTMLElement | null = null;
   node.dataset.sortable = '';
 
-  // A row belongs to this list only if no nested sortable list sits between them.
   const own = (row: HTMLElement | null | undefined) => !!row && row.parentElement?.closest('[data-sortable]') === node;
   const indexAt = (x: number, y: number) => {
     let el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-sort-index]');

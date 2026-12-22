@@ -3,13 +3,11 @@
     value: T;
     label: string;
     title?: string;
-    /** Options sharing a group get a small heading above the first one. */
     group?: string;
   }
 
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-  /** Options from plain values; labels default to the capitalized value. */
   export function opts<T extends string | number>(values: readonly T[], label: (v: T) => string = (v) => cap(String(v))): SelectOption<T>[] {
     return values.map((value) => ({ value, label: label(value) }));
   }
@@ -25,12 +23,10 @@
   interface Props {
     value: T;
     options: SelectOption<T>[];
-    /** Called after a choice is made (use instead of bind:value for custom handling). */
     onchange?: (value: T) => void;
     class?: string;
     placeholder?: string;
     title?: string;
-    /** Custom content for the closed face (defaults to the selected label). */
     display?: Snippet<[SelectOption<T> | undefined]>;
     'aria-label'?: string;
   }
@@ -59,7 +55,6 @@
     button.focus();
   }
 
-  // beforetoggle is synchronous, so keys pressed right after opening see the right state.
   function onBeforeToggle(e: ToggleEvent) {
     open = e.newState === 'open';
     if (open) {
@@ -68,16 +63,12 @@
     }
   }
 
-  // toggle fires once the list is showing and measurable.
   function onToggle(e: ToggleEvent) {
     if (e.newState !== 'open' || !list) return;
     placeList(button, list);
     revealInList(list, list.querySelector<HTMLElement>(`[data-index="${Math.max(0, selected)}"]`));
   }
 
-  // The list is fixed-position, so close it rather than let it drift when the page (or a
-  // container holding the trigger) scrolls. A scroll right after opening is the trigger
-  // being scrolled into view: follow it instead.
   function onScroll(e: Event) {
     if (!open || !list) return;
     const act = scrollAction(e, button, list, openedAt);
@@ -105,7 +96,6 @@
     else if (e.key === 'Enter' || e.key === ' ') choose(active);
     else if (e.key === 'Tab') return list?.hidePopover();
     else if (e.key.length === 1) {
-      // Type-ahead: jump to the first option starting with what was typed.
       const now = Date.now();
       typed = now - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
       typedAt = now;
@@ -138,5 +128,4 @@
   </span>
   <Chevron open class="select-chevron" />
 </button>
-<!-- Clicks are cancelled so a wrapping <label> doesn't re-click the trigger and reopen the list. -->
 <PopoverList {id} options={rows} bind:active {selected} popover="auto" bind:el={list} onchoose={choose} onbeforetoggle={onBeforeToggle} ontoggle={onToggle} onclick={(e) => e.preventDefault()} />

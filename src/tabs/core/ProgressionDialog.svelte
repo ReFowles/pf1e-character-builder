@@ -28,13 +28,11 @@
   const p = $derived(k && db ? progression(db, { bab: k.bab, goodSaves: k.goodSaves, spellTable: spellTableFor(c, k) }, chosen) : null);
   const classLevel = $derived(k ? (app.d.classLevels[k.id] ?? 0) : 0);
   const charLevels = $derived(k && p ? characterLevelsFor(c, k.id, p.rows.length) : []);
-  /** Multiclass characters see which character level each class level lands on. */
   const multiclass = $derived(charLevels.some((n, i) => n !== i + 1));
   const prestigeSpells = $derived(!!p?.rows.some((r) => r.spellsText));
 
   let query = $state('');
   let picked = $state<{ f: ProgressionFeature; level: number } | null>(null);
-  // Reopening starts without a selected feature.
   $effect(() => {
     if (!open) picked = null;
   });
@@ -54,7 +52,6 @@
     k.archetypes = k.archetypes.filter((n) => n !== name);
     unarmedAfterArchetype(name);
   }
-  /** Archetypes can bring unarmed strikes (Sacred Fist) or take them away (Strangler). */
   function unarmedAfterArchetype(name: string) {
     if (hasUnarmedSource(c)) {
       if (ensureUnarmed(c)) app.notify(`${name}: unarmed strike added to Offense`);
@@ -64,7 +61,6 @@
   }
 
   const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
-  // A feature that is just a bonus feat (Stunning Fist, Endurance) goes to Feats, not Class Abilities.
   const onSheet = (f: ProgressionFeature) => {
     const feat = grantedFeat(f);
     return !!k && ((!!feat && bonusFeatOnSheet(c, feat)) || c.classAbilities.some((a) => a.classId === k.id && isFeature(a.name, f.name)));
@@ -77,7 +73,6 @@
       if (addBonusFeat(c, k, feat, charLevels[level - 1] ?? level)) app.notify(`${feat} added to Feats`);
       return;
     }
-    // The Class Abilities level is the character level the feature arrives at, not the class level.
     c.classAbilities.push({ ...make.classAbility(k.id, charLevels[level - 1] ?? level), name: f.name, description: f.summary || f.description });
     app.notify(`${f.name} added to Class Abilities`);
   }
@@ -155,7 +150,6 @@
               <td class="tabular-nums">{r.saves.ref}</td>
               <td class="tabular-nums">{r.saves.will}</td>
               <td>
-                <!-- Each feature keeps its comma, so lines only break between features. -->
                 {#each r.features as f, i (i)}
                   <span class="whitespace-nowrap"
                     ><button

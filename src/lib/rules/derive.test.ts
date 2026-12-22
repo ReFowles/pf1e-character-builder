@@ -6,7 +6,6 @@ import { derive } from './derive';
 import { evaluate } from './expr';
 import { iteratives } from './tables';
 
-/** Level 3 human fighter: Str 16, Dex 14, Con 14, chain shirt + heavy shield. */
 function fighter(): Character {
   const c = newCharacter();
   c.abilities.str.base = 14;
@@ -96,11 +95,9 @@ describe('derive', () => {
       },
     ];
     const d = derive(c);
-    // 3 BAB + 3 Str + 1 size - 2 shaken - 1 power attack
     expect(d.attack.melee.total).toBe(4);
     expect(d.weapons[c.weapons[0].id].damageBonus).toBe(3 + 2);
     expect(d.cmb.total).toBe(3 + 3 - 1);
-    // Flat-footed: no Dex. 10 + 4 + 2 + 1 size
     expect(d.ac.normal.total).toBe(17);
     expect(d.saves.will.total).toBe(-1);
     const stealth = Object.values(d.skills).find((s) => s.def.key === 'stealth')!;
@@ -130,7 +127,6 @@ describe('derive spellcasting', () => {
     c.spellcasting = [{ ...make.spellcasting(), classId: k.id, ability: 'wis', table: 'cleric', domainSlot: true, spellPenMisc: 2 }];
     const s = derive(c).spellcasting[c.spellcasting[0].id];
     expect(s.casterLevel).toBe(3);
-    // Cleric 3: 4/2/1 + bonus (Wis +3: 0/1/1); domain slots reported separately.
     expect(s.slots.slice(0, 4)).toEqual([4, 3, 2, null]);
     expect(s.domain.slice(0, 4)).toEqual([0, 1, 1, 0]);
     expect(s.dcs[2]).toBe(15);
@@ -174,7 +170,6 @@ describe('derive round 2', () => {
     expect(d.abilities.str.score).toBe(18);
     expect(d.abilities.con.score).toBe(14);
     expect(d.init.total).toBe(2 + 3);
-    // 3 levels of d10 at Con +2 (rolls 6/6/7, first max) + 15 mythic, no FCB hp.
     expect(d.hp.max.total).toBe(12 + 8 + 9 + 15);
     expect(d.mythic).toMatchObject({ powerMax: 9, surgeDie: '1d6' });
   });
@@ -220,8 +215,7 @@ describe('derive round 2', () => {
     expect(d.bab).toBe(2 + 3);
     const sc = d.spellcasting[c.spellcasting[0].id];
     expect(sc.casterLevel).toBe(7);
-    expect(sc.base[4]).toBe(1); // 4th-level slot at wizard table row 7
-    // Formula references are case-insensitive, so the var key is lowercase.
+    expect(sc.base[4]).toBe(1);
     expect(evaluate('@class.wizard.casterLevel', d.vars)).toBe(7);
   });
 });
@@ -250,7 +244,6 @@ describe('skill ranks', () => {
     rank('climb', 2);
     rank('appraise', 3);
     const lore = rank('lore', 2, 'Taverns');
-    // Rule off: Lore doesn't exist and every rank is an ordinary one.
     let d = derive(c);
     expect(d.skills[lore.id]).toBeUndefined();
     expect([d.skillRanks.spent, d.skillRanks.available, d.skillRanks.background]).toEqual([5, base, null]);
@@ -261,7 +254,6 @@ describe('skill ranks', () => {
     expect(d.skillRanks.background).toMatchObject({ spent: 5, available: 6 });
     expect([d.skillRanks.spent, d.skillRanks.available]).toEqual([2, base]);
 
-    // Past the background pool, background skills use ordinary ranks.
     rank('knowledge', 3, 'History');
     c.bonuses.push({ ...make.bonus(), key: 'skillRanks.background', value: 1, source: 'GM' });
     d = derive(c);
@@ -271,7 +263,6 @@ describe('skill ranks', () => {
 });
 
 describe('gestalt', () => {
-  /** Fighter 3 // Wizard 3: Con 14, Int 10. */
   function gestalt(): { c: Character; ftr: string; wiz: string } {
     const c = fighter();
     const ftr = c.classes[0].id;
@@ -289,10 +280,9 @@ describe('gestalt', () => {
     expect(d.classLevels).toEqual({ [ftr]: 3, [wiz]: 3 });
     expect(d.vars['class.wizard.level']).toBe(3);
     expect(d.bab).toBe(3);
-    // Fort 3 (fighter) + Con 2; Ref 1 + Dex 2; Will 3 (wizard) + Wis 0.
     expect([d.saves.fort.total, d.saves.ref.total, d.saves.will.total]).toEqual([5, 3, 3]);
     expect(d.hp.perLevel).toEqual([12, 8, 9]);
-    expect(d.skillRanks.available).toBe(6); // max(2, 2) + Int 0, three levels
+    expect(d.skillRanks.available).toBe(6);
     expect(d.classSkills.has('spellcraft') && d.classSkills.has('climb')).toBe(true);
     expect(d.gestaltConflicts).toEqual([]);
   });
@@ -385,11 +375,9 @@ describe('macro dice, AC sub-totals and concealment', () => {
     c.armor[0].enhancement = 1;
     c.bonuses.push({ ...make.bonus(), key: 'ac.natural', value: 1, type: 'enhancement', source: 'Amulet' });
     const d = derive(c);
-    // +2 natural, +1 enhancement to natural armor, +1 enhancement to armor: all apply.
     expect(d.naturalArmor.total).toBe(3);
     expect(d.ac.normal.total).toBe(before.ac.normal.total + 4);
     expect(d.ac.touch.total).toBe(before.ac.touch.total);
-    // Mage armor (+4 armor) doesn't stack with the chain shirt's +5 total.
     c.bonuses.push({ ...make.bonus(), key: 'ac', value: 4, type: 'armor', source: 'Mage armor' });
     expect(derive(c).ac.normal.total).toBe(d.ac.normal.total);
   });
@@ -449,7 +437,6 @@ describe('macro dice, AC sub-totals and concealment', () => {
     const d = derive(c);
     expect(d.weight.armor).toBe(base.weight.armor - 10);
     expect(d.weight.weapons).toBe(base.weight.weapons - 4);
-    // Still marked equipped, but away: the chain shirt's +4 is gone.
     expect(d.ac.normal.total).toBe(base.ac.normal.total - 4);
     expect(d.wealth.armor).toBe(base.wealth.armor);
   });
@@ -464,7 +451,6 @@ describe('macro dice, AC sub-totals and concealment', () => {
     const d = derive(c);
     arrows.quantity = 10;
     const after = derive(c);
-    // Ammunition is gear: 0.15 lb and 0.05 + 6 (masterwork) + 40 (+1) gp a piece.
     expect(d.weight.items - after.weight.items).toBeCloseTo(1.5);
     expect(d.wealth.items - after.wealth.items).toBeCloseTo(460.5);
   });
@@ -475,13 +461,11 @@ describe('macro dice, AC sub-totals and concealment', () => {
     c.weapons.push(sword);
     expect(derive(c).weapons[sword.id].value).toBe(15 + 300 + 2000);
     sword.specials = [make.special('Flaming', 1), make.special('Keen', 1)];
-    // Priced as a +3 weapon.
     expect(derive(c).weapons[sword.id].value).toBe(15 + 300 + 18000);
     expect(derive(c).weapons[sword.id].critRange).toBe(17);
     const mail = { ...make.armor(), name: 'Chain shirt', price: 100, enhancement: 1, specials: [make.special('Glamered', 0, 2700)] };
     c.armor.push(mail);
     expect(derive(c).armor[mail.id].value).toBe(100 + 150 + 1000 + 2700);
-    // Fifty +1 flaming arrows cost what a +2 weapon's enhancement does.
     const arrows = { ...make.ammoItem('Arrows'), quantity: 50, price: 0.05, ammo: { ...make.ammo(), enhancement: 1, specials: [make.special('Flaming', 1)] } };
     expect(unitValue(arrows) * 50).toBeCloseTo(2.5 + 300 + 8000);
   });
@@ -496,10 +480,10 @@ describe('macro dice, AC sub-totals and concealment', () => {
     const plain = attacks(sword);
     expect(plain).toHaveLength(3);
     on('attack.extra');
-    on('attack.extra'); // a second haste doesn't add another
+    on('attack.extra');
     expect(attacks(sword)).toEqual([plain[0], ...plain]);
     expect(derive(c).extraAttacks).toEqual({ melee: 1, ranged: 1 });
-    on('attack.extra.ranged'); // rapid shot: ranged weapons only
+    on('attack.extra.ranged');
     expect(derive(c).weapons[bow.id].extraAttacks).toBe(2);
     expect(derive(c).weapons[sword.id].extraAttacks).toBe(1);
   });

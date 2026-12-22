@@ -7,7 +7,6 @@
   const c = $derived(app.char);
 </script>
 
-<!-- One section per casting class; more can be added from Settings. -->
 <div class="flex flex-col gap-2">
   {#each c.spellcasting as block (block.id)}
     <CastingBlock {block} />

@@ -5,7 +5,6 @@
   import NumInput from './NumInput.svelte';
   import { breakdown, fmt } from './format';
 
-  // Six ability rows: score, modifier, temp-adjusted score and modifier, and the ± input.
   interface AbilityRow {
     score: number;
     mod: number;
@@ -16,13 +15,9 @@
   }
   interface Props {
     abilities: Record<Ability, AbilityRow>;
-    /** Where the ± column writes its temporary change. */
     scores: Record<Ability, { temp: number }>;
-    /** Prefix for the ± inputs' labels ("Hati str temporary change"). */
     owner?: string;
-    /** Tighter rows (companions, beside the portrait). */
     compact?: boolean;
-    /** Click a modifier to roll an ability check, with this subtitle in the log. */
     roll?: boolean | { subtitle?: string };
   }
   let { abilities, scores, owner = '', compact = false, roll = false }: Props = $props();

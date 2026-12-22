@@ -1,7 +1,5 @@
-// Shared by checks.ts and shots.ts: load a fixture character before the app starts.
 import type { Page } from 'playwright';
 
-/** Make `character` the only (and active) character and skip the walkthrough, once per browser session. */
 export function seedCharacter(page: Page, character: { id: string; info: { name: string } }) {
   return page.addInitScript((c) => {
     if (sessionStorage.getItem('seeded')) return;

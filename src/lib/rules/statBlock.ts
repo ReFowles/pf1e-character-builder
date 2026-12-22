@@ -1,4 +1,3 @@
-// A Bestiary-style stat block for an NPC, built from the sheet and its derived numbers.
 import type { Character } from '../model/types';
 import { ABILITIES } from '../model/types';
 import type { Total } from './bonuses';
@@ -7,7 +6,6 @@ import { itemsOnCharacter } from './items';
 
 export const NPC_CLASS_NAMES = new Set(['adept', 'aristocrat', 'commoner', 'expert', 'warrior']);
 
-/** Challenge ratings below 1, one step down at a time. */
 const FRACTIONS = ['1/2', '1/3', '1/4', '1/6', '1/8'];
 const XP_BY_CR: Record<string, number> = {
   '1/8': 50, '1/6': 65, '1/4': 100, '1/3': 135, '1/2': 200,
@@ -16,10 +14,6 @@ const XP_BY_CR: Record<string, number> = {
   21: 409600, 22: 614400, 23: 819200, 24: 1228800, 25: 1638400,
 };
 
-/**
- * Challenge rating from class levels (Core Rulebook, "Creating NPCs"): levels − 1, or levels − 2
- * when every level is in an NPC class. Below 1 it steps down through 1/2, 1/3, 1/4, 1/6, 1/8.
- */
 export function crFromLevels(classes: { name: string; levels: number }[]): string {
   const taken = classes.filter((k) => k.levels > 0);
   const total = taken.reduce((n, k) => n + k.levels, 0);
@@ -28,11 +22,9 @@ export function crFromLevels(classes: { name: string; levels: number }[]): strin
   return cr >= 1 ? String(cr) : (FRACTIONS[Math.min(FRACTIONS.length - 1, -cr)] ?? '1/8');
 }
 
-/** XP award for a challenge rating; null when the rating isn't on the table. */
 export const xpForCr = (cr: string): number | null => XP_BY_CR[cr.trim()] ?? null;
 
 export interface StatLine {
-  /** Bold lead-in ("AC", "Melee"); absent for plain lines. */
   label?: string;
   text: string;
 }
@@ -40,10 +32,8 @@ export interface StatBlock {
   name: string;
   cr: string;
   xp: number | null;
-  /** Race and classes, then alignment, size and type, then initiative and senses. */
   intro: StatLine[];
   sections: { title: string; lines: StatLine[] }[];
-  /** Special abilities written out in full. */
   abilities: { name: string; text: string }[];
 }
 
@@ -52,7 +42,6 @@ const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const ORD = ['0', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 const line = (label: string | undefined, text: string): StatLine[] => (text.trim() ? [{ label, text: text.trim() }] : []);
 
-/** "+6 armor, +2 Dex, +2 shield": what makes up an AC, grouped by bonus type. */
 function acParts(ac: Total): string {
   const by = new Map<string, number>();
   for (const p of ac.parts) {
@@ -69,7 +58,6 @@ export function statBlock(c: Character, d: Derived): StatBlock {
   const skill = (key: string) => c.skills.find((s) => s.skill === key);
   const perception = skill('perception');
 
-  // --- Intro
   const senses = c.senses.filter((s) => s.name.trim()).map((s) => `${s.name.toLowerCase()}${s.range ? ` ${s.range} ft.` : ''}`);
   const intro: StatLine[] = [
     ...line(undefined, [c.info.race, classes.map((k) => `${k.name.toLowerCase()} ${k.levels}`).join('/')].filter(Boolean).join(' ')),
@@ -77,7 +65,6 @@ export function statBlock(c: Character, d: Derived): StatBlock {
     { label: 'Init', text: [fmt(d.init.total), senses.length ? `Senses ${senses.join(', ')}` : '', perception ? `Perception ${fmt(d.skills[perception.id]?.total ?? 0)}` : ''].filter(Boolean).join('; ') },
   ];
 
-  // --- Defense
   const hd = classes.map((k) => `${k.levels}d${k.hd}`).join('+');
   const defense: StatLine[] = [
     { label: 'AC', text: `${d.ac.normal.total}, touch ${d.ac.touch.total}, flat-footed ${d.ac.flatFooted.total}${acParts(d.ac.normal) ? ` (${acParts(d.ac.normal)})` : ''}` },
@@ -88,7 +75,6 @@ export function statBlock(c: Character, d: Derived): StatBlock {
     ...line('SR', c.spellResistance ? String(c.spellResistance) : ''),
   ];
 
-  // --- Offense
   const speeds = [`${d.speed.base} ft.`, ...c.speeds.other.filter((s) => s.value).map((s) => `${s.mode} ${s.value} ft.${s.maneuverability ? ` (${s.maneuverability})` : ''}`)];
   const attackLine = (kind: 'melee' | 'ranged') =>
     c.weapons
@@ -122,7 +108,6 @@ export function statBlock(c: Character, d: Derived): StatBlock {
   });
   const offense: StatLine[] = [{ label: 'Speed', text: speeds.join(', ') }, ...line('Melee', attackLine('melee')), ...line('Ranged', attackLine('ranged')), ...spellLines];
 
-  // --- Statistics
   const skills = c.skills
     .filter((s) => s.ranks > 0 && d.skills[s.id])
     .map((s) => `${d.skills[s.id].label} ${fmt(d.skills[s.id].total)}`)
@@ -160,7 +145,6 @@ export function statBlock(c: Character, d: Derived): StatBlock {
   };
 }
 
-/** The stat block as plain text, for pasting into notes or a chat. */
 export function statBlockText(sb: StatBlock): string {
   const l = (x: StatLine) => (x.label ? `${x.label} ${x.text}` : x.text);
   return [

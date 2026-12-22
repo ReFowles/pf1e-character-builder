@@ -1,5 +1,3 @@
-// Pure roll results: instant and 3D rolls both end up in this shape, so the log
-// treats them the same.
 import type { Total } from '../rules/bonuses';
 import { formatNotation, parseNotation, type Notation } from './notation';
 import { cryptoRng, type Rng } from './rng';
@@ -19,11 +17,8 @@ export interface RollSpec {
   title: string;
   subtitle?: string;
   notation: string;
-  /** Multiplies the whole total (critical hits in "total" mode). Default 1. */
   multiplier?: number;
-  /** Where the flat modifier comes from (shown under the dice). */
   parts?: RollPart[];
-  /** Extra damage thrown with the main dice and added after the multiplier, e.g. { label: 'fire', notation: '1d6' }. */
   extras?: { label: string; notation: string }[];
 }
 
@@ -44,9 +39,7 @@ export interface RollResult {
   modifier: number;
   parts: RollPart[];
   total: number;
-  /** Applied to the total of dice and modifier. */
   multiplier: number;
-  /** Added to the total after the multiplier. */
   extras?: ExtraResult[];
   at: number;
   mode: 'instant' | '3d';
@@ -61,18 +54,15 @@ const diceSum = (dice: DieResult[]) => dice.reduce((s, d) => s + d.sign * d.valu
 
 function parsedExtras(spec: RollSpec) {
   return (spec.extras ?? []).flatMap((e) => {
-    // Extras may be flat amounts (+1 per sneak attack die).
     const n = parseNotation(e.notation, true);
     return n ? [{ label: e.label, n }] : [];
   });
 }
 
-/** Every die a spec throws: the main notation's, then each extra's, in order. */
 export function throwNotation(spec: RollSpec, n: Notation): Notation {
   return { dice: [...n.dice, ...parsedExtras(spec).flatMap((e) => e.n.dice)], modifier: n.modifier };
 }
 
-/** `dice` is the throw from `throwNotation`: the main dice come first, then each extra's. */
 export function buildResult(spec: RollSpec, n: Notation, dice: DieResult[], mode: RollResult['mode']): RollResult {
   const multiplier = spec.multiplier ?? 1;
   let at = diceCount(n);
@@ -98,15 +88,12 @@ export function buildResult(spec: RollSpec, n: Notation, dice: DieResult[], mode
   };
 }
 
-/** Roll right now with the given generator; null for unparsable notation. */
 export function rollInstant(spec: RollSpec, rng: Rng = cryptoRng): RollResult | null {
   const n = parseNotation(spec.notation);
   return n ? buildResult(spec, n, rollDice(throwNotation(spec, n), rng), 'instant') : null;
 }
 
-/** The applied parts of a derived total, in the log's shape (same sources as the hover breakdown). */
 export function partsOf(t: Total): RollPart[] {
-  // "Enhancement" with the type "enhancement" reads as just "(enhancement)"; other typed bonuses keep both.
   const label = (p: { source: string; type: string }) => {
     if (p.type === 'untyped') return p.source;
     return p.source.toLowerCase() === p.type ? `(${p.type})` : `${p.source} (${p.type})`;
@@ -116,7 +103,6 @@ export function partsOf(t: Total): RollPart[] {
 
 export const LOG_CAP = 200;
 
-/** Keep the newest `max` entries. */
 export function capLog(entries: RollResult[], max = LOG_CAP): RollResult[] {
   return entries.length > max ? entries.slice(entries.length - max) : entries;
 }

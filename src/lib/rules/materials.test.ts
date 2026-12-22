@@ -4,7 +4,6 @@ import type { ArmorPiece, Weapon } from '../model/types';
 import { derive } from './derive';
 import { effectiveAcp, gearValue, plainPrice } from './gear';
 
-// One test per material, against the SRD's special materials page.
 const longsword = (extra: Partial<Weapon> = {}): Weapon => ({ ...make.weapon(), name: 'Longsword', price: 15, weight: 4, handedness: 'one-handed', ...extra });
 const breastplate = (extra: Partial<ArmorPiece> = {}): ArmorPiece => ({ ...make.armor('armor'), name: 'Breastplate', price: 200, weight: 30, acBonus: 6, maxDex: 3, checkPenalty: -4, spellFailure: 25, category: 'medium', ...extra });
 const heavyShield = (extra: Partial<ArmorPiece> = {}): ArmorPiece => ({ ...make.armor('shield'), name: 'Heavy wooden shield', price: 7, weight: 10, acBonus: 2, checkPenalty: -2, spellFailure: 15, category: 'heavy shield', ...extra });
@@ -18,13 +17,11 @@ describe('special materials', () => {
     c.armor = [breastplate({ material: 'adamantine' })];
     const d = derive(c);
     expect(d.armorDr).toBe(2);
-    // Masterwork is part of it: check penalty 1 lower.
     expect(d.armor[c.armor[0].id].checkPenalty).toBe(-3);
   });
 
   it('cold iron: twice the weapon price, +2,000 gp for the first enhancement', () => {
     expect(gearValue(longsword({ material: 'cold-iron' }), 'weapon')).toBe(30);
-    // 30 + 300 masterwork + 2,000 (+1) + 2,000 (cold iron surcharge).
     expect(gearValue(longsword({ material: 'cold-iron', enhancement: 1 }), 'weapon')).toBe(4330);
   });
 
@@ -52,7 +49,6 @@ describe('special materials', () => {
     const d = derive(c);
     expect(d.armor[plate.id]).toMatchObject({ weight: 15, maxDex: 5, spellFailure: 15, category: 'light', checkPenalty: -1 });
     expect(d.maxDex).toBe(5);
-    // Light for movement: no speed reduction.
     expect(d.speed.base).toBe(30);
   });
 

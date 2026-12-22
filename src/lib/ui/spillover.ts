@@ -1,12 +1,4 @@
-// Core and Character tab layout: left-column sections stack beside the right column until it
-// ends, then the rest span both columns ("spill over").
-//
-// Usage: <div class="core" use:spillover={{ keepNarrow: 3 }}>. Direct children
-// are the left items in order plus one `.core-right` column. Runs only while
-// the container is a grid (desktop and print); on small screens it clears itself.
-
 export interface SpilloverOptions {
-  /** How many leading left items always stay in the left column. */
   keepNarrow: number;
 }
 
@@ -29,10 +21,6 @@ export function spillover(node: HTMLElement, options: SpilloverOptions) {
     }
   }
 
-  // Measuring needs the grid on screen. While its tab isn't the open one, show
-  // the tab for the length of the measurement (synchronous, so it never paints):
-  // otherwise every height reads 0, and printing from another tab (beforeprint
-  // fires under screen styles) lays the Core page out wrong and spills a blank page.
   function layout() {
     if (node.getClientRects().length) return measure();
     const host = node.closest<HTMLElement>('.screen-hidden');
@@ -45,8 +33,6 @@ export function spillover(node: HTMLElement, options: SpilloverOptions) {
     }
   }
 
-  // Synchronous on purpose: measuring the all-narrow layout and applying the
-  // result happens inside one callback, before paint, so nothing flickers.
   function measure() {
     const { right, items } = parts();
     if (!right || getComputedStyle(node).display !== 'grid') return clear();
@@ -70,7 +56,6 @@ export function spillover(node: HTMLElement, options: SpilloverOptions) {
     }
     items.forEach((el, i) => el.classList.toggle('core-wide', i >= k));
     right.style.gridRow = `1 / span ${k}`;
-    // The last narrow row absorbs any extra right-column height, so no gaps open between left items.
     node.style.gridTemplateRows = `${'auto '.repeat(k - 1)}minmax(auto, 1fr)`;
   }
 
@@ -82,7 +67,6 @@ export function spillover(node: HTMLElement, options: SpilloverOptions) {
   };
   observe();
   layout();
-  // Sections can appear or disappear (hidden in config): re-observe and re-layout.
   const mo = new MutationObserver(() => {
     observe();
     layout();

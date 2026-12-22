@@ -45,9 +45,9 @@ describe('companions', () => {
     const f = deriveCompanion(c, d, cat);
     expect(f.hp.max.total).toBe(Math.floor(d.hp.max.total / 2));
     expect(f.bab).toBe(d.bab);
-    expect(f.saves.will.total).toBe(4); // master's base Will 4 + Wis 10
+    expect(f.saves.will.total).toBe(4);
     expect(f.abilities.int.score).toBe(8);
-    expect(f.ac.normal.total).toBe(10 + 2 + 2 + 3); // Dex, tiny, natural +3
+    expect(f.ac.normal.total).toBe(10 + 2 + 2 + 3);
     expect(f.special).toContain('Speak with master');
     expect(f.skillRanks.available).toBeNull();
   });
@@ -85,7 +85,6 @@ describe('companions', () => {
     for (const l of c.levels) l.gestaltClassId = ftr.id;
     const cat = { ...make.companion('familiar'), masterClassId: k.id };
     const f = deriveCompanion(c, derive(c), cat);
-    // Fighter 5 gives Fort +4 (own Fort at 5 HD is +4 too), Wizard 5 gives Will +4.
     expect([f.saves.fort.total, f.saves.will.total]).toEqual([4, 4]);
     expect(f.saves.fort.parts[0].source).toBe('Base save');
     expect(f.saves.will.parts[0].source).toBe("Master's base save");
@@ -124,7 +123,6 @@ describe('companion progression tables', () => {
     expect(e.skillRanks.available).toBe(16);
     expect(e.abilities.str.score).toBe(16 + 2);
     expect(e.abilities.dex.score).toBe(12 + 2);
-    // 10 + Dex 2 + natural 2 (base form) + armor column 4
     expect(e.ac.normal.total).toBe(10 + 2 + 2 + 4);
     expect(e.saves.fort.total).toBe(4 + 1);
     expect(e.saves.ref.total).toBe(1 + 2);
@@ -140,14 +138,13 @@ describe('companion progression tables', () => {
     let p = deriveCompanion(c, derive(c), ph);
     expect([p.hd, p.bab, p.feats, p.skillRanks.available]).toEqual([7, 7, 4, 14]);
     expect(p.naturalDamage).toBe('1d10');
-    expect(p.abilities.str.score).toBe(12 + 2); // Anger focus
-    expect(p.abilities.dex.score).toBe(14 - 2 + 3); // focus −2, Dex/Cha column +3
+    expect(p.abilities.str.score).toBe(12 + 2);
+    expect(p.abilities.dex.score).toBe(14 - 2 + 3);
     expect(p.abilities.cha.score).toBe(13 + 3);
     expect(p.ac.touch.parts.find((x) => x.type === 'deflection')?.value ?? 0).toBe(0);
     expect(p.special).toContain('DR 5/magic');
     ph.phantom.form = 'incorporeal';
     p = deriveCompanion(c, derive(c), ph);
-    // armor column 6 + Cha mod 3 as deflection, in touch AC too
     expect(p.ac.touch.parts.find((x) => x.type === 'deflection')?.value).toBe(6 + 3);
     expect(p.ac.normal.parts.find((x) => x.type === 'natural')?.value ?? 0).toBe(0);
   });
@@ -158,9 +155,8 @@ describe('companion progression tables', () => {
     dr.drake.subtype = 'fire';
     const d = deriveCompanion(c, derive(c), dr);
     expect([d.hd, d.bab, d.feats, d.skillRanks.available]).toEqual([7, 7, 4, 21]);
-    expect(d.size).toBe('medium'); // tiny → small (5th) → medium (9th)
+    expect(d.size).toBe('medium');
     expect([d.abilities.str.score, d.abilities.dex.score, d.abilities.con.score]).toEqual([8 + 8, 17 - 4, 11 + 4]);
-    // +2 at 3rd, 6th, 9th plus 2 per size step
     expect(d.ac.normal.parts.find((x) => x.type === 'natural')?.value).toBe(6 + 4);
     expect(d.powers).toBe(2 + 1);
     expect(d.saves.will.total).toBe(5);

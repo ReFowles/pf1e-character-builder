@@ -52,7 +52,6 @@ describe('selling', () => {
     const sword = { ...make.weapon(), name: 'Longsword +1', price: 15, enhancement: 1 };
     const daggers = { ...make.weapon(), name: 'Dagger', price: 2, quantity: 4 };
     c.weapons.push(sword, daggers);
-    // 15 + 300 masterwork + 2,000 enhancement.
     expect(gearSaleValue(sword, 'weapon')).toBe(1157.5);
     expect(sellGear(c, daggers, 'weapon', 3)).toBe(3);
     expect(daggers.quantity).toBe(1);

@@ -28,9 +28,7 @@
 
   let host: HTMLDivElement;
   let editor = $state<Editor | null>(null);
-  // Bumped on every transaction so the toolbar's active states re-evaluate.
   let tick = $state(0);
-  /** HTML as TipTap re-serialises it (schema-filtered), used for the printed copy. */
   let printHtml = $state('');
 
   $effect(() => {
@@ -49,14 +47,12 @@
       cancelled = true;
     };
   });
-  // Switching characters swaps the document in place (keyed on the id only, so typing doesn't re-enter here).
   $effect(() => {
     const id = app.char.id;
     const ed = editor;
     if (!ed || !id) return;
     untrack(() => {
       const html = app.char.notes.html;
-      // Kept out of the undo history, so Undo can't bring back the previous character's notes.
       if (ed.getHTML() !== html) ed.chain().setMeta('addToHistory', false).setContent(html, { emitUpdate: false }).run();
       printHtml = ed.getHTML();
     });
@@ -82,7 +78,6 @@
   }
 
   type Tool = { icon: typeof Bold; title: string; on: () => void; is?: () => boolean; can?: () => boolean };
-  // Each inner list is a group, drawn with a divider between groups.
   const GROUPS: Tool[][] = [
     [
       { icon: Bold, title: 'Bold (⌘B)', on: run((e) => e.chain().toggleBold().run()), is: () => active('bold') },
@@ -107,7 +102,6 @@
       { icon: Table, title: 'Insert table', on: run((e) => e.chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()) },
     ],
   ];
-  // Shown while the cursor is in a table. `minus` marks the delete tools with a small minus badge.
   const TABLE_TOOLS: (Tool & { minus?: boolean; danger?: boolean })[] = [
     { icon: BetweenHorizontalEnd, title: 'Add row below', on: run((e) => e.chain().addRowAfter().run()) },
     { icon: BetweenVerticalEnd, title: 'Add column after', on: run((e) => e.chain().addColumnAfter().run()) },
@@ -162,6 +156,5 @@
     </div>
   </div>
   <div bind:this={host} class="notes-host print:hidden"></div>
-  <!-- Printed copy: TipTap re-serialised the stored HTML through its schema, so only known tags remain. -->
   <div class="notes-prose hidden print:block">{@html printHtml}</div>
 </Section>

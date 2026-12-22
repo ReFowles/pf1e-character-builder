@@ -4,10 +4,8 @@
   import { FORMULA_REFS } from '../rules/keys';
 
   interface Props {
-    /** Fixed number used when there is no formula. */
     value: number;
     expr: string;
-    /** Evaluated result, shown when not focused. */
     result: number;
     label: string;
     class?: string;

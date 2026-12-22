@@ -1,4 +1,3 @@
-// TipTap editor factory, loaded on demand so the editor code stays out of the main chunk.
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extension-placeholder';

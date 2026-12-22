@@ -12,7 +12,6 @@
     label: string;
     onpick: (entry: Entry) => void;
     filter?: (entry: Entry) => boolean;
-    /** Secondary text for a result row. */
     detail?: Snippet<[Entry]>;
   }
   let { kind, label, onpick, filter, detail }: Props = $props();
@@ -48,7 +47,6 @@
 </script>
 
 {#if !section.editing}
-  <!-- Find is a structural action: only in the section's edit mode. -->
 {:else if !open}
   <button type="button" class="add-btn print:hidden" onclick={start}>⌕ {label}</button>
 {:else}

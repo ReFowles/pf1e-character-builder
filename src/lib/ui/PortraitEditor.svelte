@@ -4,15 +4,12 @@
   interface Props {
     portrait: string | null;
     name: string;
-    /** Classes for the 3:4 frame (size, rounding...). */
     class?: string;
   }
   let { portrait = $bindable(), name, class: cls = '' }: Props = $props();
 
-  // Output is 3:4 and small enough to keep localStorage happy.
   const OUT_W = 600;
   const OUT_H = 800;
-  // The crop dialog works on a fixed 3:4 frame, whatever size the portrait slot is.
   const FRAME_W = 270;
   const FRAME_H = 360;
 
@@ -34,7 +31,6 @@
 
   function setZoom(z: number) {
     if (!img) return;
-    // Zoom around the frame centre.
     const cx = (FRAME_W / 2 - x) / zoom;
     const cy = (FRAME_H / 2 - y) / zoom;
     zoom = Math.max(minZoom, Math.min(minZoom * 6, z));
@@ -72,7 +68,6 @@
     canvas.width = OUT_W;
     canvas.height = OUT_H;
     const ctx = canvas.getContext('2d')!;
-    // JPEG has no alpha: paint white first so transparent PNGs don't turn black.
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, OUT_W, OUT_H);
     const scale = OUT_W / FRAME_W;
@@ -82,7 +77,6 @@
   }
 </script>
 
-<!-- Click (or drop an image on) the frame to upload; hover for replace/remove. -->
 <div
   class={['group relative aspect-[3/4] overflow-hidden bg-parchment', { 'ring-4 ring-accent ring-inset': dragOver }, cls]}
   role="group"

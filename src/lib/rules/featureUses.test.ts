@@ -39,7 +39,6 @@ describe('class features with uses', () => {
     expect(addFeatureUses(c, barb, feature('Barbarian', 'Rage'))).toBe('ability');
     const rage = c.specialAbilities.at(-1)!;
     expect(rage.origin).toEqual({ kind: 'class', ref: barb.id });
-    // 4 + Con 2 + 2 × (3 − 1) rounds per day.
     expect(derive(c).uses[rage.uses[0].id]).toBe(10);
     expect(addFeatureUses(c, barb, feature('Barbarian', 'Rage'))).toBeNull();
   });
@@ -49,7 +48,6 @@ describe('class features with uses', () => {
     expect(addFeatureUses(c, monk, feature('Monk', 'Stunning Fist'))).toBe('ability');
     const fist = c.specialAbilities.at(-1)!;
     expect(fist.notes).toBe('');
-    // Monk 4 + floor(3 other levels / 4).
     expect(derive(c).uses[fist.uses[0].id]).toBe(4);
   });
 
@@ -67,7 +65,6 @@ describe('class features with uses', () => {
     expect(addFeatureUses(c, monk, ki)).toBe('pool');
     expect(c.specialAbilities.some((x) => x.name === 'Ki Pool')).toBe(false);
     const pool = c.resources.at(-1)!;
-    // floor(4 / 2) + Wis 3.
     expect(derive(c).resources[pool.id]).toBe(5);
     expect(featureOnSheet(c, monk, 'Ki Pool')).toBe(true);
   });

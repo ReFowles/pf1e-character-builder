@@ -19,9 +19,7 @@ describe('custom magic item pricing', () => {
     expect(componentPrice(part('spellPotion', { spellLevel: 1, casterLevel: 1 }))).toBe(50);
     expect(componentPrice(part('spellScroll', { spellLevel: 3, casterLevel: 5 }))).toBe(375);
     expect(componentPrice(part('spellWand', { spellLevel: 0, casterLevel: 1 }))).toBe(375);
-    // Boots of speed-style: command word, haste (3rd, CL 5).
     expect(componentPrice(part('spellCommand', { spellLevel: 3, casterLevel: 5 }))).toBe(27000);
-    // Continuous mage armor (1st, CL 1, hours): 2,000; from a rounds spell it is four times as much; once a day a fifth.
     expect(componentPrice(part('spellContinuous', { spellLevel: 1, casterLevel: 1, duration: 'hours' }))).toBe(2000);
     expect(componentPrice(part('spellContinuous', { spellLevel: 1, casterLevel: 1, duration: 'rounds' }))).toBe(8000);
     expect(componentPrice(part('spellCommand', { spellLevel: 1, casterLevel: 1, perDay: 1 }))).toBe(360);
@@ -30,7 +28,6 @@ describe('custom magic item pricing', () => {
   it('combines parts: the dearest in full and the rest at 1½, double when slotless, then the adjustment', () => {
     const dex = part('ability', { bonus: 4 });
     const con = part('ability', { bonus: 2 });
-    // A belt with +4 and +2: 16,000 + 4,000 × 1.5.
     const belt = buildPrice({ components: [con, dex], slotless: false, adjust: 0 });
     expect(belt.total).toBe(22000);
     expect(belt.parts.map((p) => p.counted)).toEqual([6000, 16000]);

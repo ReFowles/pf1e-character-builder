@@ -1,6 +1,3 @@
-// Dark mode is a per-device preference (not saved with characters). Until the
-// user toggles it, it follows the OS. index.html applies it before first paint.
-
 const KEY = 'pf1e:theme';
 
 function initial(): boolean {

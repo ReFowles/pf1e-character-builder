@@ -26,12 +26,10 @@
   import InfoTips from '../../lib/ui/InfoTips.svelte';
 
   const c = $derived(app.char);
-  /** The armor piece whose settings (special abilities) are open. */
   let settings = $state<SettingsTarget | null>(null);
   const d = $derived(app.d);
   const KEYS = ['ac', 'ac.armor', 'ac.shield', 'ac.natural', 'save', 'save.fort', 'save.ref', 'save.will', 'cmd', 'concealment'];
   const NOTE_KEYS = ['save', 'save.fort', 'save.ref', 'save.will', 'ac', 'cmd'];
-  /** What a piece's material does to it, from the derived values. */
   const materialEffects = (a: ArmorPiece) => {
     const x = d.armor[a.id];
     if (!x || !a.material) return '';
@@ -45,7 +43,6 @@
     ].filter(Boolean);
     return `${MATERIALS[a.material].name}: ${effects.join(' · ')}`;
   };
-  /** Stashing armor takes it off: it can't be worn while away. */
   function stash(a: ArmorPiece, away: boolean) {
     a.notCarried = away;
     if (away) a.equipped = false;
@@ -56,7 +53,6 @@
       : 'Miss chance from concealment (blur 20%, displacement 50%). Macros can raise it with the concealment key.',
   );
 
-  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
   const TIPS = [
     ['Hardness and HP (Edit)', 'Hardness and hit points of the item. Leave them blank to use the default for its type, material and enhancement; the HP box on the left is hit points left. A damaged item shows "hp left/max" and is broken at half its hit points.'],
     ['Natural armor (field)', 'Base natural armor (race, form). Bonuses to it, such as an amulet of natural armor, go in the AC bonus list as Natural armor.'],

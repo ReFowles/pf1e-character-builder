@@ -1,7 +1,3 @@
-// Prestige classes that advance an existing spellcasting class ("+1 level of
-// existing arcane spellcasting class"). Keyed by the class id (slug of its
-// name). Levels are the prestige class's own levels 1–10 that advance; the
-// Prestigious Spellcaster feat is "tick one more level" on the sheet.
 import type { Character, ClassDef } from '../model/types';
 import { slug } from '../slug';
 import { levelClassIds } from './gestalt';
@@ -55,7 +51,6 @@ export const CASTING_ADVANCE: Record<string, CastingAdvance> = {
   'umbral-court-agent': { which: 'any', levels: SKIP_5_9 },
 };
 
-/** Spell type of the base class presets that cast spells. */
 export const PRESET_SPELL_TYPE: Record<string, SpellType> = {
   wizard: 'arcane',
   sorcerer: 'arcane',
@@ -90,19 +85,16 @@ export function castingAdvanceFor(k: Pick<ClassDef, 'name' | 'presetId'>): Casti
 
 export const spellTypeOf = (k: ClassDef): SpellType | undefined => k.spellType ?? PRESET_SPELL_TYPE[k.presetId ?? ''] ?? PRESET_SPELL_TYPE[slug(k.name)];
 
-/** Casting classes (ones with a spell block) this advancement can apply to. */
 export function eligibleCastingClasses(c: Character, adv: CastingAdvance): ClassDef[] {
   const cast = c.classes.filter((k) => !k.prestige && c.spellcasting.some((b) => b.classId === k.id));
   if (adv.which === 'any' || adv.which === 'both') return cast;
   return cast.filter((k) => (spellTypeOf(k) ?? adv.which) === adv.which);
 }
 
-/** Which of the character's levels this is for a class (1 for the first level taken in it); either side of a gestalt level counts. */
 export function prestigeLevelOf(c: Pick<Character, 'gestalt' | 'classes' | 'levels'>, i: number, classId = c.levels[i].classId): number {
   return c.levels.slice(0, i + 1).filter((l) => levelClassIds(c, l).includes(classId)).length;
 }
 
-/** Default casting classes a prestige level advances: by the class table, first arcane + first divine for "both". */
 export function defaultSpellAdvance(c: Character, k: ClassDef, prestigeLevel: number): string[] {
   const adv = k.castingAdvance;
   if (!adv || !adv.levels.includes(prestigeLevel)) return [];
@@ -115,11 +107,6 @@ export function defaultSpellAdvance(c: Character, k: ClassDef, prestigeLevel: nu
   return eligible[0] ? [eligible[0].id] : [];
 }
 
-/**
- * Default casting advancement for level i from every class it advances (both
- * sides of a gestalt level). A class levelled on this level's other side
- * already gains its caster level, so it isn't advanced twice.
- */
 export function levelSpellAdvance(c: Character, i: number): string[] {
   const own = levelClassIds(c, c.levels[i]);
   const ids = own.flatMap((id) => {

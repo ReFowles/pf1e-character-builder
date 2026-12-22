@@ -4,7 +4,6 @@ import type { BabProgression, Character } from '../model/types';
 import { derive } from './derive';
 import { classUnarmedDice, ensureUnarmed, flurries, hasUnarmedSource, unarmedProgression, unarmedStrike } from './unarmed';
 
-/** A character with `levels` in one class (by preset id), Str 10, and an unarmed strike row. */
 function withClass(presetId: string, levels: number, bab: BabProgression = '3/4', archetypes: string[] = []): Character {
   const c = newCharacter();
   const k = { ...make.classDef(), name: presetId, presetId, bab, archetypes };
@@ -64,7 +63,6 @@ describe('flurries', () => {
     const f = { ...make.classDef(), name: 'Fighter', bab: 'full' as const };
     c.classes.push(f);
     c.levels.push(make.level(f.id), make.level(f.id));
-    // BAB 3 (monk 4) + 2 (fighter 2) = 5; flurry BAB 4 + 2 = 6.
     expect(flurries(c, levelsOf(c), 5)[0].attacks).toEqual([4, 4, -1]);
   });
 
@@ -116,9 +114,7 @@ describe('archetypes', () => {
     expect(dice(withClass('warpriest', 8, '3/4', ['Sacred Fist']))).toBe('1d10');
     expect(dice(withClass('magus', 4, '3/4', ['Esoteric']))).toBe('1d8');
     expect(dice(withClass('magus', 4, '3/4', ['Iron-Ring Striker']))).toBe('1d8');
-    // Half paladin level, minimum 1.
     expect([1, 3, 8].map((n) => prog('paladin', 'Iroran Paladin', n)?.level)).toEqual([1, 1, 4]);
-    // From 3rd level, bloodrager level − 2.
     expect([2, 3, 10].map((n) => prog('bloodrager', 'Bloody-Knuckled Rowdy', n)?.level)).toEqual([undefined, 1, 8]);
     expect(prog('fighter', 'Sacred Fist', 5)).toBeNull();
   });
@@ -139,7 +135,6 @@ describe('archetypes', () => {
   });
 
   it('stack only where the text says so', () => {
-    // Brawling Blademaster samurai levels add to monk levels: 4 + 4 = 8.
     const c = withClass('monk', 4);
     const s = { ...make.classDef(), name: 'Samurai', presetId: 'samurai', bab: 'full' as const, archetypes: ['Brawling Blademaster'] };
     c.classes.push(s);
@@ -154,7 +149,6 @@ describe('archetypes', () => {
     }
     const strangler = withClass('brawler', 5, 'full', ['Strangler']);
     expect(flurries(strangler, levelsOf(strangler), 5)).toEqual([]);
-    // Sacred Fist: as the monk's, on the warpriest's own BAB.
     const fist = withClass('warpriest', 8, '3/4', ['Sacred Fist']);
     expect(flurries(fist, levelsOf(fist), 6)[0]).toMatchObject({ name: 'Flurry of Blows', attacks: [4, 4, -1, -1] });
     const ascetic = withClass('kineticist', 1, '3/4', ['Elemental Ascetic']);

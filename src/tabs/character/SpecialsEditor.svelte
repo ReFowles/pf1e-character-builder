@@ -5,12 +5,9 @@
   import NumInput from '../../lib/ui/NumInput.svelte';
   import Select from '../../lib/ui/Select.svelte';
 
-  // Special abilities on a weapon, armor piece, shield or ammunition: picked from the
-  // common ones or typed in. Each is priced as extra enhancement or as a flat amount.
   interface Props {
     specials: GearSpecial[];
     what: SpecialFor;
-    /** The weapon they are on: abilities that add damage dice (flaming) add an Extra damage row to it. */
     weapon?: Weapon | null;
   }
   let { specials = $bindable(), what, weapon = null }: Props = $props();
@@ -28,7 +25,6 @@
   }
   function remove(i: number) {
     const def = findSpecial(specials[i].name, what);
-    // Its damage dice leave with it.
     if (weapon && def?.damage) weapon.extraDamage = weapon.extraDamage.filter((x) => x.type !== specialDamageType(def));
     specials.splice(i, 1);
   }

@@ -27,7 +27,6 @@
 
   function reset(per: UsePeriod) {
     for (const a of c.specialAbilities) for (const u of a.uses) if (u.per === per) u.used = 0;
-    // Pools (ki, grit…) refill with rest, so a new day refills them too.
     if (per === 'day') refillPools(c);
     app.notify(per === 'day' ? 'New day: per-day uses reset and pools refilled.' : `Reset all per-${per} uses.`);
   }
@@ -36,7 +35,6 @@
   const pool = (k: PoolCost) => poolState(c, app.d.resources, k.resourceId);
 
   const consumables = $derived(consumableRows(c.items));
-  // Potions and wands of buff spells can switch their macro on as they're used.
   let buffs = $state<DbBuff[]>([]);
   $effect(() => {
     if (consumables.length && !buffs.length) loadDb('buffs').then((x) => (buffs = x)).catch(() => {});

@@ -5,12 +5,10 @@
   import InfoPopover from './InfoPopover.svelte';
   import InfoTips from './InfoTips.svelte';
 
-  // Import and export live in Settings → Help & data.
   const ACTIONS: { label: string; title?: string; run: () => void }[] = [
     { label: 'Print / PDF', title: 'Print, or choose “Save as PDF” in the print dialog', run: () => print() },
   ];
 
-  /** The hover tooltips of this bar, spelled out for the ℹ popover (phones have no hover). */
   const TIPS = [
     ['Character', 'Switch to another saved character. Characters are saved in this browser.'],
     ['+ (New character)', 'Start a new blank character and switch to it.'],

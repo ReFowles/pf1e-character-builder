@@ -8,36 +8,24 @@
 
   interface Props {
     items: T[];
-    /** Number of data columns rendered by `row` (for the blank print row). */
     cols: number;
     head: Snippet;
     row: Snippet<[T, number]>;
-    /** Full-width line under each row (notes, descriptions). */
     detail?: Snippet<[T, number]>;
-    /** Whether an item's detail line prints (e.g. only when it has text). Defaults to always. */
     detailPrints?: (item: T) => boolean;
-    /** Whether an item's detail line shows at all (e.g. only in edit mode or once it has text). Defaults to always. */
     detailShows?: (item: T) => boolean;
-    /** Box each item (row plus detail line) like a card. Needs `detail`. */
     cards?: boolean;
-    /** Captions for the blank print row's cells, in column order (card tables, which have no header row). */
     printLabels?: string[];
-    /** Adds a gear button to each row's edit-mode actions, for settings that don't fit on the row. */
     onsettings?: (item: T) => void;
     onadd?: () => void;
-    /** Extra controls beside the add button (e.g. a database search). */
     tools?: Snippet;
-    /** Needed when `items` is a filtered view rather than the source array. */
     onremove?: (item: T) => void;
     reorder?: boolean;
     addLabel?: string;
     empty?: string;
     class?: string;
-    /** Items left out outside edit mode (and so off the printed sheet); dimmed in edit mode. */
     hidden?: (item: T) => boolean;
-    /** Items shown dimmed (stashed away). */
     dimmed?: (item: T) => boolean;
-    /** Adds an eye button to each row's edit-mode actions. */
     toggleHidden?: (item: T) => void;
   }
   let {
@@ -63,14 +51,12 @@
     toggleHidden,
   }: Props = $props();
   const off = (item: T) => hidden?.(item) ?? false;
-  /** Dimmed like a hidden row: hidden in edit mode, or stashed. */
   const dim = (item: T) => off(item) || (dimmed?.(item) ?? false);
 
   const section = useSection();
 </script>
 
 <div>
-  <!-- Rows drag by their ⠿ handle (pointer events, so touch works too). -->
   <table class={['dyn-table', cls, { cards, 'dyn-lines': !cards }]} use:sortable={{ onmove: (from, to) => moveItem(items, from, to) }}>
     <thead>
       <tr>
@@ -81,7 +67,6 @@
     {#snippet actions(item: T, i: number)}
       {#if section.editing}
         <td class="row-actions w-px print:hidden">
-          <!-- Handle, up, down, eye, remove; card tables stack them in two lines of three to save column width. -->
           <div class={cards ? 'grid grid-cols-[repeat(3,auto)]' : 'flex'}>
             {#if reorder}
               <span class="icon-btn cursor-grab touch-none select-none" data-sort-handle title="Drag to reorder" aria-hidden="true">⠿</span>
@@ -100,7 +85,6 @@
       {/if}
     {/snippet}
     {#if detail}
-      <!-- One tbody per item keeps a row and its detail line together across page breaks. -->
       {#each items as item, i (item.id)}
         {#if cards && (section.editing || !off(item)) && items.slice(0, i).some((x) => section.editing || !off(x))}<tbody aria-hidden="true"><tr class="card-gap"><td colspan={cols + (section.editing ? 1 : 0)}></td></tr></tbody>{/if}
         {@const shows = !detailShows || detailShows(item)}
@@ -134,7 +118,6 @@
       {#if !items.length}
         <tr class="print:hidden"><td colspan={cols + 1} class="py-2 text-center text-sm italic opacity-60">{empty}{#if onadd || tools}<EditHint />{/if}</td></tr>
       {/if}
-      <!-- One blank row on paper for handwritten additions. -->
       <tr class="print-row hidden print:table-row">
         {#each { length: cols }, c (c)}<td>{#if printLabels?.[c]}<span class="field-label block whitespace-nowrap">{printLabels[c]}</span>{:else}&nbsp;{/if}</td>{/each}
       </tr>

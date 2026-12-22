@@ -1,11 +1,8 @@
 <script lang="ts">
   import Subsection from './Subsection.svelte';
 
-  // The hover tooltips of a section, written out for the ℹ popover so phones can read them too.
   interface Props {
-    /** Heading above the list. */
     title?: string;
-    /** Each control or column and what it does. */
     tips: readonly (readonly [label: string, text: string])[];
   }
   let { title = 'Controls and options', tips }: Props = $props();

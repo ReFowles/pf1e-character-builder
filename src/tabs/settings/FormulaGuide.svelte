@@ -21,9 +21,7 @@
       { ref: `@${a}.mod`, meaning: `${ABILITY_NAMES[a]} modifier`, key: `${a}.mod` },
     ]),
   ]);
-  /** Class level references for this character, e.g. class.arcane-trickster.level. */
   const classRefs = $derived(Object.keys(vars).filter((k) => k.startsWith('class.') && k.endsWith('.level')));
-  /** Macro dice references for this character, e.g. macro.sneak-attack.dice. */
   const macroRefs = $derived(Object.keys(vars).filter((k) => k.startsWith('macro.')));
 
   const FUNCS = [
@@ -50,7 +48,6 @@
     { what: 'At least one use', f: 'max(1, @wis.mod)', where: 'Special ability max uses' },
   ];
 
-  /** Bonus keys grouped for the reference table. */
   const GROUPS: { title: string; test: (k: string) => boolean }[] = [
     { title: 'Ability scores', test: (k) => k.startsWith('ability.') },
     { title: 'Offense', test: (k) => /^(attack|damage|cmb)/.test(k) },

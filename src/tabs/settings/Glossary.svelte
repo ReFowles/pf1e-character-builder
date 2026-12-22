@@ -2,7 +2,6 @@
   import Subsection from '../../lib/ui/Subsection.svelte';
   import Section from '../../lib/ui/Section.svelte';
 
-  /** Abbreviations that appear as column labels or on stat boxes, grouped by where you meet them. */
   const GROUPS: { title: string; terms: { abbr: string; meaning: string }[] }[] = [
     {
       title: 'Weapons & armor',

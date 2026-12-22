@@ -8,8 +8,6 @@ type Plain = Record<string, unknown>;
 const isPlain = (v: unknown): v is Plain =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-// Item factories for array collections, keyed by path. Imported rows are
-// merged over a fresh item so missing fields get defaults.
 const ITEM_FACTORIES: Record<string, () => unknown> = {
   classes: make.classDef,
   levels: () => make.level(),
@@ -58,7 +56,6 @@ function merge(def: unknown, val: unknown, path: string): unknown {
   if (isPlain(def)) {
     if (!isPlain(val)) return def;
     const out: Plain = {};
-    // Keep unknown keys too, so open-ended maps (ui.sections) survive.
     for (const k of new Set([...Object.keys(def), ...Object.keys(val)])) {
       out[k] = merge(def[k], val[k], path ? `${path}.${k}` : k);
     }
@@ -70,11 +67,9 @@ function merge(def: unknown, val: unknown, path: string): unknown {
     return factory ? val.map((v) => merge(factory(), v, path)) : val;
   }
   if (def === null || def === undefined) return val;
-  // Primitive: keep the incoming value only if it has the same type.
   return typeof val === typeof def ? val : def;
 }
 
-/** Bring any stored or imported data up to the current Character shape. */
 export function normalize(raw: unknown): Character {
   const data = migrate(isPlain(raw) ? raw : {});
   const merged = merge(newCharacter(), data, '') as Character;
@@ -84,7 +79,6 @@ export function normalize(raw: unknown): Character {
   return merged;
 }
 
-/** Drop saved textarea heights for items that no longer exist ("<section>:<itemId>:<field>"). */
 function pruneTextSizes(c: Character) {
   const ids = new Set<string>();
   const walk = (v: unknown) => {
@@ -101,7 +95,6 @@ function pruneTextSizes(c: Character) {
   }
 }
 
-/** Resources migrated from "uses left" with a formula max: spent = resolved max − left. */
 function resolveLegacyResources(c: Character) {
   type Legacy = Character['resources'][number] & { legacyCurrent?: number };
   const pending = (c.resources as Legacy[]).filter((r) => typeof r.legacyCurrent === 'number');

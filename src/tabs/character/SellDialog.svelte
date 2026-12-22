@@ -1,7 +1,6 @@
 <script lang="ts" module>
   import type { ArmorPiece, Item, Weapon } from '../../lib/model/types';
 
-  /** What's being sold: gear from Equipment, or a weapon or armor piece. */
   export type SaleTarget = { kind: 'item'; item: Item } | { kind: 'weapon'; piece: Weapon } | { kind: 'armor'; piece: ArmorPiece };
 </script>
 
@@ -13,8 +12,6 @@
   import NumInput from '../../lib/ui/NumInput.svelte';
   import { gp } from '../../lib/ui/format';
 
-  // Sell from Equipment: how many (for a stack) and whether a container's contents go
-  // too. The gp lands in carried coins; the toast offers Undo.
   interface Props {
     target: SaleTarget | null;
   }
@@ -51,7 +48,6 @@
   function sell() {
     if (!target || count <= 0) return;
     const charId = c.id;
-    // Linked macros and special abilities leave with an item, so Undo puts them back too.
     const before = $state.snapshot({ items: c.items, weapons: c.weapons, armor: c.armor, macros: c.macros, specialAbilities: c.specialAbilities, coins: c.currency.carried });
     const sold = quantity > 1 ? `${count}× ${name}` : name;
     const earned = target.kind === 'item' ? sellItem(c, target.item, { count, withContents }) : sellGear(c, target.piece, target.kind, count);

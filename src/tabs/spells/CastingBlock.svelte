@@ -36,12 +36,10 @@
   const c = $derived(app.char);
   const d = $derived(app.d.spellcasting[b.id]);
 
-  // Buff spells (bless, haste) can become macros; the buff list loads once a block has spells.
   let buffs = $state<DbBuff[]>([]);
   $effect(() => {
     if (b.spells.length && !buffs.length) loadDb('buffs').then((x) => (buffs = x)).catch(() => {});
   });
-  /** The buff behind a spell, when the sheet has no macro for it yet. */
   const buffToAdd = (s: SpellEntry) => {
     const buff = s.name.trim() ? findBuff(buffs, s.name) : undefined;
     return buff && !macroFor(c, buff) ? buff : undefined;
@@ -54,7 +52,6 @@
   const ranges = $derived(spellRanges(d?.casterLevel ?? 0));
   const manual = $derived(!b.table);
   let showAll = $state(false);
-  // Wide screens and print split the slot table into 0–4 and 5–9 (matches `print` too, so it follows printing).
   let wide = $state(false);
   $effect(() => {
     const mq = matchMedia('(min-width: 1024px), print');
@@ -82,12 +79,10 @@
   };
   const presetId = $derived(c.classes.find((k) => k.id === b.classId)?.presetId ?? '');
   const castable = (lvl: number) => d?.slots[lvl] != null || d?.known[lvl] != null || b.spells.some((s) => s.level === lvl);
-  // Manual blocks always show every level so slots can be entered anywhere.
   const levels = $derived(ORD.map((_, lvl) => lvl).filter((lvl) => manual || showAll || castable(lvl)));
 
   const split = $derived(wide && levels.some((l) => l > 4) && levels.some((l) => l <= 4));
 
-  // Offer the class's usual details (domains, school...) until any detail exists.
   const suggested = $derived(b.details.length ? ['Detail'] : (DETAIL_PRESETS[presetId] ?? ['Detail']));
   function addDetails() {
     for (const label of suggested) b.details.push({ id: uid(), label, value: '' });
@@ -100,7 +95,6 @@
 
   const spellsAt = (lvl: number, domain = false) => b.spells.filter((s) => s.level === lvl && !!s.domain === domain);
 
-  // Spell lists are keyed by class (wizard, sorcerer...). Unchained presets map to their list.
   const classKey = $derived.by(() => {
     const k = c.classes.find((x) => x.id === b.classId);
     if (!k) return '';
@@ -125,7 +119,6 @@
   }
   const removeSpell = (s: SpellEntry) => b.spells.splice(b.spells.indexOf(s), 1);
 
-  // Spells with a rollable attack or damage show them in the Rolls column; the editor opens per spell.
   let rollEditor = $state<Record<string, boolean>>({});
   const spellName = (s: SpellEntry) => s.name || 'Spell';
   const touch = (s: SpellEntry) => (s.attack === 'melee' ? 'melee touch' : 'ranged touch');
@@ -148,7 +141,6 @@
       ],
     });
   }
-  /** Situational notes for a casting stat (Elven Magic's +2 vs spell resistance). */
   const castNotes = (keys: string[]) => app.d.notes.casting.filter((n) => keys.includes(n.key));
 
   const TIPS = [
@@ -370,7 +362,6 @@
   {/snippet}
   <EditMode>
   {#snippet children(editing)}
-  <!-- Slot table on the left on wide screens and paper; below the info on phones. -->
   <div class="grid items-start gap-2 lg:grid-cols-[auto_minmax(0,1fr)] print:grid-cols-[auto_minmax(0,1fr)]">
     <div class="flex min-w-0 flex-col gap-2">
       {#if editing}
@@ -399,7 +390,6 @@
               <div class="field-label">CL</div>
             </div>
           {:else}
-            <!-- No class: the base caster level is entered directly (it also picks the spell table row). -->
             <div class="stat" title="Caster level{d && d.casterLevel !== b.casterLevel ? ` (${d.casterLevel} with misc and bonuses)` : ''}">
               <NumInput class="stat-value h-7 w-full border-transparent bg-transparent" bind:value={b.casterLevel} aria-label="Caster level" />
               <div class="field-label">CL</div>
@@ -456,7 +446,6 @@
 
     <div class="spell-table-box lg:order-first print:order-first">
   {#if split}
-    <!-- Wide screens and paper: levels 0–4 and 5–9 side by side. -->
     <div class="flex items-start gap-3">
       {@render slotTable(levels.filter((l) => l <= 4))}
       {@render slotTable(levels.filter((l) => l > 4))}

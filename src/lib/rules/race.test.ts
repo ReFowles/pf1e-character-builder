@@ -45,7 +45,6 @@ describe('applyRace', () => {
     applyRace(c, race('Elf'));
     expect(c.info.size).toBe('medium');
     expect(c.abilities.str.racial).toBe(0);
-    // Halfling racial rows go; rows of other types the player added stay.
     expect(c.bonuses.map((b) => [b.source, b.type])).toEqual(expect.arrayContaining([['Halfling', 'luck']]));
     expect(c.bonuses.some((b) => b.source === 'Halfling' && b.type === 'racial')).toBe(false);
     expect(c.info.languages.filter((l) => l.toLowerCase() === 'common')).toHaveLength(1);
@@ -92,7 +91,6 @@ describe('alternate racial traits', () => {
 
   it('names the standard traits each alternate replaces', () => {
     expect(alt('Elf', 'Behind the Veil').replaces).toEqual(['Low-Light Vision']);
-    // "Darkvision" in the book means the drow's Superior Darkvision.
     expect(race('Drow').alternates!.some((a) => a.replaces.includes('Superior Darkvision'))).toBe(true);
     for (const r of races) for (const a of r.alternates ?? []) expect(r.traits.some((t) => t.name === a.name)).toBe(false);
   });
@@ -155,7 +153,6 @@ describe('spell-like racial traits', () => {
     expect(c.traits.filter((t) => t.kind === 'racial').map((t) => t.name)).toEqual(['Spell-Like Abilities (Su)']);
     expect(spells(c)).toEqual([['Dancing Lights', [1]], ['Darkness', [1]], ['Faerie Fire', [1]]]);
     expect(c.specialAbilities.every((x) => x.source === 'Drow')).toBe(true);
-    // Adding again changes nothing.
     addRacialTrait(c, 'Drow', trait('Drow', 'Spell-Like Abilities (Su)'));
     expect(c.specialAbilities).toHaveLength(3);
     removeRacialTrait(c, 'Drow', trait('Drow', 'Spell-Like Abilities (Su)'));

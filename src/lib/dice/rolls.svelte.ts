@@ -1,4 +1,3 @@
-// Roll log store and the one entry point for rolling anything on the sheet.
 import { prefs } from '../prefs.svelte';
 import { app } from '../state.svelte';
 import { readJson } from '../storage/json';
@@ -14,11 +13,9 @@ function load(): RollResult[] {
 }
 
 class RollLog {
-  /** Oldest first. */
   entries = $state<RollResult[]>(load());
   unread = $state(0);
   open = $state(false);
-  /** A 3D roll is in flight. */
   busy = $state(false);
 
   add(r: RollResult) {
@@ -27,7 +24,6 @@ class RollLog {
     localStorage.setItem(KEY, JSON.stringify($state.snapshot(this.entries)));
   }
 
-  /** Delete one logged roll. */
   remove(id: string) {
     this.entries = this.entries.filter((e) => e.id !== id);
     localStorage.setItem(KEY, JSON.stringify($state.snapshot(this.entries)));
@@ -47,7 +43,6 @@ class RollLog {
 
 export const rolls = new RollLog();
 
-/** Roll a spec (3D when enabled, instant otherwise or on any 3D failure), log it and toast the total. */
 export async function roll(spec: RollSpec): Promise<RollResult | null> {
   const n = parseNotation(spec.notation);
   if (!n) {
@@ -56,7 +51,6 @@ export async function roll(spec: RollSpec): Promise<RollResult | null> {
   }
   let result: RollResult | null = null;
   const thrown = throwNotation(spec, n);
-  // The 3D set has the standard dice only; anything else (custom-sided dice) rolls instantly.
   if (prefs.dice.threeD && !rolls.busy && thrown.dice.every((t) => THREE_D_SIDES.has(t.sides))) {
     rolls.busy = true;
     try {

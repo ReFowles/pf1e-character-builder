@@ -1,5 +1,3 @@
-// Drive the real UI and confirm inputs cascade into derived values.
-// Usage: node scripts/checks.ts [--url http://localhost:5173]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium, type Locator, type Page } from 'playwright';
@@ -38,29 +36,23 @@ function check(desc: string, ok: boolean, detail = '') {
 }
 const chipsHave = (name: string, chips: string[]) => chips.some((c) => c.trim() === name);
 const hpMax = () => page.locator('[data-section=hp] [data-hp-max]');
-/** Switch to a sheet tab by its label (the gear tab is "Settings"). */
 const goTab = (name: string) => page.locator('nav').getByRole('button', { name, exact: true }).click();
 const openSettings = () => goTab('Settings');
-/** Open the classes section's Level history table (a toggle, so only click when it's closed). */
 const openLevelHistory = async () => {
   const btn = page.getByRole('button', { name: /^Level history/ });
   if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
 };
-/** Toggle a section's Edit mode (structural controls only show while editing). */
 const toggleEdit = (section: string) => page.locator(`[data-section=${section}] .section-head`).getByRole('button', { name: /^(Edit|Done editing) / }).click();
-/** Choose an option from a custom Select (combobox button + popover listbox). */
 const pick = async (combo: Locator, option: string) => {
   await combo.click();
   await page.locator('.select-list:popover-open').getByRole('option', { name: option, exact: true }).click();
 };
-/** Picking a class opens its progression table; + Level opens the level-up checklist. */
 const closeProgression = () => page.getByRole('dialog', { name: /progression$/ }).getByRole('button', { name: 'Close' }).click();
 const closeChecklist = () => page.getByRole('dialog', { name: /checklist$/ }).getByRole('button', { name: 'Done', exact: true }).click();
 const skillTotal = (name: string) =>
   page.locator('[data-section=skills] table').last().locator('tr', { hasText: name }).locator('td').nth(4);
 
 await page.goto(`${args.url}/#core`);
-// Valeros wears a ring of protection +1 and a cloak of resistance +1 (item effects): +1 AC, touch AC and saves.
 console.log('— baseline');
 await expectStat('AC', '21');
 await expectStat('Melee', '+3');
@@ -137,7 +129,6 @@ await expectText('Load', totals.locator('td').nth(1), /124\.06 lb \(medium\)/i);
 const gpEach = page.getByLabel('Value each in gp').last();
 await gpEach.fill('100');
 await gpEach.blur();
-// 765.2 gp of gear and coins, plus the +1 longsword's masterwork and enhancement cost (300 + 2,000).
 await expectText('Wealth', totals.locator('td').nth(2), /^3,265\.2 gp$/);
 
 console.log('— persistence after reload');
@@ -166,7 +157,6 @@ await page.getByRole('button', { name: '⌕ Find weapon' }).click();
 await page.getByLabel('Find weapon').fill('greatsword');
 await page.getByRole('option', { name: /^Greatsword/ }).first().click();
 const gs = page.locator('[data-section=offense] .group').last();
-// Str +3 × 1.5 = +4, Power Attack +4 at BAB 4.
 const dice = await gs.getByLabel('Damage dice').inputValue();
 await expectText(`Greatsword damage (${dice})`, gs.locator('.field').nth(2), /^\+8/);
 check('greatsword dice', dice === '2d6', dice);
@@ -191,7 +181,6 @@ console.log('— hero points rule');
 await openSettings();
 const heroRule = page.getByRole('checkbox', { name: 'Hero points', exact: true });
 const heroBox = page.locator('[data-section=readiness]').getByLabel('Hero points');
-// The fixture predates the rule, so migration leaves it on.
 check('older characters keep hero points', (await heroRule.isChecked()) && (await heroBox.count()) === 1);
 await heroRule.uncheck();
 await goTab('Core');
@@ -264,7 +253,6 @@ await closeProgression();
 await toggleEdit('classes');
 const addSpellSection = async () => {
   await openSettings();
-  // The list of spellcasting sections sits under the Spells tab's checkbox while it is ticked.
   await page.getByRole('checkbox', { name: 'Spells tab', exact: true }).check();
   await page.getByRole('button', { name: '+ Spellcasting section' }).click();
   await goTab('Spells');
@@ -288,7 +276,6 @@ await expectText('Other caster level', other.locator('.stat', { hasText: 'Cnc' }
 const misc1 = other.getByLabel('Misc slots level 1');
 await misc1.fill('2');
 await misc1.blur();
-// Int 12 (+1) adds a bonus 1st-level spell: 0 base + 1 bonus + 2 misc.
 await expectText('Other caster 1st level', other.getByText(/^DC \d+ · \d+\/day$/), /3\/day/);
 
 console.log('— dark mode');
@@ -314,7 +301,7 @@ const offenseEdit = page.locator('[data-section=offense] .section-head').getByRo
 if ((await offenseEdit.getAttribute('aria-pressed')) === 'true') await offenseEdit.click();
 const longswordDamage = page.locator('[data-section=offense] .field', { has: page.locator('.field-label', { hasText: /^Damage$/ }) }).first();
 const acBefore = await page.locator('.stat', { has: page.locator('.field-label', { hasText: /^AC$/ }) }).first().locator('.stat-value').innerText();
-await macros.locator('.section-head button').first().click(); // collapsed by the collapse check
+await macros.locator('.section-head button').first().click();
 await toggleEdit('macros');
 await pick(page.getByLabel('Add macro from library'), 'Enlarge Person');
 await toggleEdit('macros');
@@ -384,7 +371,6 @@ await expectText('aura strength follows caster level', auras, /\(faint\)/);
 await toggleEdit('equipment');
 
 console.log('— consumables');
-// The wand lists under Abilities & Consumables; Use spends a charge from the item in Equipment.
 await goTab('Core');
 const consumables = page.getByRole('list', { name: 'Consumables' });
 const wandLine = consumables.locator('li', { hasText: 'Wand of Cure Light Wounds (CL 1)' });
@@ -394,7 +380,6 @@ await expectText('Use spends a charge', wandLine, /49 charges/);
 check('section is titled Abilities & Consumables', (await page.locator('[data-section=special] .section-head').getByText('Abilities & Consumables').count()) === 1);
 await goTab('Character');
 check('the charge comes off the item in Equipment', (await wandRow.locator('input[aria-label*="charges"]').inputValue()) === '49');
-// Switched to a stack and used up, it offers to leave your gear.
 await wandRow.getByRole('button', { name: /^Settings for / }).click();
 await pick(page.getByRole('dialog', { name: 'Wand of Cure Light Wounds (CL 1)' }).getByLabel('Used up'), 'One at a time');
 await page.getByRole('dialog', { name: 'Wand of Cure Light Wounds (CL 1)' }).getByRole('button', { name: 'Close' }).click();
@@ -423,7 +408,7 @@ const trayNotation = await tray.locator('.font-mono').first().innerText();
 const trayDice = (await tray.getAttribute('data-dice'))?.split(',') ?? [];
 check('tray rolls 2d6+1d20 as one entry', trayNotation === '2d6+1d20' && trayDice.length === 3, `${trayNotation}, ${trayDice.length} dice`);
 check('tray resets after rolling', (await page.getByRole('button', { name: 'Roll', exact: true }).isDisabled()) === true);
-await expectStat('Initiative', initText); // rollables add no text
+await expectStat('Initiative', initText);
 await page.getByRole('button', { name: 'Close', exact: true }).click();
 
 console.log('— spell rolls');
@@ -463,7 +448,7 @@ await page.keyboard.type('# Session 1');
 await page.keyboard.press('Enter');
 await page.keyboard.type('Met the **baron**.');
 await expectText('Heading from markdown shortcut', page.locator('[data-section=notes] .ProseMirror h1'), /^Session 1$/);
-await page.waitForTimeout(600); // autosave debounce
+await page.waitForTimeout(600);
 await page.reload();
 await goTab('Notes');
 await expectText('Notes persist after reload', page.locator('[data-section=notes] .ProseMirror strong'), /^baron$/);
@@ -478,7 +463,6 @@ await page.getByRole('button', { name: '+ Companion' }).click();
 await goTab('Companions');
 const comp = page.locator('[data-section^=companion-]').first();
 await expectText('Companion title', comp.locator('.section-head h2'), /animal companion/i);
-// Linked to Fighter 4: animal companion level 4 = 4 HD, BAB +3.
 await expectText('Companion summary', comp.locator('p.text-sm').first(), /4 HD · level 4/);
 await expectText('Companion BAB', comp.locator('.stat', { has: page.locator('.field-label', { hasText: /^BAB$/ }) }).locator('.stat-value'), /^\+3$/);
 
@@ -492,7 +476,6 @@ await comp.getByRole('button', { name: '⌕ Find archetype' }).click();
 await comp.getByLabel('Find archetype').fill('bodyguard');
 await comp.getByRole('option', { name: /^Bodyguard/ }).first().click();
 await compEdit();
-// Bodyguard: Shared Vigilance for share spells, Tenacious Guardian (3rd) for evasion; Uncanny Dodge only comes at 9th.
 const withArchetype = await compChips();
 check('archetype replaces standard abilities', chipsHave('Link', withArchetype) && !chipsHave('Share spells', withArchetype) && !chipsHave('Evasion', withArchetype), withArchetype.join(', '));
 check('archetype abilities arrive by level', chipsHave('Shared Vigilance', withArchetype) && chipsHave('Tenacious Guardian', withArchetype) && !chipsHave('Uncanny Dodge', withArchetype));
@@ -517,7 +500,6 @@ check('no background ranks without the rule', !/background/.test(await rankText(
 await openSettings();
 await page.getByRole('checkbox', { name: /^Background skills/ }).check();
 await goTab('Core');
-// Five levels by now (a prestige level was added above): 2 background ranks each.
 await expectText('Background ranks', page.locator('[data-section=skills] .section-head'), /\d+\/10 background/);
 check('ordinary ranks are unchanged', (await ranksAvailable()) === ranksBefore, String(await ranksAvailable()));
 check('Artistry and Lore join the list', (await page.locator('[data-section=skills] table').last().locator('tr', { hasText: /Artistry|Lore/ }).count()) === 2);
@@ -590,7 +572,6 @@ await page.getByRole('button', { name: 'Fighter progression table' }).click();
 const prog = page.getByRole('dialog', { name: 'Fighter progression' });
 await prog.locator('tbody tr').first().waitFor();
 check('20 fighter levels', (await prog.locator('tbody tr').count()) === 20);
-// Earlier checks add levels, so read the fighter and character levels off the sheet.
 const fighterLevel = Number(await page.locator('[data-section=classes] tbody tr').first().locator('td').nth(1).innerText());
 const totalLevel = Number(await page.locator('[data-section=classes] .stat-value').first().innerText());
 check('reached levels highlighted', (await prog.locator('tbody tr.reached').count()) === fighterLevel, `${await prog.locator('tbody tr.reached').count()} of ${fighterLevel}`);
@@ -632,8 +613,6 @@ await closeChecklist();
 await goTab('Core');
 await toggleEdit('classes');
 
-// Printing from a tab other than Core: the Core grid used to be laid out while
-// hidden (every height 0), so the sheet spilled onto a blank extra page.
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
@@ -648,7 +627,6 @@ await toggleEdit('classes');
   await ctx.close();
 }
 
-// A fresh copy of the fixture, so these don't depend on the edits above.
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
@@ -701,7 +679,6 @@ await toggleEdit('classes');
   await expectText('resource current = max − used', p.locator('[data-section=readiness] td[data-label=Current]').first(), /^0$/);
 
   console.log('— pool costs');
-  // An ability spends from a Readiness pool: Use is off while the pool is empty, New day refills it, Use spends it.
   const special = p.locator('[data-section=special]');
   await edit('special');
   await special.getByRole('button', { name: '+ pool cost' }).first().click();
@@ -723,7 +700,7 @@ await toggleEdit('classes');
   await story.dispatchEvent('pointerdown');
   await story.evaluate((el) => (el.style.height = '150px'));
   await p.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup')));
-  await p.waitForTimeout(600); // saved with the character (debounced)
+  await p.waitForTimeout(600);
   await p.reload();
   check('resized textarea keeps its height after reload', (await story.evaluate((el) => el.offsetHeight)) === 150, String(await story.evaluate((el) => el.offsetHeight)));
   await p.getByRole('button', { name: /^Reset text box sizes/ }).click();
@@ -768,7 +745,6 @@ await toggleEdit('classes');
   check('dragging an item swaps it with the next', after[3] === from[4] && after[4] === from[3], `${from.slice(3, 5)} → ${after.slice(3, 5)}`);
 
   console.log('— race dialog');
-  // A fresh Valeros (human, +2 Str): picking Dwarf opens its traits; applying swaps the racial modifiers.
   await p.goto(`${args.url}/#core`);
   const race = p.getByLabel('Race', { exact: true });
   await race.fill('dwar');
@@ -778,7 +754,6 @@ await toggleEdit('classes');
   check('race list closes behind the dialog', (await p.locator('[data-section=info] [role=listbox]:popover-open').count()) === 0);
   await dlg.getByRole('button', { name: 'Apply to sheet' }).click();
   check('dialog shows the sheet matches', (await dlg.getByText('The sheet matches ✓').count()) === 1);
-  // Every trait is a card: standard ones start selected, and one confirm button pinned to the bottom applies the picks.
   const card = (name: string) => dlg.getByRole('button', { name, exact: true });
   const pressed = async (name: string) => (await card(name).getAttribute('aria-pressed')) === 'true';
   check('standard traits start selected', (await pressed('Hardy')) && (await pressed('Darkvision')));
@@ -802,7 +777,6 @@ await toggleEdit('classes');
   const scores = async () => (await p.locator('[data-section=abilities] tbody tr').allInnerTexts()).map((t) => t.split(/\s+/).slice(0, 2).join(' '));
   check('dwarf modifiers replace the human +2 Str', JSON.stringify((await scores()).slice(0, 6)) === JSON.stringify(['STR 15', 'DEX 14', 'CON 16', 'INT 12', 'WIS 12', 'CHA 6']), (await scores()).join(', '));
   console.log('— situational notes');
-  // Dwarf notes sit beside their stats (†, tooltip, Defense's list) without changing the totals.
   const defense = p.locator('[data-section=defense]');
   const acStat = defense.locator('.stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) });
   check('AC is marked as having situational notes', (await acStat.locator('sup', { hasText: '†' }).count()) === 1);
@@ -823,7 +797,6 @@ await toggleEdit('classes');
   check('alternate in, replaced trait out', traitNames.includes('Minesight') && !traitNames.includes('Darkvision'), traitNames.join(', '));
 
   console.log('— traits spill over the portrait');
-  // The Core tab's spillover: Traits stays beside the portrait while it's still going, and spans both columns once it has ended.
   const traitsWide = () => p.locator('[data-section=traits]').evaluate((el) => el.classList.contains('core-wide'));
   check('traits sits beside a tall portrait', !(await traitsWide()));
   await p.locator('[data-section=portrait] .section-head > button').first().click();
@@ -832,7 +805,6 @@ await toggleEdit('classes');
   await p.locator('[data-section=portrait] .section-head > button').first().click();
 
   console.log('— spell-like racial traits');
-  // Drow: the trait goes in Traits, and each of its spells becomes its own Special Ability with one use per day.
   await p.goto(`${args.url}/#core`);
   await race.fill('Drow');
   await p.getByRole('option', { name: 'Drow', exact: true }).first().click();
@@ -864,7 +836,6 @@ await toggleEdit('classes');
   await ctx.close();
 }
 
-// Selling and stashing, on a fresh copy of the fixture.
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
@@ -874,7 +845,6 @@ await toggleEdit('classes');
   const editEq = () => p.locator('[data-section=equipment] .section-head').getByRole('button', { name: /^(Edit|Done editing) / }).click();
   const carriedGp = () => p.locator('[data-section=equipment]').getByLabel('gp carried', { exact: true }).inputValue();
   const names = () => p.locator('[data-section=equipment] input[aria-label="Item name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
-  /** An item's main row, found by its name (the value is a property, so no attribute selector). */
   const itemRows = p.locator('[data-section=equipment] tbody tr', { has: p.locator('input[aria-label="Item name"]') });
   const row = async (name: string) => itemRows.nth((await names()).indexOf(name));
 
@@ -885,7 +855,6 @@ await toggleEdit('classes');
   await p.locator('[data-section=equipment] .equip-table tbody').first().click({ position: { x: 1, y: 1 } });
   await editEq();
   const gpBefore = await carriedGp();
-  // Outside edit mode: the row's ⋯ menu.
   await (await row('Silk rope (50 ft)')).getByRole('button', { name: /^Actions for / }).click();
   await p.getByRole('menuitem', { name: 'Sell…' }).click();
   const dlg = p.getByRole('dialog', { name: 'Sell Silk rope (50 ft)' });
@@ -895,7 +864,6 @@ await toggleEdit('classes');
   check('the gold goes into carried coins', Number(await carriedGp()) === Number(gpBefore) + 5, `${gpBefore} → ${await carriedGp()}`);
   await p.getByRole('status').getByRole('button', { name: 'Undo' }).click();
   check('Undo brings the item and the gold back', (await names()).includes('Silk rope (50 ft)') && (await carriedGp()) === gpBefore);
-  // Edit mode: the gp button; part of a stack.
   await editEq();
   await (await row('Trail rations')).getByRole('button', { name: 'Sell Trail rations' }).click();
   const rations = p.getByRole('dialog', { name: 'Sell Trail rations' });
@@ -927,11 +895,9 @@ await toggleEdit('classes');
 
   console.log('— stashing armor');
   await p.goto(`${args.url}/#core`);
-  // Bringing armor back doesn't put it on again: wear it first.
   await p.locator('[data-section=defense]').getByLabel('Equipped').first().check();
   const acBefore = await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText();
   await p.locator('[data-section=defense] .section-head').getByRole('button', { name: /^Edit / }).click();
-  /** Open a weapon's or armor piece's settings from its card's gear button (edit mode). */
   const openGear = async (section: Locator, nth = 0) => {
     await section.getByRole('button', { name: 'Settings', exact: true }).nth(nth).click();
     return p.getByRole('dialog').filter({ hasText: /(Weapon|Armor) settings/ });
@@ -956,7 +922,6 @@ await toggleEdit('classes');
   const acNow = async () => Number(await p.locator('[data-section=defense] .stat').filter({ has: p.locator('.field-label', { hasText: /^AC$/ }) }).locator('.stat-value').innerText().then((t) => t.replace(/\D+$/, '')));
   const acBeforeBuff = await acNow();
   await p.getByLabel('Activate Shield of Faith', { exact: true }).check({ force: true });
-  // +2 deflection replaces the Ring of Protection's +1 (same type, no stacking).
   check('a buff from the data works as a macro (Shield of Faith over a ring +1)', (await acNow()) === acBeforeBuff + 1, `${acBeforeBuff} → ${await acNow()}`);
   await p.getByLabel('Activate Shield of Faith', { exact: true }).uncheck({ force: true });
 
@@ -973,7 +938,6 @@ await toggleEdit('classes');
   const strBefore = await p.locator('[data-section=abilities] tbody tr').first().innerText();
   await p.getByRole('button', { name: /^Use Potion of Bull's Strength.* and switch on Bull's Strength$/ }).click();
   const strAfter = await p.locator('[data-section=abilities] tbody tr').first().innerText();
-  // Macro bonuses are temporary: they show in the Temp column (17 → 21).
   check('Use + on spends the potion and switches on its macro', (await p.getByLabel("Activate Bull's Strength", { exact: true }).isChecked()) && /\b21\b/.test(strAfter) && !/\b21\b/.test(strBefore), `${strBefore.replace(/\s+/g, ' ')} → ${strAfter.replace(/\s+/g, ' ')}`);
   check('the potion is used up', (await p.getByRole('list', { name: 'Consumables' }).getByText('×0').count()) === 1);
 
@@ -1009,7 +973,6 @@ await toggleEdit('classes');
   const arrowDlg = p.getByRole('dialog', { name: 'Arrow' });
   check('a picked ammo brings its price and weight', (await arrowDlg.getByLabel('Value of one in gp').inputValue()) === '0.05' && (await arrowDlg.getByLabel('Weight of one in lb').inputValue()) === '0.15');
   await arrowDlg.getByRole('button', { name: 'Close' }).click();
-  // A special ability is priced as extra enhancement and brings its damage dice.
   const offense = p.locator('[data-section=offense]');
   const firstWeapon = await offense.getByLabel('Weapon name').first().inputValue();
   const specialDlg = await openGear(offense);
@@ -1029,12 +992,10 @@ await toggleEdit('classes');
   console.log('— special materials');
   const defense = p.locator('[data-section=defense]');
   const maxDexNow = async () => Number((await defense.locator('span', { has: p.locator('.field-label', { hasText: /^Max Dex$/ }) }).first().innerText()).replace(/\D+/g, ''));
-  /** Put Defense in or out of edit mode, whatever state the checks above left it in. */
   const defenseEditing = async (on: boolean) => {
     const btn = defense.locator('.section-head').getByRole('button', { name: on ? /^Edit / : /^Done editing / });
     if (await btn.count()) await btn.click();
   };
-  // The stash check above left the breastplate away: bring it back and wear it.
   await defenseEditing(true);
   {
     const dlg = await openGear(defense);
@@ -1057,7 +1018,6 @@ await toggleEdit('classes');
   check('mithral raises max Dex by 2', (await maxDexNow()) === dexBefore + 2, `${dexBefore} → ${await maxDexNow()}`);
 
   console.log('— broken weapons');
-  // The longsword was sold above; the longbow is a projectile weapon: hardness 5, 5 hp, broken at 2 or fewer.
   await p.goto(`${args.url}/#core`);
   const bow = 'Composite longbow (+2)';
   const bowAttack = async () => (await p.locator('[data-section=offense] .weapon-grid', { has: p.locator('input[aria-label="Weapon name"]') }).first().innerText()).replace(/Str \+\d+/, '').match(/[+-]\d+/)![0];
@@ -1091,7 +1051,6 @@ await toggleEdit('classes');
   await (await row('Bag of Tricks, Rust')).getByRole('button', { name: /^Actions for / }).click();
   await p.getByRole('menuitem', { name: 'Sell…' }).click();
   await p.getByRole('dialog', { name: 'Sell Bag of Tricks, Rust' }).getByRole('button', { name: 'Sell', exact: true }).click();
-  // Switch tabs in-app (a reload would drop the Undo toast).
   await p.locator('nav').getByRole('button', { name: 'Core', exact: true }).click();
   const namesNow = () => p.locator('[data-section=special] input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   check('selling the item takes its power', !(await namesNow()).includes('Bag of Tricks, Rust'));
@@ -1099,7 +1058,6 @@ await toggleEdit('classes');
   check('Undo brings the item’s power back too', (await namesNow()).includes('Bag of Tricks, Rust'));
 
   console.log('— class features with uses');
-  // Picking a class opens its progression; Ki Pool goes to Resources, Stunning Fist to Abilities & Consumables.
   const classesEdit = p.locator('[data-section=classes] .section-head').getByRole('button', { name: /^(Edit|Done editing) / });
   await classesEdit.click();
   await p.getByRole('button', { name: '+ Class' }).click();
@@ -1131,7 +1089,6 @@ await toggleEdit('classes');
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  // Valeros retrained as an 8th-level monk.
   const k = { ...fixture.classes[0], name: 'Monk', presetId: 'monk', bab: '3/4', archetypes: [] };
   const haste = { id: 'haste-1', name: 'Haste', category: 'spell', libraryId: 'haste', active: false, effects: [{ id: 'h1', key: 'attack.extra', value: '1', type: 'untyped' }], damageDice: [], situational: [], notes: '' };
   const monk = { ...fixture, macros: [...fixture.macros, haste], classes: [k], favoredClassIds: [k.id], levels: Array.from({ length: 8 }, (_, i) => ({ ...fixture.levels[0], id: `monk-${i}`, classId: k.id, gestaltClassId: '' })) };
@@ -1149,7 +1106,6 @@ await toggleEdit('classes');
   await p.goto(`${args.url}/#core`);
   await expectText('flurry of blows shows four attacks', offense.getByText('Flurry of Blows', { exact: true }).locator('..'), /Flurry of Blows\s*[+-]\d+\/[+-]\d+\/[+-]\d+\/[+-]\d+$/i);
   check('only the unarmed strike flurries', (await offense.getByText('Flurry of Blows', { exact: true }).count()) === 1);
-  // Haste: one more attack at the highest bonus, on the Melee stat and on each weapon.
   const meleeLine = offense.locator('.stat', { has: p.locator('.field-label', { hasText: /^Melee$/ }) }).locator('.stat-value');
   const hasteBefore = (await meleeLine.innerText()).trim();
   await p.goto(`${args.url}/#core`);
@@ -1169,7 +1125,6 @@ await toggleEdit('classes');
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  // Valeros as an 8th-level warpriest, then a sacred fist.
   const k = { ...fixture.classes[0], name: 'Warpriest', presetId: 'warpriest', bab: '3/4', archetypes: [] };
   const wp = { ...fixture, classes: [k], favoredClassIds: [k.id], levels: Array.from({ length: 8 }, (_, i) => ({ ...fixture.levels[0], id: `wp-${i}`, classId: k.id, gestaltClassId: '' })) };
   await seedCharacter(p, wp);
@@ -1257,7 +1212,6 @@ await toggleEdit('classes');
   await p.goto(`${args.url}/#character`);
   const names = await p.locator('[data-section=equipment] input[aria-label="Item name"]').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   check('the finished item lands in Equipment', names.includes('Cloak of Elvenkind'), names.join(', '));
-  // A custom item is priced from what it does; an existing one comes from the rules data.
   await p.locator('nav').getByRole('button', { name: 'Crafting', exact: true }).click();
   await projects.getByRole('button', { name: '+ Custom magic item' }).click();
   const builder = p.getByRole('dialog').filter({ hasText: 'Price builder' });
@@ -1288,7 +1242,6 @@ await toggleEdit('classes');
   await nav.getByRole('button', { name: 'Stat Block', exact: true }).click();
   const block = p.getByRole('article', { name: 'Stat block' });
   {
-    // The Foundry export downloads an actor file.
     await nav.getByRole('button', { name: 'Settings', exact: true }).click();
     const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export for Foundry VTT' }).click()]);
     const actor = JSON.parse(readFileSync(await download.path(), 'utf8'));

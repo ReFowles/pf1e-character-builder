@@ -46,7 +46,6 @@
   {/if}
 {/snippet}
 
-<!-- One box per sense, like the extra speeds; none are shown until there is one. -->
 {#snippet senses(editing: boolean)}
   {#each c.senses as s, i (s.id)}
     <div class="stat">
@@ -57,7 +56,6 @@
         </div>
         <Combobox class="w-28 text-xs" bind:value={s.name} suggestions={SENSES} placeholder="Sense" aria-label="Sense" />
       {:else}
-        <!-- A sense with no range is a small tick; a two-word name stacks ("Low-light" over "vision") to keep the box narrow. -->
         {#if s.range}
           <div class="stat-value text-2xl">{s.range}<span class="text-xs">ft</span></div>
         {:else}
@@ -159,7 +157,6 @@
           <button type="button" class="icon-btn print:hidden" aria-label="Spend one {r.name}" title="Spend one" onclick={() => (r.used = Math.min(max, r.used + 1))}>+</button>
         </div>
       </td>
-      <!-- Plain numbers sit in an input-height box so they line up with the inputs beside them. -->
       <td data-label="Current" class="cell-fit w-14 text-center align-middle font-bold tabular-nums" title="Uses left"><span class="flex h-7 items-center justify-center print:invisible">{max - r.used}</span></td>
       <td data-label="Max" class="cell-fit w-14 text-center align-middle tabular-nums">
         {#if editing}

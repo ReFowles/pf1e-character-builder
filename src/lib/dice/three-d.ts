@@ -1,5 +1,3 @@
-// 3D dice through @3d-dice/dice-box (Babylon + ammo physics), loaded only when
-// the preference is on. The physics results become the roll's die values.
 import type DiceBox from '@3d-dice/dice-box';
 import type { Notation } from './notation';
 import type { DieResult } from './roll';
@@ -43,7 +41,6 @@ async function getBox(opts: ThreeDOptions): Promise<DiceBox> {
   return boxPromise;
 }
 
-/** Throw the dice and resolve with their faces, in notation order. */
 export async function roll3d(n: Notation, opts: ThreeDOptions): Promise<DieResult[]> {
   const box = await getBox(opts);
   if (applied && (applied.color !== opts.color || applied.scale !== opts.scale)) {
@@ -53,11 +50,9 @@ export async function roll3d(n: Notation, opts: ThreeDOptions): Promise<DieResul
   clearTimeout(clearTimer);
   const results = await box.roll(n.dice.map((t) => ({ qty: t.count, sides: t.sides })));
   clearTimer = setTimeout(() => box.clear(), 6000);
-  // Group order keeps each term's dice together, so callers can split the throw by term.
   return [...results].sort((a, b) => a.groupId - b.groupId).map((r) => ({ sides: r.sides, value: r.value, sign: n.dice[r.groupId]?.sign ?? 1 }));
 }
 
-/** Drop the scene (e.g. when 3D is switched off). */
 export function dispose3d() {
   clearTimeout(clearTimer);
   boxPromise?.then((b) => b.clear()).catch(() => {});

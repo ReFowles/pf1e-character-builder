@@ -5,9 +5,7 @@ export type Tab = (typeof TABS)[number];
 
 export interface TabDef {
   label: string;
-  /** Shown only once the character turns it on (Settings); always when absent. */
   enabled?: (c: Character) => boolean;
-  /** Printed only when this holds (a tab with nothing on it skips its page); always when absent. */
   printable?: (c: Character) => boolean;
 }
 
@@ -29,7 +27,6 @@ export interface SectionDef {
   tab: Tab;
 }
 
-/** Every fixed section, in default mobile order per tab (users can reorder; see app.mobileOrder). Spell sections are per block (lib/spellBlocks.ts). */
 export const SECTIONS: SectionDef[] = [
   { id: 'statBlock', title: 'Stat Block', tab: 'statblock' },
   { id: 'info', title: 'Character Info', tab: 'core' },

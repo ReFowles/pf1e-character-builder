@@ -4,7 +4,6 @@ export type DbKind = keyof DbData;
 
 const cache: Partial<Record<DbKind, Promise<unknown[]>>> = {};
 
-/** Fetch one data file on first use; the service worker keeps it offline. */
 export function loadDb<K extends DbKind>(kind: K): Promise<DbData[K]> {
   cache[kind] ??= fetch(`${import.meta.env.BASE_URL}data/${kind}.json`).then((r) => {
     if (!r.ok) throw new Error(`Could not load ${kind} (${r.status})`);
@@ -13,7 +12,6 @@ export function loadDb<K extends DbKind>(kind: K): Promise<DbData[K]> {
   return cache[kind] as Promise<DbData[K]>;
 }
 
-/** Case-insensitive name search: prefix matches first, then word and substring matches. */
 export function searchByName<T extends { name: string }>(entries: T[], query: string, limit = 25): T[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];

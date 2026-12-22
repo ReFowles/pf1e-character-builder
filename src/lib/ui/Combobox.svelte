@@ -1,10 +1,8 @@
 <script lang="ts" module>
   export interface ComboOption {
     value: string;
-    /** Shown in the list; defaults to the value. */
     label?: string;
     title?: string;
-    /** Options sharing a group get a small heading above the first one. */
     group?: string;
   }
 </script>
@@ -16,16 +14,13 @@
 
   interface Props {
     value: string;
-    /** Rich options (with groups); or pass plain `suggestions`. */
     options?: ComboOption[];
     suggestions?: string[];
     placeholder?: string;
     class?: string;
     title?: string;
     'aria-label'?: string;
-    /** A suggestion was picked, Enter was pressed, or the field lost focus after a change. */
     oncommit?: (value: string, picked: boolean) => void;
-    /** The list is about to open: a chance to lazy-load options. */
     onopen?: () => void;
   }
   let { value = $bindable(''), options, suggestions = [], placeholder = '', class: cls = '', title, 'aria-label': ariaLabel, oncommit, onopen }: Props = $props();
@@ -39,7 +34,6 @@
   let openedAt = 0;
 
   const all: ComboOption[] = $derived(options ?? suggestions.map((s) => ({ value: s })));
-  /** Prefix matches first, then anything containing the text; everything while the field is empty. */
   const matches = $derived.by(() => {
     const q = value.trim().toLowerCase();
     if (!q) return all.slice(0, 200);
@@ -114,7 +108,6 @@
     } else if (e.key === 'Tab') hide();
   }
   let focused = $state(false);
-  // After a pick, Enter or Escape the list stays closed until the user types or presses an arrow again.
   let dismissed = $state(false);
   function onInput() {
     dismissed = false;
@@ -122,13 +115,11 @@
     else if (list) placeList(input, list);
     active = -1;
   }
-  // Options can arrive after typing (lazy-loaded lists): open once there is something to show, close when there isn't.
   $effect(() => {
     const any = matches.length > 0;
     if (focused && any && !open && !dismissed) show();
     else if (open && !any) hide();
   });
-  // The list is fixed-position: close it instead of letting it drift when the page (or a container holding the input) scrolls.
   function onScroll(e: Event) {
     if (!open || !list) return;
     const act = scrollAction(e, input, list, openedAt);
@@ -167,9 +158,7 @@
     focused = false;
     hide();
     commit(false);
-    input.scrollLeft = 0; // show the start of a long value, not its tail
+    input.scrollLeft = 0;
   }}
 />
-<!-- pointerdown is cancelled so picking an option doesn't blur the input first; click is cancelled so a
-     surrounding <label> (Field) doesn't pass it on to the input, which would reopen the list. -->
 <PopoverList {id} options={rows} bind:active selected={active} popover="manual" bind:el={list} onchoose={choose} onpointerdown={(e) => e.preventDefault()} onclick={(e) => e.preventDefault()} />

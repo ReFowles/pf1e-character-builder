@@ -1,6 +1,5 @@
 import type { MythicPath } from '../model/types';
 
-/** Bonus hit points gained per mythic tier, by path. */
 export const PATH_HP: Record<MythicPath, number> = {
   archmage: 3,
   champion: 5,
@@ -14,16 +13,13 @@ export const mythicPowerMax = (tier: number) => 3 + 2 * tier;
 
 const SURGE_DICE = ['1d6', '1d8', '1d10', '1d12', '2d8', '2d10', '2d12'];
 
-/** Surge die by tier (d6 at 1st, d8 at 4th, d10 at 7th, d12 at 10th), raised a step per upgrade. */
 export function surgeDie(tier: number, upgrades = 0): string {
   const base = tier >= 10 ? 3 : tier >= 7 ? 2 : tier >= 4 ? 1 : 0;
   return SURGE_DICE[Math.min(SURGE_DICE.length - 1, Math.max(0, base + upgrades))];
 }
 
-/** Tiers that grant a +2 ability score increase. */
 export const ABILITY_INCREASE_TIERS = [2, 4, 6, 8, 10];
 
-/** Abilities every mythic character gains, by tier. */
 export const BASE_MYTHIC_ABILITIES: { tier: number; name: string; summary: string }[] = [
   { tier: 1, name: 'Hard to Kill', summary: 'Automatically stabilize; die only at negative Con + tier hp.' },
   { tier: 1, name: 'Mythic Power', summary: 'Use mythic power (3 + 2×tier/day) to fuel abilities.' },

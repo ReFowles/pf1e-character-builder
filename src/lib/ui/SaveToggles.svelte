@@ -2,7 +2,6 @@
   import { toggle } from '../arrays';
   import { SAVES, type Save } from '../model/types';
 
-  // Three small F/R/W buttons that mark a class's or creature's good saves.
   let { saves = $bindable() }: { saves: Save[] } = $props();
 </script>
 

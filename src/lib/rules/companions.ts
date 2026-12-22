@@ -1,7 +1,3 @@
-// Companion rules: animal companions, eidolons, phantoms and drakes follow
-// their progression tables (rules/companionTables.ts) from the master's class
-// level; familiars borrow from the master; other creatures use hit dice with
-// creature-type math.
 import { ABILITIES, SAVES, type Ability, type Character, type Companion, type CreatureType, type Save, type Size } from '../model/types';
 import { bonus, stack, type Total } from './bonuses';
 import type { Derived } from './derive';
@@ -47,7 +43,6 @@ export const KIND_LABELS: Record<Companion['kind'], string> = {
   other: 'Companion',
 };
 
-/** The progression table a companion follows, if any. */
 export function tableFor(comp: Companion): CompanionTable | null {
   switch (comp.kind) {
     case 'animal':
@@ -85,11 +80,9 @@ export interface CompanionSkillDerived {
 }
 
 export interface CompanionDerived {
-  /** Master class level + misc (animal companions and familiars). */
   level: number;
   hd: number;
   bab: number;
-  /** score/mod exclude temporary changes; tempScore/tempMod include them (like the character's table). */
   abilities: Record<Ability, { score: number; mod: number; tempScore: number; tempMod: number; hasTemp: boolean; breakdown: Total }>;
   hp: { max: Total; current: number };
   ac: { normal: Total; touch: Total; flatFooted: Total };
@@ -99,43 +92,29 @@ export interface CompanionDerived {
   init: Total;
   attacks: Record<string, CompanionAttackDerived>;
   skills: Record<string, CompanionSkillDerived>;
-  /** Skill ranks to spend (null when the companion uses its master's ranks). */
   skillRanks: { spent: number; available: number | null };
   feats: number | null;
-  /** Tricks known for animals (Int 1–2); null when not limited. */
   tricks: { known: number | null; bonus: number };
-  /** Every special ability by name: standard ones still in place, then archetype abilities, then the companion's own. */
   special: string[];
-  /** Standard abilities for the level that no archetype has replaced (with spell resistance, damage reduction…). */
   standardSpecial: string[];
-  /** Archetype abilities gained by this level. */
   archetypeSpecial: { name: string; archetype: string; summary: string }[];
-  /** Standard abilities an archetype takes away, whatever the level. */
   replacedSpecial: { name: string; by: string }[];
-  /** Names an archetype can replace: the kind's standard abilities at any level. */
   replaceable: string[];
   spellResistance: number;
   source: string;
-  /** Size after a drake's growth steps. */
   size: Size;
-  /** Eidolon evolution pool (null for other kinds). */
   pool: { total: number; spent: number } | null;
   maxAttacks: number | null;
   freeEvolutions: string[];
-  /** Phantom slam damage for its level and size. */
   naturalDamage: string | null;
-  /** Drake powers available at this level (null for other kinds). */
   powers: number | null;
-  /** Levels granting a +1 ability pick (empty when the kind has none). */
   increaseLevels: number[];
 }
 
-/** "Alertness (master)" and "alertness" are the same ability: archetypes name what they replace without the detail. */
 const specialKey = (name: string) => name.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
 
 const clampLevel = (lvl: number) => Math.max(0, Math.min(20, lvl));
 
-/** Master's ranks in a skill with the same name (familiars use the better of the two). */
 function masterRanks(c: Character, name: string): number {
   const def = SKILLS.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
   if (!def) return 0;
@@ -157,12 +136,10 @@ export function deriveCompanion(c: Character, d: Derived, comp: Companion): Comp
   const focus = phantom ? PHANTOM_FOCI[comp.phantom.focus] : undefined;
 
   const hd = comp.hd || (table ? col(table.hd) : familiar ? d.level : level);
-  // Drakes grow one size at 5th, 9th, 13th and 17th level.
   const growth = table ? table.sizeStepLevels.filter((l) => level >= l).length : 0;
   const effectiveSize = shiftSize(comp.size, growth);
   const size = SIZE_MODS[effectiveSize] ?? SIZE_MODS.medium;
 
-  // Abilities: base + misc + temp, plus the table's bonuses.
   const strDex = table ? col(table.strDex) : 0;
   const dexCha = table ? col(table.dexCha) : 0;
   const abilities = {} as CompanionDerived['abilities'];
@@ -196,20 +173,16 @@ export function deriveCompanion(c: Character, d: Derived, comp: Companion): Comp
       breakdown: temp,
     };
   }
-  // Everything below (AC, saves, attacks...) uses the temporary-adjusted modifiers.
   const mod = (a: Ability) => abilities[a].tempMod;
 
   const bab = table?.babIsHd ? hd : familiar ? d.bab : babFor(type.bab, hd);
 
-  // Hit points: average per hit die + Con, or half the master's for familiars.
   const hpParts = familiar
     ? [bonus('hp', Math.floor(d.hp.max.total / 2), "Half master's HP")]
     : [bonus('hp', Math.floor(hd * (type.hd / 2 + 0.5)), `${hd}d${type.hd} (average)`), bonus('hp', mod('con') * hd, 'CON')];
   hpParts.push(bonus('hp', comp.hpMisc, 'Misc'));
   const hpMax = stack(hpParts);
 
-  // Armor class. The eidolon and ectoplasmic-phantom armor column is natural armor;
-  // an incorporeal phantom turns it into a deflection bonus (plus its Cha modifier).
   const incorporeal = phantom && comp.phantom.form === 'incorporeal';
   const tableNatural = animal
     ? col(ANIMAL_TABLE.natural)
@@ -291,7 +264,6 @@ export function deriveCompanion(c: Character, d: Derived, comp: Companion): Comp
   }
   const available = familiar ? null : table?.skillsPerHd ? table.skillsPerHd * hd : Math.max(1, type.ranks + mod('int')) * hd;
 
-  // Archetypes swap standard abilities for their own.
   const replacedBy = new Map<string, string>();
   for (const a of comp.archetypes) for (const r of a.replaces) if (r.trim() && !replacedBy.has(specialKey(r))) replacedBy.set(specialKey(r), a.name.trim() || 'Archetype');
   const standard = table ? table.special : familiar ? [...FAMILIAR_SPECIAL, [11, 'Spell resistance'] as [number, string]] : [];

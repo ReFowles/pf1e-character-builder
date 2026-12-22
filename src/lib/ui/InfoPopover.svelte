@@ -2,9 +2,7 @@
   import type { Snippet } from 'svelte';
   import { uid } from '../model/id';
 
-  // An ℹ button with its popover, for places that are not a Section (modal headers, the top bar, the roll log).
   interface Props {
-    /** Heading of the popover; also names the button. */
     title: string;
     children: Snippet;
     class?: string;

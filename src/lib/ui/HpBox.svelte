@@ -2,17 +2,12 @@
   import type { Total } from '../rules/bonuses';
   import { breakdown } from './format';
 
-  // Max HP in a small box on the left; current HP (tracked in play) fills the rest.
   interface Props {
     max: Total;
     current: number;
-    /** Typing a current value writes the difference here as damage. */
     hp: { damage: number; temp: number };
-    /** Prefix for the input's label ("Hati current hit points"). */
     owner?: string;
-    /** Shown after "Current HP" (Dying, Disabled…). */
     status?: string;
-    /** Smaller numbers (companions). */
     compact?: boolean;
   }
   let { max, current, hp, owner = '', status = '', compact = false }: Props = $props();

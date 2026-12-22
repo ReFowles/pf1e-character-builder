@@ -19,7 +19,6 @@
 
   interface Props {
     open: boolean;
-    /** Index into the character's levels. */
     index: number;
   }
   let { open = $bindable(), index }: Props = $props();
@@ -34,7 +33,6 @@
   const level = $derived(index + 1);
   const u = $derived(universalGains(level));
 
-  // The level's own class, and its gestalt class while that rule is on.
   const sides = $derived.by(() => {
     if (!l) return [];
     return levelClassIds(c, l).flatMap((id) => {
@@ -50,7 +48,6 @@
     });
   });
 
-  // What the sheet already worked out: the character before and after this level.
   const before = $derived(l ? derive({ ...c, levels: c.levels.slice(0, index) }) : null);
   const after = $derived(index === c.levels.length - 1 ? d : derive({ ...c, levels: c.levels.slice(0, index + 1) }));
   const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
@@ -71,7 +68,6 @@
   const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
   const spellLevelName = (s: number) => (s ? ordinal(s) : 'cantrips');
 
-  // --- Hit points
   const hd = $derived(Math.max(...sides.map((s) => s.k.hd), 0) || 8);
   const maxFirst = $derived(index === 0 && c.maxHpFirstLevel);
   async function rollHp() {
@@ -79,7 +75,6 @@
     if (r && l) l.hpRoll = r.total;
   }
 
-  // --- Favored class bonus
   const favored = $derived(!!l && levelClassIds(c, l).some((id) => c.favoredClassIds.includes(id)));
   const knownOther = $derived.by(() => {
     const seen = new Map<string, string>();
@@ -96,13 +91,10 @@
     }
   }
 
-  // --- Feats: the level's own feat plus class bonus feats ("Bonus Feats", "Bloodline Feat", "Combat Feat"…).
   const bonusFeats = $derived(sides.flatMap((s) => s.features.filter((f) => /\bfeats?\b/i.test(f.name) || grantedFeat(f)).map((f) => ({ k: s.k, f }))));
   const featsNeeded = $derived((u.feat ? 1 : 0) + bonusFeats.length);
   const featsTaken = $derived(c.feats.filter((f) => f.level === level).length);
 
-  // --- Class features
-  // A feature that is just a bonus feat (Stunning Fist, Endurance) goes to Feats, not Class Abilities.
   const onSheet = (k: ClassDef, f: ProgressionFeature) => {
     const feat = grantedFeat(f);
     return (!!feat && bonusFeatOnSheet(c, feat)) || c.classAbilities.some((a) => a.classId === k.id && isFeature(a.name, f.name));
@@ -116,7 +108,6 @@
     else c.classAbilities.push({ ...make.classAbility(k.id, level), name: f.name, description: f.summary || f.description });
   }
 
-  // Reminders the sheet can't check, ticked off by hand for this visit.
   let ticked = $state<Record<string, boolean>>({});
   $effect(() => {
     void index;

@@ -23,20 +23,17 @@
   let about: AboutDialog;
   const c = $derived(app.char);
 
-  /** Sections listed under a tab; spell and companion sections come from the character. */
   const rowsFor = (tab: Tab): { id: string; title: string }[] =>
     tab === 'spells'
       ? c.spellcasting.map((b) => ({ id: spellSectionId(b), title: spellSectionTitle(c, b) }))
       : tab === 'companions'
         ? c.companions.map((x) => ({ id: companionSectionId(x), title: companionTitle(x) }))
         : app.mobileOrder(tab).map((id) => SECTION_BY_ID[id]);
-  /** Tabs whose fixed sections can be reordered for small screens. */
   const reorderable = (tab: Tab) => tab !== 'spells' && tab !== 'companions' && SECTIONS.filter((s) => s.tab === tab).length > 1;
   let drag = $state<{ tab: Tab; from: number; over: number } | null>(null);
   const sheetTabs = $derived(app.tabs.filter((t) => t !== 'settings'));
 </script>
 
-<!-- Sections the character adds and removes (spellcasting blocks, companions): listed under their tab's checkbox while it is ticked. -->
 {#snippet sectionList(label: string, rows: { key: string; title: string }[], noun: string, addLabel: string, onremove: (key: string) => void, onadd: () => void)}
   <div class="ml-6 flex flex-col gap-1 border-l border-ink/20 pl-3" role="group" aria-label={label}>
     <ul class="flex flex-col gap-1 text-sm">
@@ -53,7 +50,6 @@
   </div>
 {/snippet}
 
-<!-- Device and character settings as cards; never printed (see App.svelte). -->
 <div class="grid items-start gap-3 sm:grid-cols-2">
   <div class="flex flex-col gap-3">
   <Section id="settings-help" title="Help & data">
@@ -98,7 +94,6 @@
     {/snippet}
     <p class="text-sm opacity-70">Click initiative, saves, attacks, skills, ability modifiers or caster level to roll; weapons roll damage and criticals. Results go to the roll log (the d20 button in the header). Saved on this device.</p>
     <label class="flex items-center gap-2 text-sm">
-      <!-- Switching 3D off drops the dice scene and its canvas. -->
       <input type="checkbox" bind:checked={prefs.dice.threeD} onchange={(e) => !e.currentTarget.checked && import('../../lib/dice/three-d').then((m) => m.dispose3d())} />
       3D dice (physics-based, loads about 2 MB the first time)
     </label>
@@ -164,7 +159,6 @@
           <Select bind:value={c.pointBuy.budget} options={POINT_BUY_BUDGETS} aria-label="Point buy budget" />
           <span class="field-label">Point buy budget</span>
         </label>
-        <!-- h-7 and self-start centre the checkboxes on the dropdown, not on its caption. -->
         <label class="flex h-7 items-center gap-2 self-start text-sm">
           <input type="checkbox" bind:checked={c.pointBuy.freeEighteen} />
           One free 18

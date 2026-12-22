@@ -10,19 +10,15 @@
   import Subsection from './Subsection.svelte';
 
   interface Props {
-    /** Keys this list shows; the first is used for new entries. */
     keys: string[];
     label?: string;
-    /** Names for keys outside the fixed key list (a character's own skills). */
     labels?: Record<string, string>;
-    /** Example source shown in empty source fields. */
     placeholder?: string;
   }
   let { keys, label = 'Misc bonuses', labels = {}, placeholder = 'Source' }: Props = $props();
   const keyOptions = $derived(keys.map((k) => ({ value: k, label: labels[k] ?? keyShort(k), title: KEY_LABELS[k] ?? labels[k] })));
   const section = useSection();
   const rows = $derived(app.char.bonuses.filter((b) => keys.includes(b.key)));
-  /** Bonuses from worn items and active macros: shown here, changed where they come from. */
   const sourced = $derived(app.d.sourcedBonuses.filter((b) => keys.includes(b.key)));
 
   function remove(id: string) {
@@ -31,7 +27,6 @@
   }
 </script>
 
-<!-- Column labels, so the columns are clear even when the list is split into two or three. Same widths as the rows below. -->
 {#snippet heads(cls: string)}
   <div class={['field-label flex flex-nowrap items-center gap-1', cls]} aria-hidden="true">
     <span class="w-11 shrink-0">Bonus</span>
@@ -50,7 +45,6 @@
       {/if}
     {/snippet}
     {#if rows.length + sourced.length}
-      <!-- One label row per column of the list: a second and third only when the list is that wide and long. -->
       {@render heads('')}
       {#if !section.editing}
         {@render heads(rows.length + sourced.length > 1 ? 'hidden @2xl:flex' : 'hidden')}
@@ -58,7 +52,6 @@
       {/if}
     {/if}
     {#each sourced as b, i (i)}
-      <!-- Read-only: an item's effect (edit it in Equipment) or an active macro (switch it off in Macros). -->
       <div class="flex flex-nowrap items-center gap-1 opacity-80" title={b.origin === 'item' ? 'From a worn item; change it in Equipment' : 'From an active macro; switch it off in Macros'}>
         <span class="w-11 shrink-0 font-bold tabular-nums">{fmt(b.value)}</span>
         {#if keys.length > 1}<span class="w-20 shrink-0 truncate">{labels[b.key] ?? keyShort(b.key)}</span>{/if}
@@ -68,7 +61,6 @@
       </div>
     {/each}
     {#each rows as b (b.id)}
-      <!-- One row that never wraps: the source field gives way first, the ✕ stays at the end. -->
       <div class="flex flex-nowrap items-center gap-1">
         <NumInput class="w-11 shrink-0" bind:value={b.value} signed aria-label="Bonus value" />
         {#if keys.length > 1}

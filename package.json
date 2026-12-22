@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "lint:comments": "node scripts/lint-no-comments.mjs",
     "test": "vitest run",
     "shots": "node scripts/shots.ts",
     "checks": "node scripts/checks.ts",

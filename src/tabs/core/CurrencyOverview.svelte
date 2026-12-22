@@ -22,7 +22,6 @@
   <div class="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-0.5">
     {#each COIN_KINDS as coin (coin)}
       <span class="field-label text-xs">{coin}</span>
-      <!-- On paper the amount is blanked and the box stays, to be filled in by hand. -->
       <div class="rounded-sm print:border print:border-ink/40">
         <NumInput class="text-right print:invisible" bind:value={carried[coin]} aria-label="{coin} carried" />
       </div>

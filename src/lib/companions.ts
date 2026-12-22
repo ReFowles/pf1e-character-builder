@@ -1,5 +1,3 @@
-// Companions are sections on the optional Companions tab, added and removed
-// from Settings (or the section's edit mode), like spellcasting sections.
 import { make } from './model/defaults';
 import type { Character, Companion, CompanionKind } from './model/types';
 import { KIND_LABELS } from './rules/companions';
@@ -7,12 +5,9 @@ import { levelClassIds } from './rules/gestalt';
 
 export const companionSectionId = (comp: Companion) => `companion-${comp.id}`;
 
-/** "Hati (Animal companion · Mount)". */
 export const companionTitle = (comp: Companion) => `${comp.name.trim() || 'Unnamed'} (${KIND_LABELS[comp.kind]}${comp.label.trim() ? ` · ${comp.label.trim()}` : ''})`;
 
-/** What the character's classes suggest: druids get animals, cavaliers mounts, wizards familiars, summoners eidolons… */
 export function guessKind(c: Character): { kind: CompanionKind; classId: string | null; label: string; unchained: boolean } {
-  // Only classes the character has levels in.
   const has = (re: RegExp) =>
     c.classes.find((k) => c.levels.some((l) => levelClassIds(c, l).includes(k.id)) && re.test(k.presetId ?? k.name.toLowerCase()));
   const pick = (kind: CompanionKind, k: { id: string } | undefined, label = '', unchained = false) => ({ kind, classId: k?.id ?? null, label, unchained });

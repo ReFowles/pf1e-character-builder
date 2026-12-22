@@ -2,22 +2,17 @@
   export interface ListOption {
     label: string;
     title?: string;
-    /** Options sharing a group get a small heading above the first one. */
     group?: string;
   }
 </script>
 
 <script lang="ts">
-  // The floating option list behind Select and Combobox: a top-layer popover with grouped rows.
   interface Props {
     id: string;
     options: ListOption[];
-    /** Highlighted row (keyboard or pointer). */
     active: number;
-    /** Row marked aria-selected. */
     selected: number;
     popover: 'auto' | 'manual';
-    /** The list element, for showPopover()/hidePopover() and positioning. */
     el?: HTMLDivElement;
     onchoose: (i: number) => void;
     onbeforetoggle?: (e: ToggleEvent) => void;

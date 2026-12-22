@@ -43,7 +43,6 @@ describe('ammunition', () => {
     const rope = { ...make.item(), name: 'Rope' };
     c.items.push(arrows, rope);
     const longbow = { ...make.weapon(), name: 'Longbow', ammoIds: [arrows.id] };
-    // A link to something that isn't ammunition, or is gone, is skipped.
     const shortbow = { ...make.weapon(), name: 'Shortbow', ammoIds: [rope.id, arrows.id, 'gone'] };
     c.weapons.push(longbow, shortbow);
     expect(ammoFor(c.items, longbow)).toEqual([arrows]);

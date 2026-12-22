@@ -28,10 +28,10 @@ describe('size changes', () => {
     const c = withMacro('enlarge-person');
     const d = derive(c);
     expect(d.effectiveSize).toBe('large');
-    expect(d.ac.normal.total).toBe(10 - 1 - 1); // size −1, Dex 8 −1
-    expect(d.cmb.total).toBe(1 + 3); // size +1, Str 16 +3
+    expect(d.ac.normal.total).toBe(10 - 1 - 1);
+    expect(d.cmb.total).toBe(1 + 3);
     expect(d.weapons[c.weapons[0].id].damageDice).toBe('2d6');
-    expect(d.capacity.heavy).toBe(230 * 2); // Str 16, doubled for Large
+    expect(d.capacity.heavy).toBe(230 * 2);
   });
 
   it('ant haul triples carrying capacity', () => {

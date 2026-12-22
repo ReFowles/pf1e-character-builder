@@ -1,7 +1,6 @@
 <script lang="ts">
   import { useSection } from './sectionContext';
 
-  // Shown after an empty placeholder, pointing at the section's Edit pencil where the add controls live.
   const section = useSection();
 </script>
 

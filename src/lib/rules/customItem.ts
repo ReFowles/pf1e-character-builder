@@ -1,5 +1,3 @@
-// Pricing a custom magic item (Core Rulebook, Table: Estimating Magic Item Gold Piece Values).
-// The table gives a starting point, not a rule: the GM has the last word on any custom item.
 import type { CraftBuild, CraftComponent, CraftEffectKind } from '../model/types';
 import { round2 } from './math';
 
@@ -7,9 +5,7 @@ export interface CraftEffectDef {
   kind: CraftEffectKind;
   label: string;
   group: 'Bonus' | 'Spell effect' | 'Other';
-  /** How the base price is worked out, in words. */
   formula: string;
-  /** Which fields the builder shows. */
   needs: 'bonus' | 'spell' | 'spellUses' | 'spellContinuous' | 'sr' | 'gp';
 }
 
@@ -36,36 +32,26 @@ export const craftEffectDef = (kind: CraftEffectKind) => CRAFT_EFFECT_DEFS.find(
 
 const SQUARED: Partial<Record<CraftEffectKind, number>> = { ability: 1000, armor: 1000, naturalArmor: 2000, deflection: 2000, acOther: 2500, saveResistance: 1000, saveOther: 2000, skill: 100, weapon: 2000, bonusSpell: 1000 };
 const SPELL: Partial<Record<CraftEffectKind, number>> = { spellScroll: 25, spellPotion: 50, spellWand: 750, spellCommand: 1800, spellContinuous: 2000 };
-/** A continuous effect from a short spell costs more: rounds ×4, 1 minute/level ×2, 10 minutes/level ×1.5, a day or more ×½. */
 export const DURATION_FACTOR: Record<CraftComponent['duration'], number> = { rounds: 4, minutes: 2, tenMinutes: 1.5, hours: 1, day: 0.5 };
 export const DURATION_LABEL: Record<CraftComponent['duration'], string> = { rounds: 'Rounds (×4)', minutes: '1 minute / level (×2)', tenMinutes: '10 minutes / level (×1.5)', hours: 'Hours (×1)', day: '24 hours or more (×½)' };
 
-/** One part's price on its own, before combining it with the item's other parts. */
 export function componentPrice(x: CraftComponent): number {
   const b = Math.max(0, x.bonus);
   if (SQUARED[x.kind]) return b * b * SQUARED[x.kind]!;
   if (x.kind === 'spellResistance') return Math.max(0, b - 12) * 10000;
   if (x.kind === 'flat') return b;
-  // A 0-level spell counts as level ½.
   let price = (x.spellLevel > 0 ? x.spellLevel : 0.5) * Math.max(1, x.casterLevel) * SPELL[x.kind]!;
   if (x.kind === 'spellContinuous') price *= DURATION_FACTOR[x.duration];
-  // Fewer than five uses a day: a fifth of the price for each.
   if ((x.kind === 'spellCommand' || x.kind === 'spellContinuous') && x.perDay > 0 && x.perDay < 5) price *= x.perDay / 5;
   return round2(price);
 }
 
 export interface BuildPrice {
-  /** Each part: its own price, and what it counts for (the dearest in full, the rest at 1½ on a slotted item). */
   parts: { id: string; base: number; counted: number }[];
   total: number;
-  /** The caster level the parts suggest: the highest among spell effects, else 0. */
   casterLevel: number;
 }
 
-/**
- * The item's price: on an item that takes a slot, its dearest ability in full and each other
- * at 1½ times; a slotless item costs double; then any other adjustment in percent.
- */
 export function buildPrice(build: CraftBuild): BuildPrice {
   const priced = build.components.map((x) => ({ id: x.id, base: componentPrice(x) }));
   const top = priced.reduce((best, p) => (p.base > (best?.base ?? -1) ? p : best), null as (typeof priced)[number] | null);

@@ -33,7 +33,7 @@ describe('dice notation', () => {
 });
 
 describe('rolling', () => {
-  const fixed = (sides: number) => sides; // every die shows its maximum
+  const fixed = (sides: number) => sides;
 
   it('sums dice with signs and the modifier', () => {
     const n = parseNotation('2d6+1d4-1d8+3')!;

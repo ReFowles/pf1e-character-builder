@@ -5,12 +5,10 @@
   import Section from '../../lib/ui/Section.svelte';
   import { auraStrength, aurasBySchool } from '../../lib/rules/items';
 
-  // Body slots in sheet order; two ring slots.
   const SLOTS: { slot: MagicSlot; index: number }[] = (
     ['head', 'headband', 'eyes', 'shoulders', 'neck', 'chest', 'body', 'belt', 'wrist', 'hands', 'ring', 'ring', 'feet'] as MagicSlot[]
   ).map((slot, i, all) => ({ slot, index: all.slice(0, i).filter((s) => s === slot).length }));
 
-  /** Equipped gear, grouped by slot. */
   const bySlot = $derived.by(() => {
     const out = new Map<string, Item[]>();
     for (const it of app.char.items) {
@@ -20,7 +18,6 @@
     return out;
   });
   const slotless = $derived(bySlot.get('slotless') ?? []);
-  /** Every magic item on you, worn or not, by school: what detect magic picks up. */
   const auras = $derived(aurasBySchool(app.char.items));
 </script>
 

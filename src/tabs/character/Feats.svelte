@@ -17,7 +17,6 @@
 
   const c = $derived(app.char);
   const SOURCES = ['Level', 'Human bonus', 'Fighter bonus', 'Class bonus', 'Racial', 'Item'];
-  // One feat at 1st level and every odd level after.
   const expected = $derived(Math.ceil(app.d.level / 2));
   const general = $derived(c.feats.filter((f) => !/bonus/i.test(f.source)).length);
 
@@ -25,11 +24,9 @@
     c.feats.sort((a, b) => a.level - b.level);
   }
 
-  /** Fixed always-on feats add their bonus rows to the matching section (once). */
   function applyBonuses(name: string) {
     const rows = bonusRowsFor(name, uid);
     if (rows.length && !c.bonuses.some((b) => b.source === rows[0].source)) c.bonuses.push(...rows);
-    // Improved Unarmed Strike brings an unarmed strike row to Offense.
     if (grantsUnarmed(name) && ensureUnarmed(c)) app.notify('Unarmed strike added to Offense');
   }
   function remove(f: Feat) {
@@ -74,7 +71,6 @@
         onpick={(f) => {
           c.feats.push({ ...make.feat(Math.max(1, app.d.level)), name: f.name, source: 'Level', description: f.summary });
           applyBonuses(f.name);
-          // Feats with limited uses (Stunning Fist, Combat Reflexes) are tracked under Abilities & Consumables too.
           if (addFeatUses(c, f)) app.notify(`${f.name}: uses added to Abilities & Consumables`);
         }}
       >

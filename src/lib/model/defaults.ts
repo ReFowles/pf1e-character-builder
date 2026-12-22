@@ -63,12 +63,9 @@ const ability = (): AbilityScore => ({
 
 export const coins = (): Coins => ({ pp: 0, gp: 0, sp: 0, cp: 0 });
 
-// Item factories: one per collection so new rows and imported rows share a shape.
-/** Starting statistics per companion kind (phantom and drake from their rules; the rest are blank slates). */
 const COMPANION_SEEDS: Record<CompanionKind, { type: CreatureType; goodSaves: Save[]; size: Size; speed: string; scores: number[]; natural: number; attacks: Partial<CompanionAttack>[] }> = {
   animal: { type: 'animal', goodSaves: ['fort', 'ref'], size: 'medium', speed: '30 ft', scores: [10, 10, 10, 2, 10, 6], natural: 0, attacks: [] },
   familiar: { type: 'animal', goodSaves: ['fort', 'ref'], size: 'tiny', speed: '30 ft', scores: [10, 10, 10, 2, 10, 6], natural: 0, attacks: [] },
-  // A new eidolon starts as the biped base form.
   eidolon: { type: 'outsider', ...EIDOLON_BASE_FORMS.biped, scores: ABILITIES.map((a) => EIDOLON_BASE_FORMS.biped.abilities[a]) },
   phantom: { type: 'outsider', goodSaves: ['fort', 'will'], size: 'medium', speed: '30 ft', scores: [12, 14, 13, 7, 10, 13], natural: 0, attacks: [{ name: 'Slam', damage: '1d6' }, { name: 'Slam', damage: '1d6' }] },
   drake: { type: 'dragon', goodSaves: ['fort', 'ref', 'will'], size: 'tiny', speed: '20 ft', scores: [8, 17, 11, 4, 10, 7], natural: 0, attacks: [{ name: 'Bite', damage: '1d3' }, { name: 'Tail', damage: '1d3', primary: false }] },
@@ -142,7 +139,6 @@ export const make = {
   craftStep: (label = '', op: CraftSpeedStep['op'] = 'mul', value = 2, dc = 0, enabled = true): CraftSpeedStep => ({ id: uid(), label, op, value, dc, enabled }),
   craftProject: (kind: CraftProject['kind'] = 'magic'): CraftProject => ({ id: uid(), name: '', kind, price: 0, cl: 1, dc: 15, dcMod: 0, skillId: '', progress: 0, sessions: 0, paid: false, done: false, notes: '', template: null, build: null }),
   craftComponent: (kind: CraftComponent['kind'] = 'ability'): CraftComponent => ({ id: uid(), kind, label: '', bonus: 2, spellLevel: 1, casterLevel: 1, duration: 'minutes', perDay: 0 }),
-  /** What marks an item as ammunition (see `ammoItem` for the whole item). */
   ammo: (): AmmoInfo => ({ masterwork: false, enhancement: 0, material: '', specials: [] }),
   special: (name = '', bonus = 0, price = 0): GearSpecial => ({ id: uid(), name, bonus, price }),
   extraDamage: (): ExtraDamage => ({ id: uid(), dice: '', type: '', active: true }),
@@ -232,7 +228,6 @@ export const make = {
     effects: [],
     ammo: null,
   }),
-  /** A stack of ammunition for Equipment: used up one at a time. */
   ammoItem: (name = ''): Item => ({ ...make.item(), name, quantity: 0, ammo: make.ammo() }),
   itemEffect: (): ItemEffect => ({ id: uid(), key: 'ability.str', value: 0, type: 'enhancement', activated: false }),
   sense: (name = '', range = 0): Sense => ({ id: uid(), name, range }),
@@ -346,17 +341,14 @@ export const make = {
   }),
 };
 
-/** The starting skill list: one row per skill. Knowledge rows are added for class skills. */
 export function defaultSkills(): SkillEntry[] {
   return SKILLS.filter((d) => !d.backgroundOnly).map((d) => {
     const e = d.multi ? make.skill(d.key, '') : make.skill(d.key);
-    // Perception is rolled constantly, so new characters start with it favorited.
     if (d.key === 'perception') e.favorite = true;
     return e;
   });
 }
 
-/** Rows for the skills that only exist under the Background Skills rule (Artistry, Lore), each in its alphabetical place. */
 export function addBackgroundSkills(skills: SkillEntry[]) {
   SKILLS.forEach((d, i) => {
     if (!d.backgroundOnly || skills.some((e) => e.skill === d.key)) return;
@@ -365,13 +357,11 @@ export function addBackgroundSkills(skills: SkillEntry[]) {
   });
 }
 
-/** Knowledge subtypes implied by a class skill list ("knowledge" = all). */
 export function classKnowledges(classSkills: string[]): string[] {
   if (classSkills.includes('knowledge')) return [...KNOWLEDGES];
   return classSkills.filter((s) => s.startsWith('knowledge:')).map((s) => s.slice('knowledge:'.length));
 }
 
-/** Section toggles for a new character: macros and notes stay off the printed sheet. */
 export const defaultUi = (): Character['ui'] => ({
   sections: { macros: { hidden: false, collapsed: false, printHidden: true }, 'tab:notes': { hidden: false, collapsed: false, printHidden: true } },
   mobileOrder: {},

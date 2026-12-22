@@ -1,7 +1,3 @@
-// Small rational helpers for favored class bonuses like "1/3" or "1/6".
-// Sums keep the denominators players entered (1/6 + 1/6 + 1/6 = 3/6), so they
-// read like the class's FCB text instead of being reduced.
-
 export interface Fraction {
   n: number;
   d: number;
@@ -16,7 +12,6 @@ export function parseFraction(s: string): Fraction {
   return { n: Number(m[1]), d: Number(m[2] ?? 1) || 1 };
 }
 
-/** Add over the least common denominator, without reducing the result. */
 export function addFractions(a: Fraction, b: Fraction): Fraction {
   const d = lcm(a.d, b.d);
   return { n: a.n * (d / a.d) + b.n * (d / b.d), d };

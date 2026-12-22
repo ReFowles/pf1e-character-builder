@@ -1,15 +1,3 @@
-// Convert Foundry VTT PF1 compendium packs (OGL 1.0a game content) into
-// compact JSON for the app. Run against extracted copies (see README,
-// "Rebuilding the rules data"):
-//
-//   node scripts/import-data/foundry-pf1.ts <system>/packs \
-//     [--content <pf1-content>/src] [--archetypes <pf1e-archetypes>/src] \
-//     [--ogl-content <file>] [--ogl-archetypes <file>] [--only races,items]
-//
-// --only rebuilds just the named files (packs that aren't present are skipped)
-// and leaves the rest, OGL.txt included, as they are.
-//
-// Each root's OGL text defaults to <root>/../OGL.txt.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -51,7 +39,6 @@ function* walk(dir: string): Generator<string> {
 
 function load(pack: string, base = root): Doc[] {
   const docs: Doc[] = [];
-  // A partial run (--only) works from just the packs it needs.
   if (only && !existsSync(join(base, pack))) return docs;
   for (const file of walk(join(base, pack))) {
     const d = parse(readFileSync(file, 'utf8')) as Doc;
@@ -60,13 +47,11 @@ function load(pack: string, base = root): Doc[] {
   return docs;
 }
 
-/** Counts of fallbacks taken where the source data lacks a field; reported at the end. */
 const fallbacks: Record<string, number> = {};
 const fallback = (what: string) => (fallbacks[what] = (fallbacks[what] ?? 0) + 1);
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', times: '×', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', frac12: '½' };
 
-/** HTML to plain text, keeping paragraph breaks. Foundry inline rolls become their label. */
 function text(html: unknown, max = 1500): string {
   if (typeof html !== 'string') return '';
   let s = html
@@ -85,7 +70,6 @@ function text(html: unknown, max = 1500): string {
   return s;
 }
 
-/** First sentence of a plain-text passage, for summaries. */
 const firstSentence = (s: string) => (s.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? s.split('\n')[0]).trim();
 
 const source = (sys: Record<string, any>) => (sys.sources ?? []).map((x: any) => x.id + (x.pages ? ` p${x.pages}` : '')).join(', ');
@@ -104,7 +88,6 @@ function duration(d: any): string {
   const unit = DURATION[d.units] ?? d.units;
   const v = String(d.value ?? '').trim();
   if (!v) return unit;
-  // Free-text durations ("concentration, up to 1 round/level") are stored with a "see text" unit.
   if (d.units === 'spec' || d.units === 'seeText') return v;
   const perLevel = v.replace(/@cl/g, 'level').replace(/\s+/g, ' ');
   if (perLevel === 'level') return `1 ${unit}/level`;
@@ -116,7 +99,6 @@ function duration(d: any): string {
 
 const SCHOOLS: Record<string, string> = { abj: 'abjuration', con: 'conjuration', div: 'divination', enc: 'enchantment', evo: 'evocation', ill: 'illusion', nec: 'necromancy', trs: 'transmutation', uni: 'universal' };
 
-// --- Spells ------------------------------------------------------------------
 const spells: DbSpell[] = load('spells').map((d) => {
   const s = d.system;
   const a = firstAction(s) ?? {};
@@ -132,7 +114,6 @@ const spells: DbSpell[] = load('spells').map((d) => {
     target: a.target?.value ?? a.effect ?? a.area ?? '',
     duration: duration(a.duration),
     save: a.save?.description ?? (a.save?.type ? `${a.save.type} negates` : 'none'),
-    // Foundry stores `sr` only when false; spells allow SR by default.
     sr: s.sr === false ? 'no' : 'yes',
     summary: text(s.description?.summary, 200),
     description: text(s.description?.value),
@@ -140,8 +121,6 @@ const spells: DbSpell[] = load('spells').map((d) => {
   };
 });
 
-// --- Feats -------------------------------------------------------------------
-/** Limited uses from Foundry's `system.uses`, with the formula in our terms; undefined when there are none or the formula won't translate. */
 function usesOf(s: Record<string, any>, what: string): DbFeat['uses'] {
   const per = usePeriod(s.uses?.per);
   if (!per) return undefined;
@@ -153,9 +132,7 @@ function usesOf(s: Record<string, any>, what: string): DbFeat['uses'] {
   }
   return { max, per };
 }
-/** Feats whose uses the data leaves out. */
 const FEAT_USES: Record<string, NonNullable<DbFeat['uses']>> = {
-  // Once per day per four character levels (monks use the class feature instead).
   'Stunning Fist': { max: 'floor(@level / 4)', per: 'day' },
 };
 
@@ -163,7 +140,6 @@ function feat(d: Doc): DbFeat {
   const description = text(d.system.description?.value);
   let summary = text(d.system.description?.summary, 200);
   if (!summary) {
-    // pf-content feats have no summary; use the first sentence of the "Benefit(s):" paragraph.
     const benefit = description.match(/Benefits?:\s*([^\n]+)/)?.[1];
     summary = text(firstSentence(benefit ?? ''), 200);
   }
@@ -171,14 +147,11 @@ function feat(d: Doc): DbFeat {
   return { name: d.name, tags: d.system.tags ?? [], summary, description, source: source(d.system), ...(uses ? { uses } : {}) };
 }
 
-// The system pack goes first so the by-name dedupe below keeps its entries (they carry sources).
 const feats: DbFeat[] = [
   ...load('feats').filter((d) => d.system.subType === 'feat' || !d.system.subType),
   ...(opts.content ? load('pf-feats', opts.content).filter((d) => d.type === 'feat') : []),
 ].map(feat);
 
-// --- Traits ------------------------------------------------------------------
-// Character traits and drawbacks come only from pf-content's pf-traits pack.
 function trait(d: Doc): DbTrait {
   const description = text(d.system.description?.value);
   const benefit = description.match(/(?:Benefits?|Effects?):\s*([^\n]+)/)?.[1];
@@ -194,7 +167,6 @@ function trait(d: Doc): DbTrait {
 }
 const traits: DbTrait[] = opts.content ? load('pf-traits', opts.content).filter((d) => d.type === 'feat' && d.system.subType === 'trait').map(trait) : [];
 
-// --- Items, weapons, armor ---------------------------------------------------
 function price(p: any): string {
   if (!p?.base) return '';
   return `${p.base} ${p.unit ?? 'gp'}`;
@@ -203,10 +175,8 @@ function price(p: any): string {
 const HAND: Record<string, string> = { light: 'light', '1h': 'one-handed', '2h': 'two-handed', ranged: 'ranged' };
 const ARMOR_CAT: Record<string, string> = { lightArmor: 'light', mediumArmor: 'medium', heavyArmor: 'heavy', lightShield: 'light shield', heavyShield: 'heavy shield', towerShield: 'tower', buckler: 'buckler', other: '' };
 
-/** "sizeRoll(1, 6, @size)" → "1d6". */
 const dice = (formula: unknown) => String(formula ?? '').replace(/sizeRoll\((\d+),\s*(\d+).*\)/, '$1d$2');
 
-/** A magic item's aura: Foundry abbreviates single schools; "misc" and blanks become ''. */
 function aura(s: Record<string, any>): DbItem['aura'] {
   const cl = Number(s.cl) || 0;
   const raw = String(s.aura?.school ?? '').trim().toLowerCase();
@@ -228,7 +198,6 @@ function item(d: Doc): DbItem | null {
   };
   const a = aura(s);
   if (a) base.aura = a;
-  // Charged items come with their charges; items used so often a day or week get uses (a linked special ability).
   if (s.uses?.per === 'charges') {
     const n = Number(String(s.uses.maxFormula ?? s.uses.max ?? '').trim());
     if (n > 0) base.charges = n;
@@ -269,12 +238,6 @@ const items: DbItem[] = ['items', 'ultimate-equipment', 'weapons-and-ammo', 'arm
   .map(item)
   .filter((x): x is DbItem => !!x);
 
-// --- Classes -----------------------------------------------------------------
-// Class skill keys as the app stores them (src/lib/rules/skills.ts). The
-// system pack uses full names ("knowledge.arcana"); pf1e-archetypes uses
-// Foundry's three-letter codes. Note "kno" is Knowledge (nobility) in that
-// data (verified against the class descriptions), not "all knowledges".
-// Keys of SKILLS in src/lib/rules/skills.ts (that module's imports have no extensions, so Node can't load it here).
 const APP_SKILLS = new Set(['acrobatics', 'appraise', 'bluff', 'climb', 'craft', 'diplomacy', 'disableDevice', 'disguise', 'escapeArtist', 'fly', 'handleAnimal', 'heal', 'intimidate', 'knowledge', 'linguistics', 'perception', 'perform', 'profession', 'ride', 'senseMotive', 'sleightOfHand', 'spellcraft', 'stealth', 'survival', 'swim', 'useMagicDevice']);
 const SKILL_CODES: Record<string, string> = {
   acr: 'acrobatics', apr: 'appraise', blf: 'bluff', clm: 'climb', crf: 'craft', dev: 'disableDevice', dip: 'diplomacy', dis: 'disguise',
@@ -284,7 +247,6 @@ const SKILL_CODES: Record<string, string> = {
   pro: 'profession', rid: 'ride', sen: 'senseMotive', slt: 'sleightOfHand', spl: 'spellcraft', ste: 'stealth', sur: 'survival', swm: 'swim',
   umd: 'useMagicDevice',
 };
-// Background skills from Pathfinder Unchained that the sheet does not track.
 const IGNORED_SKILLS = new Set(['artistry', 'lore']);
 const unknownSkills = new Set<string>();
 
@@ -299,13 +261,11 @@ function classSkill(code: string): string | null {
 const BAB: Record<string, DbClass['bab']> = { high: 'full', med: '3/4', low: '1/2' };
 const NPC_CLASSES = new Set(['adept', 'aristocrat', 'commoner', 'expert', 'warrior']);
 
-/** Foundry's class-feature links: `{ level, uuid }`, the uuid ending in the feature's id. */
 const supplements = (d: Doc): { level: number; id: string }[] =>
   (d.system.links?.supplements ?? [])
     .map((s: any) => ({ level: Number(s.level) || 1, id: String(s.uuid ?? '').split('.').pop() ?? '' }))
     .filter((s: { id: string }) => s.id);
 
-/** Features by id from every pack that class and archetype links point into. */
 const featureDocs = new Map<string, Doc>();
 for (const d of [
   ...load('class-abilities'),
@@ -315,7 +275,6 @@ for (const d of [
 
 const FEATURE_TEXT = 1500;
 
-/** A linked feature at its first level, with the levels it improves or repeats at. */
 function linkedFeature(f: Doc, level: number, max: number, archetype = false): DbClassFeature & { id?: string } {
   const name = archetype ? archetypeFeatureName(f.name) : baseName(f.name);
   const { html, tables } = extractTables(String(f.system.description?.value ?? ''));
@@ -338,7 +297,6 @@ function baseFeatures(d: Doc): (DbClassFeature & { id?: string })[] {
   return out.sort((a, b) => a.levels[0] - b.levels[0]);
 }
 
-/** Prestige features from the class table's Special column, described by the bold-named paragraphs below it. */
 function prestigeFeatures(html: string, rows: ReturnType<typeof prestigeTable>): DbClassFeature[] {
   const described = boldParagraphs(html, (h) => text(h, FEATURE_TEXT));
   const byKey = new Map<string, DbClassFeature>();
@@ -360,7 +318,6 @@ function prestigeFeatures(html: string, rows: ReturnType<typeof prestigeTable>):
     }
   });
   const out = [...byKey.values()];
-  // Labels are only worth keeping where some level's text differs from the name.
   for (const f of out) if (f.labels!.every((l) => l.toLowerCase() === f.name.toLowerCase())) delete f.labels;
   return out;
 }
@@ -402,19 +359,13 @@ function cls(d: Doc, kind: DbClass['kind']): DbClass & { linked?: (DbClassFeatur
 
 const classes = [
   ...load('classes')
-    // The five NPC classes are kept, marked so the class picker offers them only on an NPC sheet. Other "npc" subtype entries (racial HD stand-ins) stay out.
     .filter((d) => d.type === 'class' && (NPC_CLASSES.has(slug(d.name)) || d.system.subType !== 'npc'))
     .map((d) => cls(d, NPC_CLASSES.has(slug(d.name)) ? 'npc' : /unchained/i.test(d.name) ? 'unchained' : 'base')),
   ...(opts.archetypes ? load('pf-prestige-classes', opts.archetypes).filter((d) => d.type === 'class').map((d) => cls(d, 'prestige')) : []),
 ];
 
-// --- Archetypes ----------------------------------------------------------------
-// pf1e-archetypes: each archetype is a feat named "Class (Archetype)" whose
-// links point at its features; each feature's text says what it replaces.
 const ARCHETYPE_TEXT = 1000;
 const classByName = new Map(classes.map((c) => [c.name.toLowerCase(), c]));
-// Familiar and animal companion archetypes are filed under the "classes" Familiar and Companion. What they
-// replace are the standard abilities by master level, named as the sheet lists them (src/lib/rules/companions.ts).
 const std = (...xs: [string, number][]) => xs.map(([name, level]) => ({ id: undefined, name, levels: [level] }));
 const COMPANION_BASES: Record<string, { id: string; linked: { id?: string; name: string; levels: number[] }[] }> = {
   familiar: {
@@ -447,7 +398,6 @@ for (const d of opts.archetypes ? load('pf-archetypes', opts.archetypes) : []) {
     feature.description = feature.description.slice(0, ARCHETYPE_TEXT);
     const html = String(f.system.description?.value ?? '');
     const replaces = replacements(html, base);
-    // A feature named after a base feature ("Weapon Training (Two-Handed Fighter)") is that feature, altered.
     const same = base.find((b) => featureKey(b.name) === featureKey(feature.name));
     if (same && !replaces.some((r) => r.name === same.name)) replaces.push({ name: same.name });
     features.push({ ...feature, replaces });
@@ -458,13 +408,10 @@ for (const d of opts.archetypes ? load('pf-archetypes', opts.archetypes) : []) {
 }
 const classOut: DbClass[] = classes.map(({ linked: _, ...c }) => c);
 
-// --- Companions (animal companions and familiars) ----------------------------
 const SIZES: Record<string, string> = { fine: 'fine', dim: 'diminutive', tiny: 'tiny', sm: 'small', med: 'medium', lg: 'large', huge: 'huge', grg: 'gargantuan', col: 'colossal' };
-/** Size from the AC line's size modifier. */
 const SIZE_MOD: Record<string, string> = { '+8': 'fine', '+4': 'diminutive', '+2': 'tiny', '+1': 'small', '+0': 'medium', '-1': 'large', '-2': 'huge', '-4': 'gargantuan', '-8': 'colossal' };
 const SENSES: Record<string, string> = { ll: 'low-light vision', dv: 'darkvision', sc: 'scent', ts: 'tremorsense', bs: 'blindsense', bse: 'blindsense', bl: 'blindsight', si: 'see invisibility', sid: 'see in darkness', tr: 'true seeing' };
 
-/** Plain text of an actor's notes. pf-content familiars end with a "RAW INPUT" copy of the stat block; it is the most complete part. */
 function notes(d: Doc): { base: string; raw: string; advancement: string } {
   const all = text(d.system.details?.notes?.value, 20000);
   const adv = all.search(/^Advancement\b/m);
@@ -476,10 +423,8 @@ function notes(d: Doc): { base: string; raw: string; advancement: string } {
   };
 }
 
-/** "Str : 13, Dex : 15" or "Str 6, Dex 17" from a stat block. */
 const notedAbility = (s: string, a: string) => Number(s.match(new RegExp(`\\b${a[0].toUpperCase()}${a.slice(1)}\\s*:?\\s*(\\d+)`))?.[1]);
 
-/** Familiar stat-block speed line: "Speed 10 ft., fly 60 ft. (average)". */
 const notedSpeed = (raw: string) => raw.match(/\bSpeed:?\s+(\d+ ft\.?[^\n]*?)(?=\s+(?:Melee|Ranged|Space|Special|Spell|Statistics)\b|\n|$)/)?.[1]?.replace(/\bft\./g, 'ft').replace(/\s*;\s*$/, '').trim();
 
 function speed(d: Doc, raw: string): string {
@@ -488,7 +433,6 @@ function speed(d: Doc, raw: string): string {
     const parts: string[] = [];
     if (sp.land?.base > 0) parts.push(`${sp.land.base} ft`);
     else {
-      // Some actors only record the special movement modes; the land speed is in the stat block.
       const land = notedSpeed(raw)?.match(/^(\d+ ft)/)?.[1];
       if (land) { parts.push(land); fallback('companion land speed from notes'); }
     }
@@ -503,10 +447,8 @@ function speed(d: Doc, raw: string): string {
   return m ?? '';
 }
 
-/** Base damage dice of a natural attack: "sizeRoll(1, 6, @size)" → "1d6", "1d3+-4" → "1d3", "0d0+6" → "". */
 const naturalDice = (formula: unknown) => dice(formula).replace(/^(\d+d\d+)(?:\+-?\d+)?$/, '$1').replace(/^0d0.*$/, '');
 
-/** "plus trip" riders from an attack's footer notes or its name ("Bite (plus grab)"); stat-line restatements ("bite +4 (1d4 plus disease)") contribute only their rider. */
 function riders(name: string, footer: unknown[]): string[] {
   const out: string[] = [];
   for (const raw of [name.match(/\((.*)\)/)?.[1], ...footer.map((n: any) => (typeof n === 'string' ? n : n?.text))]) {
@@ -522,7 +464,6 @@ function riders(name: string, footer: unknown[]): string[] {
   return out;
 }
 
-/** Natural attacks from embedded attack items; the stat line in the notes supplies the count ("2 claws"). */
 function attacks(d: Doc, base: string, raw: string): DbCompanion['attacks'] {
   const list = (d.items ?? []).filter((i) => i.type === 'attack');
   if (list.length) {
@@ -536,7 +477,6 @@ function attacks(d: Doc, base: string, raw: string): DbCompanion['attacks'] {
       return attack;
     });
   }
-  // Fallbacks: "Attacks: bite (1d6 plus trip), 2 claws (1d4)" (companions) or "Melee 2 talons +5 (1d4-2)" (familiars).
   const line = base.match(/\bAttacks?[ \t]*:[ \t]*([^\n]+)/)?.[1] ?? raw.match(/\bMelee\s+([^\n]+?)(?=\s+(?:Ranged|Space|Special|Spell|Statistics)\b|\n|$)/)?.[1] ?? '';
   const parsed = [...line.matchAll(/([^,()]+?)\s*(?:[+-]\d+\s*)?\(([^)]*)\)/g)].map((m) => ({ name: m[1].trim().toLowerCase(), damage: m[2].replace(/^(\d+d\d+)[+-]\d+/, '$1').trim() }));
   fallback(parsed.length ? 'companion attacks from notes' : 'companion attacks missing');
@@ -552,7 +492,6 @@ function senses(d: Doc): string {
     if (typeof v === 'object' && !(v.enabled || v.value > 0)) continue;
     parts.push(v?.value > 0 ? `${SENSES[k]} ${v.value} ft` : SENSES[k]);
   }
-  // Familiars store a free-text senses line, often with a skill tacked on: "low-light vision; Perception +10".
   if (typeof s.custom === 'string' && s.custom.trim()) parts.push(...s.custom.replace(/;?\s*Perception [+-]\d+.*$/i, '').split(/[;,]\s*/));
   const seen = new Set<string>();
   return parts
@@ -561,16 +500,12 @@ function senses(d: Doc): string {
     .join(', ');
 }
 
-/** Split a comma list, ignoring commas inside parentheses. */
 const splitList = (s: string) => s.split(/,\s*(?![^()]*\))/).map((x) => x.trim()).filter(Boolean);
 
 function special(d: Doc, base: string, raw: string, sensesText: string): string[] {
   const list: string[] = [];
-  // Values end at the line or at a "; Languages …" tail; a label with no value ("Special Attacks:") yields nothing.
   const grab = (s: string, re: RegExp) => splitList((s.match(re)?.[1] ?? '').replace(/;\s*Languages?\b.*$/i, '')).filter((x) => !/^[A-Z][a-z]+( [A-Z][a-z]+)?[ \t]*:/.test(x));
-  // Companion notes: "Special Attacks: rake (1d4)" and "Special Qualities: low-light vision, scent".
   list.push(...grab(base, /Special Attacks?[ \t]*:[ \t]*([^\n]*)/), ...grab(base, /Special Qualities[ \t]*:[ \t]*([^\n]*)/));
-  // Familiar stat blocks: "Special Attacks …" before the spell lists or Statistics, "SQ …" before Ecology.
   list.push(...grab(raw, /\bSpecial Attacks\s+(.+?)(?=\s+(?:Spell-Like|Psychic Magic|Spells|Statistics|Str)\b)/), ...grab(raw, /\bSQ\s+(.+?)(?=\s+(?:Ecology|Description|Environment)\b)/));
   for (const i of d.items ?? []) {
     if (i.type !== 'feat') continue;
@@ -599,9 +534,6 @@ function companion(d: Doc, kind: DbCompanion['kind']): DbCompanion {
   }
   let size = SIZES[s.traits?.size] ?? '';
   if (!size) {
-    // Familiar stat blocks open with "N Tiny Animal" or at least show the size modifier in the AC
-    // line. Companion notes only give the size after advancement, so the base section is searched
-    // alone and falls back to Foundry's default size, medium.
     const noted = n.base.match(/\b(Fine|Diminutive|Tiny|Small|Medium|Large|Huge|Gargantuan|Colossal)\b/)?.[1]
       ?? SIZE_MOD[n.base.match(/\(.*?([+-]\d+) size\)/)?.[1] ?? ''];
     size = (noted ?? 'Medium').toLowerCase();
@@ -609,7 +541,6 @@ function companion(d: Doc, kind: DbCompanion['kind']): DbCompanion {
   }
   let naturalArmor = s.attributes?.naturalAC;
   if (typeof naturalArmor !== 'number') {
-    // Familiar stat blocks: "AC 16, touch 15, flat-footed 13 (+3 Dex, +1 natural, +2 size)".
     const noted = Number(n.raw.match(/\+(\d+) natural\b/)?.[1]);
     naturalArmor = noted || 0;
     fallback(noted ? 'companion natural armor from notes' : 'companion natural armor defaulted to 0');
@@ -642,10 +573,8 @@ const companions: DbCompanion[] = opts.content
     ]
   : [];
 
-// --- Eidolon evolutions ------------------------------------------------------
 const evolutions: DbEvolution[] = opts.content
   ? load('pf-eidolon-evolutions', opts.content).flatMap((d) => {
-      // Entries without a cost ("Bite (Attack)", "Evasion") are class features, not evolutions.
       const m = d.name.match(/^(.*?)\s*\((\d+) EP\)$/);
       if (!m) return [];
       const description = text(d.system.description?.value);
@@ -653,10 +582,8 @@ const evolutions: DbEvolution[] = opts.content
     })
   : [];
 
-// --- Races -------------------------------------------------------------------
 const RACE_SIZES: Record<string, DbRace['size']> = { tiny: 'tiny', sm: 'small', med: 'medium', lg: 'large' };
 const ABILITY_KEYS = new Set<string>(ABILITIES);
-/** Foundry change targets that map straight onto an app bonus key. */
 function raceBonusKey(target: string): string | null {
   if (target === 'allSavingThrows') return 'save';
   if (['fort', 'ref', 'will'].includes(target)) return `save.${target}`;
@@ -665,13 +592,11 @@ function raceBonusKey(target: string): string | null {
   if (m && APP_SKILLS.has(m[1])) return m[2] ? `skill.${m[1]}.${m[2]}` : `skill.${m[1]}`;
   return null;
 }
-/** Foundry context-note targets as app bonus keys: the change targets plus attack rolls and caster level (spell penetration when it says so). */
 function raceNoteKey(target: string, text: string): string | null {
   if (target === 'attack') return 'attack';
   if (target === 'cl') return /spell resistance/i.test(text) ? 'spell.pen' : 'cl';
   return raceBonusKey(target);
 }
-/** The trait a bonus or note comes from: one whose text names the stat (and the value, when given), sharing the most words with `hint`. */
 function traitFor(traits: DbRaceTrait[], key: string, value: string, hint = ''): string | undefined {
   const words = bonusWords(key);
   const hintWords = new Set(hint.toLowerCase().match(/[a-z]{4,}/g) ?? []);
@@ -680,26 +605,22 @@ function traitFor(traits: DbRaceTrait[], key: string, value: string, hint = ''):
   const pool = named.filter((t) => t.text.includes(value)).length ? named.filter((t) => t.text.includes(value)) : named;
   return pool.toSorted((a, b) => overlap(b) - overlap(a))[0]?.name;
 }
-/** Racial traits: each "<li><strong>Name</strong>: text" in the description, under its heading. */
 function raceTraits(html: string): DbRaceTrait[] {
   const traits: DbRaceTrait[] = [];
   let group = 'Racial Traits';
   for (const m of html.matchAll(/<h\d[^>]*>([\s\S]*?)<\/h\d>|<li>\s*(?:<p>\s*)?<strong>([\s\S]*?)<\/strong>\s*:?\s*([\s\S]*?)<\/li>/g)) {
     if (m[1] !== undefined) {
       const h = text(m[1]).replace(/\s+/g, ' ');
-      // One name per kind: "Defense Racial Trait" and "Feat and Skill Traits" join "… Racial Traits".
       if (/trait/i.test(h)) group = h.replace(/\s*(racial\s+)?traits?$/i, ' Racial Traits');
       continue;
     }
     if (!/trait/i.test(group)) continue;
     const name = text(m[2]).replace(/\s+/g, ' ').replace(/:$/, '');
     const body = text(m[3], 2000).replace(/^:\s*/, '');
-    // A bare name ("Low-Light Vision") is a trait too.
     if (name) traits.push({ name, group, text: body || name });
   }
   return traits;
 }
-/** Words a race trait uses for a bonus key ("skill.senseMotive" → "sense motive"). */
 function bonusWords(key: string): RegExp {
   if (key === 'save') return /\b(saving throws?|saves)\b/i;
   if (key === 'cmd') return /\b(cmd|combat maneuver defense)\b/i;
@@ -710,7 +631,6 @@ function bonusWords(key: string): RegExp {
   const words = { fort: 'fortitude', ref: 'reflex', init: 'initiative', cmd: 'cmd', cmb: 'cmb' }[last] ?? last.replace(/([A-Z])/g, ' $1').toLowerCase();
   return new RegExp(`\\b${words}\\b`, 'i');
 }
-/** Standard trait names compare without "(Sp)"/"(Elf)" tags, case or a trailing "racial trait". */
 const traitKey = (s: string) =>
   s
     .toLowerCase()
@@ -718,7 +638,6 @@ const traitKey = (s: string) =>
     .replace(/\s*racial traits?$/, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-/** Alternate racial traits by race name: entries in pf-racial-traits with a "Replaced Trait(s)" line. */
 const alternatesByRace = new Map<string, DbAltRaceTrait[]>();
 for (const d of opts.content ? load('pf-racial-traits', opts.content) : []) {
   const html = String(d.system.description?.value ?? '');
@@ -728,17 +647,14 @@ for (const d of opts.content ? load('pf-racial-traits', opts.content) : []) {
     .split(/,\s*|\s+and\s+|;\s*/)
     .map((x) => x.trim().replace(/\.$/, ''))
     .filter(Boolean);
-  // The race and replaced lines sit above an <hr>; the rules text follows it.
   const body = text(html.includes('<hr') ? html.slice(html.indexOf('<hr')) : html, 2000);
   for (const race of (d.system.tags ?? []) as string[]) {
-    // "Defensive Training (Drow)" reads as "Defensive Training" on a drow's sheet.
     const name = d.name.replace(new RegExp(`\\s*\\(${race.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)$`), '');
     const list = alternatesByRace.get(race) ?? [];
     if (!list.some((x) => x.name === name)) list.push({ name, text: body, replaces, source: source(d.system) });
     alternatesByRace.set(race, list);
   }
 }
-/** Real spell names, so only genuine spells in racial trait text become spell-like abilities. */
 const spellNameSet = new Map(spells.map((sp) => [sp.name.toLowerCase(), sp.name]));
 const knownSpell = (name: string) => spellNameSet.get(name.toLowerCase());
 function withSpells<T extends { name: string; text: string; spells?: unknown }>(t: T): T {
@@ -775,7 +691,6 @@ const races: DbRace[] = load('races').map((d) => {
     if (t) b.trait = t.name;
     else fallback('race bonus without a trait');
   }
-  // Context notes are bonuses that only apply sometimes; one note per line ("+2 vs enchantment\nImmune to magic sleep").
   const notes: NonNullable<DbRace['notes']> = [];
   for (const n of Object.values(s.contextNotes ?? {}) as { target: string; text: string }[]) {
     for (const line of String(n.text ?? '').replace(/\[\[([^\]]*)\]\]/g, '$1').split('\n').map((x) => x.trim()).filter(Boolean)) {
@@ -791,7 +706,6 @@ const races: DbRace[] = load('races').map((d) => {
   }
   const byKey = new Map(traits.map((t) => [traitKey(t.name), t.name]));
   const abilityTrait = traits.find((t) => /^ability scores?\b/i.test(t.name))?.name;
-  /** The standard trait a replaced name means: exact, then the one name that contains the other ("Darkvision" → "Superior Darkvision"). */
   const standard = (x: string) => {
     const k = traitKey(x);
     if (byKey.has(k)) return byKey.get(k)!;
@@ -804,7 +718,6 @@ const races: DbRace[] = load('races').map((d) => {
     .map((a) => withSpells({ ...a, replaces: [...new Set(a.replaces.map(standard))] }))
     .sort((a, b) => a.name.localeCompare(b.name));
   for (const a of alternates) for (const x of a.replaces) if (!traits.some((t) => t.name === x)) fallback('alternate racial trait replaces an unknown trait');
-  // Descriptions open with age and height tables, so the summary is the flavour sentence of the ability score trait.
   const abilityText = traits.find((t) => /^ability scores? modifiers$/i.test(t.name))?.text ?? '';
   const summary = /^[-+–]/.test(abilityText) ? '' : firstSentence(abilityText);
   const speeds = Object.fromEntries(Object.entries(s.speeds ?? {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => [k, Number(v)]));
@@ -817,7 +730,6 @@ const races: DbRace[] = load('races').map((d) => {
     size: RACE_SIZES[s.size] ?? 'medium',
     speeds,
     abilities,
-    // Humans, half-elves and half-orcs pick their +2; the data has no ability changes for them.
     flexible: !Object.keys(abilities).length,
     naturalArmor,
     darkvision,
@@ -831,17 +743,12 @@ const races: DbRace[] = load('races').map((d) => {
   };
 });
 
-// --- Buffs -------------------------------------------------------------------
-// Foundry buff "changes" become macro effects; context notes become situational
-// notes; anything the sheet can't apply is kept as text for the macro's notes.
-
 const BUFF_TARGETS: Record<string, string> = {
   attack: 'attack', mattack: 'attack.melee', rattack: 'attack.ranged', wdamage: 'damage', damage: 'damage', mwdamage: 'damage.melee', twdamage: 'damage.ranged', rwdamage: 'damage.ranged',
   allSavingThrows: 'save', fort: 'save.fort', ref: 'save.ref', will: 'save.will', ac: 'ac', nac: 'ac.natural', cmb: 'cmb', cmd: 'cmd', init: 'init',
   skills: 'skills', cl: 'cl', concentration: 'concentration', landSpeed: 'speed', size: 'size.steps',
   ...Object.fromEntries(ABILITIES.map((a) => [a, `ability.${a}`])),
 };
-/** A buff change target as an app bonus key (and the type it forces, for armor and shield bonuses); null when there's none. */
 function buffKey(target: string): { key: string; type?: string } | null {
   if (target === 'aac') return { key: 'ac', type: 'armor' };
   if (target === 'sac') return { key: 'ac', type: 'shield' };
@@ -851,7 +758,6 @@ function buffKey(target: string): { key: string; type?: string } | null {
   const skill = (SKILL_CODES[m[1]] ?? m[1]).replace(':', '.');
   return APP_SKILLS.has(skill.split('.')[0]) ? { key: `skill.${skill}` } : null;
 }
-/** Words for change targets the sheet can't apply, for the macro's notes. */
 const EXTRA_LABELS: Record<string, string> = {
   allChecks: 'ability checks', strChecks: 'Str checks', dexChecks: 'Dex checks', wisChecks: 'Wis checks', chaChecks: 'Cha checks',
   strSkills: 'Str-based skills', dexSkills: 'Dex-based skills', chaSkills: 'Cha-based skills', sensedv: 'darkvision (ft)', sensesc: 'scent',
@@ -863,13 +769,11 @@ const EXTRA_LABELS: Record<string, string> = {
   ac: 'AC', nac: 'natural armor', cmb: 'CMB', cmd: 'CMD', init: 'initiative', skills: 'skill checks', cl: 'caster level',
 };
 const BUFF_TYPES: Record<string, string> = { enh: 'enhancement', resist: 'resistance', base: 'untyped' };
-/** Foundry modifier types as ours; haste is dodge on AC and saves, untyped on attacks. */
 function buffType(type: string, key: string): string {
   if (type === 'haste') return key === 'ac' || key.startsWith('save') ? 'dodge' : 'untyped';
   const t = BUFF_TYPES[type] ?? type ?? 'untyped';
   return BONUS_TYPE_SET.has(t) ? t : 'untyped';
 }
-/** "1 minute/level", "10 rounds", or '' for durations the data leaves open. */
 function durationText(d: any): string {
   const units = String(d?.units ?? '');
   const value = String(d?.value ?? '').trim();
@@ -890,13 +794,11 @@ function buff(d: Doc): DbBuff | null {
   let speedUp = '';
   for (const c of Object.values(s.changes ?? {}) as { target: string; formula: string; type?: string }[]) {
     const formula = String(c.formula ?? '').trim();
-    // Size steps already change carrying capacity (enlarge person); ant haul's multiplier adds to ×1.
     if (c.target === 'carryStr' || (c.target === 'carryMult' && !(Number(formula) > 0))) continue;
     if (c.target === 'carryMult') {
       effects.push({ key: 'capacity.mult', value: String(1 + Number(formula)), type: 'untyped' });
       continue;
     }
-    // Haste: "+30 ft, at most double" reads as +30 enhancement to land speed; other modes become one line of text.
     const speed = c.target.match(/^(land|burrow|climb|swim|fly)Speed$/);
     const upTo = formula.match(/^min\(@attributes\.speed\.\w+\.base,\s*(\d+)\)$/);
     if (speed && upTo) {
@@ -911,7 +813,6 @@ function buff(d: Doc): DbBuff | null {
     else {
       fallback(key ? 'buff formula not translated' : `buff change not mapped (${c.target})`);
       const what = EXTRA_LABELS[c.target] ?? c.target.replace(/([A-Z])/g, ' $1').toLowerCase();
-      // Readable amounts only: a plain number, or one that just scales with caster level; anything else "varies".
       const how = /^[-+]?\d+(\.\d+)?$/.test(formula) ? (Number(formula) >= 0 ? `+${Number(formula)}` : formula) : value ?? '(varies)';
       extra.push(`${what} ${how}${c.type && !['untyped', 'base'].includes(c.type) ? ` (${BUFF_TYPES[c.type] ?? c.type})` : ''}`);
     }
@@ -925,7 +826,6 @@ function buff(d: Doc): DbBuff | null {
       else if (!extra.includes(line) && !situational.some((x) => x.text === line)) extra.push(line);
     }
   }
-  // A note that maps and an unmapped copy of it (two targets) only needs the note.
   const leftover = extra.filter((e) => !situational.some((x) => x.text === e));
   extra.splice(0, extra.length, ...leftover);
   if (!effects.length && !situational.length) return null;
@@ -942,17 +842,14 @@ const buffs: DbBuff[] = [
   .map(buff)
   .filter((x): x is DbBuff => !!x);
 
-// --- Output ------------------------------------------------------------------
 const byName = <T extends { name: string }>(a: T[]) => {
   const seen = new Set<string>();
   return a
     .sort((x, y) => x.name.localeCompare(y.name))
     .filter((x) => (seen.has(x.name) ? false : (seen.add(x.name), true)));
 };
-// Animal companions and familiars can share a species name (Dire Rat), so dedupe within each kind.
 const byKindAndName = (a: DbCompanion[]) => byName(a.map((c) => ({ ...c, name: `${c.kind}\u0000${c.name}` }))).map((c) => ({ ...c, name: c.name.split('\u0000')[1] }));
 
-// Companions and evolutions come only from pf-content; a system-only run leaves those files alone.
 const outputs: Record<string, unknown[]> = { spells: byName(spells), feats: byName(feats), items: byName(items), classes: byName(classOut), races: byName(races), buffs: byName(buffs) };
 if (opts.archetypes) outputs.archetypes = archetypes.sort((a, b) => a.classId.localeCompare(b.classId) || a.name.localeCompare(b.name));
 if (opts.content) Object.assign(outputs, { companions: byKindAndName(companions), evolutions: byName(evolutions), traits: byName(traits) });
@@ -967,9 +864,6 @@ for (const [what, n] of Object.entries(fallbacks).sort()) console.log(`fallback:
 
 if (only) process.exit(0);
 
-// The OGL requires shipping the license and the copyright notices with the
-// content. Each source ships the same license text followed by its own Section
-// 15 notices; write the license once and the union of the notices.
 const oglFiles = [
   join(root, '..', 'OGL.txt'),
   ...(opts.content ? [opts['ogl-content'] ?? join(opts.content, '..', 'OGL.txt')] : []),

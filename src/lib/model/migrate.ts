@@ -12,7 +12,6 @@ type Plain = Record<string, any>;
 
 const arr = (v: unknown): Plain[] => (Array.isArray(v) ? v : []);
 
-/** Parse a price like "15 gp", "5 sp" or "1,200" into gp. */
 export function parseGp(raw: unknown): number {
   if (typeof raw === 'number') return raw;
   if (typeof raw !== 'string') return 0;
@@ -22,20 +21,14 @@ export function parseGp(raw: unknown): number {
   return round2(coinsToGp({ pp: 0, gp: 0, sp: 0, cp: 0, [unit]: Number(m[1]) }));
 }
 
-/** "+ 1/3 Damage to Channel" -> { amount: '1/3', label: 'Damage to Channel' }. */
 export function parseFcbNote(note: string): { amount: string; label: string } {
   const m = note.trim().match(/^\+?\s*(\d+(?:\s*\/\s*\d+)?)\s+(.*)$/);
   if (!m) return { amount: '1', label: note.trim() };
   return { amount: m[1].replace(/\s+/g, ''), label: m[2].trim() };
 }
 
-/**
- * Upgrade steps keyed by the version they upgrade *from*. Each step receives
- * data at version N and returns data at version N + 1.
- */
 const STEPS: Record<number, (d: Plain) => Plain> = {
   1: (d) => {
-    // Speeds: fixed fly/swim/climb/burrow fields become a list.
     const sp = d.speeds ?? {};
     const other = ['fly', 'swim', 'climb', 'burrow']
       .filter((mode) => Number(sp[mode]) > 0)
@@ -47,7 +40,6 @@ const STEPS: Record<number, (d: Plain) => Plain> = {
       }));
     const speeds = { base: sp.base ?? 30, armored: sp.armored ?? 0, other };
 
-    // FCB notes become label + amount.
     const levels = arr(d.levels).map((l) => {
       const fcb = l.fcb ?? {};
       if (fcb.kind !== 'other' || typeof fcb.note !== 'string' || !fcb.note.trim()) {
@@ -56,10 +48,8 @@ const STEPS: Record<number, (d: Plain) => Plain> = {
       return { ...l, fcb: { kind: 'other', ...parseFcbNote(fcb.note) } };
     });
 
-    // Items: free-text value becomes a gp price.
     const items = arr(d.items).map(({ value, ...it }) => ({ ...it, price: parseGp(value) }));
 
-    // Knowledge rows: keep only used ones and class skills.
     const classSkills = arr(d.classes).flatMap((k) => arr(k.classSkills) as unknown as string[]);
     let skills = arr(d.skills).filter(
       (s) =>
@@ -71,7 +61,6 @@ const STEPS: Record<number, (d: Plain) => Plain> = {
         isClassSkill(classSkills, 'knowledge', s.subtype),
     );
     if (Array.isArray(d.skills) && !skills.some((s) => s.skill === 'knowledge')) {
-      // Keep one blank row so Knowledge still appears in the list.
       const at = arr(d.skills).findIndex((s) => s.skill === 'knowledge');
       skills = [...skills];
       skills.splice(Math.max(0, at), 0, { id: uid(), skill: 'knowledge', subtype: '', ranks: 0, favorite: false, misc: 0 });
@@ -82,7 +71,6 @@ const STEPS: Record<number, (d: Plain) => Plain> = {
 };
 
 STEPS[2] = (d) => {
-  // Magic items become equipped gear.
   const fromMagic = arr(d.magicItems).map((m) => ({
     id: m.id ?? uid(),
     name: m.name ?? '',
@@ -103,9 +91,7 @@ STEPS[2] = (d) => {
 };
 
 STEPS[3] = (d) => {
-  // Tier misc becomes the Mythic Paragon checkbox (+2 potency only).
   const { tierMisc, ...mythic } = (d.mythic ?? {}) as Plain;
-  // Each spellcasting block is now its own section; carry over the old shared section's toggles.
   const sections = { ...((d.ui as Plain | undefined)?.sections as Plain | undefined) };
   const old = sections.spellcasting;
   delete sections.spellcasting;
@@ -119,14 +105,12 @@ STEPS[3] = (d) => {
 
 STEPS[4] = (d) => ({
   ...d,
-  // "Other" blocks get their own base caster level; misc becomes a real modifier.
   spellcasting: arr(d.spellcasting).map((b) =>
     b.classId ? b : { ...b, casterLevel: Number(b.casterLevelMisc) || 0, casterLevelMisc: 0 },
   ),
 });
 
 STEPS[5] = (d) => {
-  // The Core tab's id is now "core" (it was "combat"); carry over its print toggle.
   const ui = (d.ui ?? {}) as Plain;
   const sections = { ...((ui.sections as Plain | undefined) ?? {}) };
   if (sections['tab:combat']) {
@@ -138,8 +122,6 @@ STEPS[5] = (d) => {
 
 STEPS[6] = (d) => {
   const { favoredClassId, ...rest } = d;
-  // Always-on feat macros (Improved Initiative, Toughness…) became bonus rows
-  // or derive() rules keyed on the feat's name; keep the numbers by converting.
   const feats = arr(d.feats);
   const bonuses = arr(d.bonuses);
   const macros = arr(d.macros).filter((m) => {
@@ -155,32 +137,26 @@ STEPS[6] = (d) => {
     feats,
     bonuses,
     macros,
-    // Resistance chips are one text: "fire 10"; the separate amount field is gone.
     resistances: arr(d.resistances).map(({ value, ...r }) => ({ ...r, name: [r.name, value].map((x) => String(x ?? '').trim()).filter(Boolean).join(' ') })),
   };
 };
 
 STEPS[7] = (d) => ({
   ...d,
-  // Weapon critical text ("19-20/×2") becomes a threat range and a multiplier.
   weapons: arr(d.weapons).map((w) => ({ ...w, ...splitCrit(String(w.crit ?? '')) })),
 });
 
 STEPS[8] = (d) => ({
   ...d,
-  // The Spells tab is opt-in; keep it for characters that already have spellcasting.
   spellsTab: arr(d.spellcasting).length > 0,
 });
 
 STEPS[9] = (d) => ({
   ...d,
-  // Ammo text becomes a list of ammo rows.
   weapons: arr(d.weapons).map((w) => ({
     ...w,
     ammo: typeof w.ammo === 'string' ? (w.ammo.trim() ? [{ id: uid(), name: w.ammo.trim(), count: 0 }] : []) : arr(w.ammo),
   })),
-  // Resources track uses spent instead of uses left. Formula maxima are
-  // resolved in normalize(), which can run derive().
   resources: arr(d.resources).map(({ current, ...r }) => {
     const left = Number(current) || 0;
     return String(r.maxExpr ?? '').trim()
@@ -190,8 +166,6 @@ STEPS[9] = (d) => ({
 });
 
 STEPS[10] = (d) => {
-  // Weapon and armor prices now hold the plain item and the enhancement cost is added on top.
-  // A price that already covers that cost (typed in full) has it taken back off, so values stay put.
   const plain = (kind: 'weapon' | 'armor') => (g: Plain): Plain => {
     const enhancement = Number(g.enhancement) || 0;
     const price = Number(g.price) || 0;
@@ -203,20 +177,16 @@ STEPS[10] = (d) => {
 
 STEPS[11] = (d) => ({
   ...d,
-  // Items gain effects; well-known permanent items (belts, headbands, cloaks of resistance…) get theirs filled in.
-  // Same-typed bonuses don't stack, so one already entered by hand (Enhancement column, a deflection bonus row) isn't doubled.
   items: arr(d.items).map((it) => (Array.isArray(it.effects) ? it : { ...it, effects: presetEffects(String(it.name ?? '')).map((e) => ({ id: uid(), ...e })) })),
 });
 
 STEPS[12] = (d) => ({
   ...d,
-  // Slots and effects now belong to items marked Magic.
   items: arr(d.items).map((it) => ({ ...it, magic: !!it.slot || arr(it.effects).length > 0 })),
 });
 
 STEPS[13] = (d) => ({
   ...d,
-  // Senses went from text ("Darkvision 60 ft") to a name and a range.
   senses: (Array.isArray(d.senses) ? d.senses : []).map((s: unknown) => {
     if (typeof s !== 'string') return s;
     const m = /^(.*?)[\s,:]*(\d+)\s*(?:ft\.?|feet)?$/i.exec(s.trim());
@@ -226,12 +196,10 @@ STEPS[13] = (d) => ({
 
 STEPS[14] = (d) => ({
   ...d,
-  // Hero Points are optional now; characters saved with them keep them on.
   heroPointsRule: true,
 });
 
 STEPS[15] = (d) => {
-  // Enhancement, inherent and misc columns became user-chosen typed columns.
   const old = { enhancement: 'enhancement', inherent: 'inherent', misc: 'untyped' } as const;
   const columns: string[] = [];
   const abilities: Plain = {};
@@ -252,19 +220,16 @@ STEPS[15] = (d) => {
 
 STEPS[16] = (d) => ({
   ...d,
-  // Items say how they're used up, so wands, potions and alchemist's fire list under Abilities & Consumables.
   items: arr(d.items).map((it) => ('consumable' in it ? it : { ...it, consumable: consumableKindOf({ name: String(it.name ?? ''), charges: Number(it.charges) || 0 }) })),
 });
 
 STEPS[17] = (d) => ({
   ...d,
-  // Unarmed strikes became their own kind of weapon. Typed dice stay as an override.
   weapons: arr(d.weapons).map((w) => (/^\s*unarmed( strike)?\s*$/i.test(String(w.name ?? '')) ? { ...w, unarmed: true, flurry: true } : w)),
 });
 
 STEPS[18] = (d) => ({
   ...d,
-  // Haste and Rapid Shot now add an extra attack at the highest bonus.
   macros: arr(d.macros).map((m) => {
     const id = String(m.libraryId ?? '') || String(m.name ?? '').trim().toLowerCase().replace(/\s+/g, '-');
     const key = id === 'haste' ? 'attack.extra' : id === 'rapid-shot' ? 'attack.extra.ranged' : '';
@@ -273,7 +238,6 @@ STEPS[18] = (d) => ({
 });
 
 STEPS[19] = (d) => {
-  // Ammunition moved from its weapon into Equipment, where several weapons can share a stack.
   const items = [...arr(d.items)];
   const weapons = arr(d.weapons).map((w) => {
     const { ammo, ...rest } = w;
@@ -297,7 +261,6 @@ STEPS[19] = (d) => {
 
 STEPS[20] = (d) => ({
   ...d,
-  // Composite bows got a Strength rating, read from the name. A price that already had the rating in it keeps its total.
   weapons: arr(d.weapons).map((w) => {
     const name = String(w.name ?? '');
     const strRating = ratingFromName(name);

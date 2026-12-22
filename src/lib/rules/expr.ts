@@ -1,6 +1,3 @@
-// A small, safe arithmetic evaluator for user formulas such as
-// `-1 - floor(@bab / 4)` or `max(1, @wis.mod)`. No eval, no property access.
-
 export type Vars = Record<string, number>;
 
 export class ExprError extends Error {}
@@ -12,7 +9,6 @@ const FUNCS: Record<string, (...a: number[]) => number> = {
   abs: Math.abs,
   min: Math.min,
   max: Math.max,
-  /** clamp(x, low, high). */
   clamp: (x, lo, hi) => Math.min(Math.max(x, lo), hi),
 };
 
@@ -100,7 +96,6 @@ export function evaluate(src: string, vars: Vars = {}): number {
   return v;
 }
 
-/** Evaluate, returning `fallback` on any error or empty formula. */
 export function tryEvaluate(src: string, vars: Vars, fallback = 0): number {
   if (!src.trim()) return fallback;
   try {
@@ -111,7 +106,6 @@ export function tryEvaluate(src: string, vars: Vars, fallback = 0): number {
   }
 }
 
-/** Error message for a formula, or null if it evaluates. */
 export function checkExpr(src: string, vars: Vars): string | null {
   try {
     evaluate(src, vars);

@@ -1,30 +1,19 @@
-// Progression tables for companions that scale with their master's class
-// level: animal companions (CRB), eidolons (APG and Unchained), phantoms
-// (Occult Adventures) and drakes (Legacy of Dragons). Index = level − 1.
 import type { Ability, Save, Size } from '../model/types';
 
 export interface CompanionTable {
   id: 'animal' | 'eidolon' | 'eidolonUnchained' | 'phantom' | 'drake';
   hd: number[];
   feats: number[];
-  /** Armor bonus column (eidolon and phantom): natural armor, or deflection for an incorporeal phantom. */
   armor: number[];
-  /** Added to both Str and Dex (animal, eidolon) … */
   strDex: number[];
-  /** … or to Dex and Cha (phantom). */
   dexCha: number[];
-  /** Natural armor column (animal companions only; drakes are computed). */
   natural: number[];
   pool: number[];
   maxAttacks: number[];
   tricks: number[];
-  /** Skill ranks per hit die; null = creature-type ranks + Int. */
   skillsPerHd: number | null;
-  /** BAB equals hit dice (outsiders and dragons) instead of the creature type's rate. */
   babIsHd: boolean;
-  /** Levels granting a +1 ability score increase (one pick each). */
   increaseLevels: number[];
-  /** Levels where a drake grows one size (+4 Str, −2 Dex, +2 Con). */
   sizeStepLevels: number[];
   special: [number, string][];
 }
@@ -129,7 +118,7 @@ export const DRAKE_TABLE: CompanionTable = {
   armor: Z,
   strDex: Z,
   dexCha: Z,
-  natural: Z, // computed: +2 at 3rd and every three levels, +2 per size step
+  natural: Z,
   pool: Z,
   maxAttacks: Z,
   tricks: Z,
@@ -169,7 +158,6 @@ export const DRAKE_POWERS = [
   'Swim, Improved',
 ];
 
-/** Phantom slam damage by spiritualist level, Medium (one step lower when Small). */
 export const PHANTOM_SLAM: [number, string, string][] = [
   [1, '1d6', '1d4'],
   [5, '1d8', '1d6'],
@@ -181,7 +169,6 @@ export const PHANTOM_SLAM: [number, string, string][] = [
 export interface PhantomFocus {
   goodSaves: Save[];
   skills: string[];
-  /** Permanent score changes, e.g. Anger's +2 Str −2 Dex. */
   abilities?: Partial<Record<Ability, number>>;
 }
 
@@ -275,10 +262,8 @@ export const EIDOLON_BASE_FORMS: Record<string, EidolonBaseForm> = {
   },
 };
 
-/** Unchained eidolon subtypes (Pathfinder Unchained); others can be typed in. */
 export const EIDOLON_SUBTYPES = ['Agathion', 'Angel', 'Archon', 'Azata', 'Daemon', 'Demon', 'Devil', 'Div', 'Elemental', 'Inevitable', 'Protean', 'Psychopomp'];
 
-/** Labels a companion of a given kind often carries (shown after the kind in its title). */
 export const COMPANION_LABELS: Record<string, string[]> = {
   animal: ['Mount', 'Divine bond', 'Fiendish servant', 'Plant companion', 'Vermin companion', 'Monstrous companion', "Hunter's bond"],
   familiar: ['Spirit animal', 'Improved familiar', 'Tumor familiar', 'Bonded'],

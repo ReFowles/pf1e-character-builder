@@ -6,14 +6,9 @@
   import Select from './Select.svelte';
   import Subsection from './Subsection.svelte';
 
-  // Situational notes ("+2 vs fear") for a section's stats: shown beside them and in their
-  // tooltips, never added to a total. Active macros' notes show read-only.
   interface Props {
-    /** Keys this list shows; the first is used for new entries. */
     keys: string[];
-    /** Names for keys outside the fixed key list (a character's own skills). */
     labels?: Record<string, string>;
-    /** Example note shown in empty text fields. */
     placeholder?: string;
   }
   let { keys, labels = {}, placeholder = '+2 vs fear' }: Props = $props();
@@ -31,7 +26,6 @@
   }
 </script>
 
-<!-- Column labels, with the same widths as the rows below; only where there is a column to name (a list for more than one stat). -->
 {#snippet heads(cls: string, edit = false)}
   <div class={['field-label flex flex-nowrap items-center gap-1', cls]} aria-hidden="true">
     <span class="w-24 shrink-0">Applies to</span>
@@ -50,7 +44,6 @@
     {#if keys.length > 1 && (shown.length || fromMacros.length || (section.editing && rows.length))}
       {#if section.editing}
         {@render heads('print:hidden', true)}
-        <!-- On paper the notes list as in read-only mode, so they get that label row. -->
         {@render heads('hidden print:flex')}
       {:else}
         {@render heads('')}

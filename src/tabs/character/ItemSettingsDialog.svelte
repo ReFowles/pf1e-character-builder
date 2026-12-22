@@ -1,7 +1,6 @@
 <script lang="ts" module>
   import type { ArmorPiece, Item, Weapon } from '../../lib/model/types';
 
-  /** What the dialog edits: gear from Equipment, or a weapon or armor piece. */
   export type SettingsTarget = { kind: 'item'; item: Item } | { kind: 'weapon'; piece: Weapon } | { kind: 'armor'; piece: ArmorPiece };
 </script>
 
@@ -25,8 +24,6 @@
   import NumInput from '../../lib/ui/NumInput.svelte';
   import Select, { opts } from '../../lib/ui/Select.svelte';
 
-  // Everything about a piece of gear beyond its row in Equipment: where it is kept, how it
-  // is used up, and (for magic items) its aura, slot and effects. Opened from the gear icon.
   interface Props {
     target: SettingsTarget | null;
   }
@@ -41,16 +38,13 @@
   $effect(() => {
     if (!open) target = null;
   });
-  // The thing may be sold or removed while the dialog is open.
   const it = $derived(target?.kind === 'item' && c.items.includes(target.item) ? target.item : null);
   const weapon = $derived(target?.kind === 'weapon' && c.weapons.includes(target.piece) ? target.piece : null);
   const armor = $derived(target?.kind === 'armor' && c.armor.includes(target.piece) ? target.piece : null);
   const piece = $derived(weapon ?? armor);
-  /** Weapons that fire this ammunition. */
   const usedBy = $derived(it ? c.weapons.filter((w) => w.ammoIds.includes(it.id)).map((w) => w.name || 'Weapon') : []);
   const title = $derived(it ? it.name || 'Item' : piece ? piece.name || (weapon ? 'Weapon' : 'Armor') : 'Item');
 
-  /** The item and everything inside it: none of these can hold it. */
   function descendants(id: string): Set<string> {
     const out = new Set<string>([id]);
     let grew = true;
@@ -331,7 +325,6 @@
         <Field label="Qty"><NumInput bind:value={piece.quantity} aria-label="Quantity" title="How many you carry; weight and value count each" /></Field>
         <Field label="Wt ea."><NumInput bind:value={piece.weight} aria-label="Weight of one" /></Field>
         <Field label="gp ea.">
-          <!-- Shows the full value; typing sets the plain price underneath. -->
           <NumInput
             bind:value={() => (weapon ? d.weapons[weapon.id]?.value : d.armor[armor!.id]?.value) ?? piece.price, (v) => (piece.price = plainPrice(v, piece, kind))}
             aria-label="Value in gp"

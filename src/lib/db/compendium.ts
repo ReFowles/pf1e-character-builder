@@ -1,5 +1,3 @@
-// One shape for every kind of rules entry, so the compendium search in Settings can
-// list and show spells, feats, traits, items, classes, races and the rest the same way.
 import type { DbKind } from './index';
 import { searchByName } from './index';
 import type { DbArchetype, DbBuff, DbClass, DbClassFeature, DbCompanion, DbData, DbEvolution, DbFeat, DbItem, DbRace, DbSpell, DbTrait } from './types';
@@ -19,17 +17,12 @@ export const COMPENDIUM_KINDS: { kind: DbKind; label: string; one: string }[] = 
 
 export interface CompendiumEntry {
   kind: DbKind;
-  /** "Spell", "Feat", "Class feature"… */
   label: string;
   name: string;
-  /** One line under the name: school and level, tags, price. */
   meta: string;
   summary: string;
-  /** Labelled facts shown as a list (Range, Duration, Price). */
   facts: [label: string, value: string][];
-  /** The full text. */
   text: string;
-  /** Named parts listed under the text (a class's features, a race's traits). */
   parts: { name: string; text: string }[];
   source: string;
 }
@@ -146,7 +139,6 @@ const evolution = (e: DbEvolution): CompendiumEntry => ({
   source: e.source,
 });
 
-/** Every entry of one data file in the shared shape. Class and archetype features are listed on their own too. */
 export function compendiumEntries<K extends DbKind>(kind: K, data: DbData[K]): CompendiumEntry[] {
   switch (kind) {
     case 'spells':
@@ -173,12 +165,10 @@ export function compendiumEntries<K extends DbKind>(kind: K, data: DbData[K]): C
   return [];
 }
 
-/** Search several kinds at once by name: the best matches across all of them, whole entries before their features. */
 export function searchCompendium(sets: CompendiumEntry[][], query: string, limit = 60): CompendiumEntry[] {
   const hits = sets.flatMap((entries) => searchByName(entries, query, limit));
   const ranked = searchByName(hits, query, hits.length);
   const isPart = (e: CompendiumEntry) => (e.label.endsWith('feature') ? 1 : 0);
-  // searchByName sorts stably by match quality; within equal quality, features follow whole entries.
   return ranked
     .map((e, i) => ({ e, i }))
     .sort((a, b) => isPart(a.e) - isPart(b.e) || a.i - b.i)

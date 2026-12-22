@@ -30,10 +30,8 @@
   }
   const inc = $derived(app.d.abilityIncreases);
   const pb = $derived(app.d.pointBuy);
-  /** Humans, half-elves and half-orcs choose their +2; flag it until one ability has a racial bonus. */
   const needsRacialPick = $derived(isPickOneRace(app.char.info.race) && !ABILITIES.some((a) => app.char.abilities[a].racial > 0));
 
-  /** The hover tooltips of this section, spelled out for the ℹ popover (phones have no hover). */
   const TIPS = [
     ['Level column', 'Level-up increases (+1 at 4th, 8th, 12th, 16th and 20th level).'],
     ['± column', 'A temporary change to the score: damage, drain, enhancement or anything short-term.'],

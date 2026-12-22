@@ -42,18 +42,15 @@
   const who = $derived(x.name || 'Companion');
   let amount = $state(0);
 
-  /** Changing the creature type resets the good saves to that type's defaults. */
   function setType(t: CreatureType) {
     x.creatureType = t;
     x.goodSaves = [...CREATURE_PROGRESSION[t].goodSaves];
   }
-  /** A phantom's emotional focus fixes its good saves. */
   function setFocus(f: string) {
     x.phantom.focus = f;
     const focus = PHANTOM_FOCI[f];
     if (focus) x.goodSaves = [...focus.goodSaves];
   }
-  /** Copy an eidolon base form's starting statistics (one-shot, like picking from the database). */
   function applyBaseForm() {
     const f = x.eidolon.baseForm ? BASE_FORMS[x.eidolon.baseForm] : undefined;
     if (!f) return;
@@ -64,7 +61,6 @@
     for (const a of ABILITIES) x.abilities[a].base = f.abilities[a];
     x.attacks = f.attacks.map((a) => ({ ...make.companionAttack(), ...a }));
   }
-  /** Fill the companion from a bundled species stat block. */
   function applySpecies(e: DbCompanion) {
     x.species = e.name;
     x.size = (SIZES as readonly string[]).includes(e.size) ? (e.size as Companion['size']) : x.size;
@@ -75,9 +71,7 @@
     x.special = [...new Set([...x.special, ...e.special])];
     if (e.advancement && !x.notes.includes(e.advancement)) x.notes = [x.notes.trim(), e.advancement].filter(Boolean).join('\n');
   }
-  /** Archetypes in the data for this kind of companion (the rest are typed in). */
   const archetypeClass = $derived(x.kind === 'animal' ? 'animal-companion' : x.kind === 'familiar' ? 'familiar' : null);
-  /** Copy an archetype from the data: what it replaces and each ability with the level it arrives at. */
   function applyArchetype(a: DbArchetype) {
     if (x.archetypes.some((y) => y.name.trim().toLowerCase() === a.name.toLowerCase())) return app.notify(`${who} already has the ${a.name} archetype.`);
     x.archetypes.push({
@@ -87,7 +81,6 @@
     });
   }
   const archetypeNames = $derived(x.archetypes.map((a) => a.name.trim()).filter(Boolean).join(', '));
-  /** "Share spells: Bully, Racer": abilities more than one archetype replaces, which can't be combined. */
   const archetypeClashes = $derived.by(() => {
     const by = new Map<string, Set<string>>();
     for (const a of x.archetypes) for (const r of a.replaces) by.set(r.trim().toLowerCase(), (by.get(r.trim().toLowerCase()) ?? new Set()).add(a.name.trim() || 'Archetype'));

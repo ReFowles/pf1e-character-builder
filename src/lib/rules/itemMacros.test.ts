@@ -81,7 +81,6 @@ describe('item-granted special abilities', () => {
     expect(tricks.uses.map((u) => [u.max, u.per])).toEqual([[10, 'week']]);
     expect(derive(c).uses[tricks.uses[0].id]).toBe(10);
     expect(abilityAvailable(c, tricks)).toBe(true);
-    // A ring has a slot: only while worn.
     expect(abilityAvailable(c, fall)).toBe(false);
     c.items[1].equipped = true;
     expect(abilityAvailable(c, fall)).toBe(true);

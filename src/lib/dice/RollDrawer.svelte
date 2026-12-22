@@ -8,7 +8,6 @@
   import { roll, rolls } from './rolls.svelte';
   import type { RollResult } from './roll';
 
-  /** The hover tooltips of the roll log and its button, spelled out for the ℹ popover (phones have no hover). */
   const TIPS = [
     ['Dice button (bottom right)', 'Opens the roll log. Drag it to move it out of the way. A number shows rolls you have not looked at yet.'],
     ['↻ (Roll again)', 'Roll this same roll again.'],
@@ -24,24 +23,19 @@
   const DICE = [4, 6, 8, 10, 12, 20, 100];
   const MAX_COUNT = 50;
 
-  /** A dice group with its flat modifier, e.g. 1d6+2. */
   interface Group {
     terms: string[];
     modifier: number;
   }
 
-  /** Dice picked in the tray right now (not yet added as a group). */
   let counts = $state<Record<number, number>>({});
   let customCount = $state(0);
-  /** Sides of the custom die; blank until the user types them. */
   let customSides = $state<number | null>(null);
   let modifierInput = $state(0);
-  /** Committed groups, in the order they were added with Add. */
   let groups = $state<Group[]>([]);
   let list: HTMLOListElement | undefined = $state();
   let trayOpen = $state(true);
   let typed = $state('');
-  /** The typed text as line items (parentheses make groups); null when blank or unreadable. */
   const typedGroups = $derived(parseGroups(typed));
 
   function rollTyped() {
@@ -51,13 +45,11 @@
     void roll({ title, notation: first, extras: rest.map((g) => ({ label: '', notation: g })) });
     typed = '';
   }
-  /** One die of this type, straight away; leaves the tray's picks alone. */
   function quickRoll(sides: number) {
     if (rolls.busy) return;
     void roll({ title: `d${sides}`, notation: `1d${sides}` });
   }
 
-  /** Roll the same thing again: same notation, multiplier, sources and extra dice. */
   function reroll(r: RollResult) {
     void roll({
       title: r.title,
@@ -75,11 +67,9 @@
     ...(customCount !== 0 && customOk ? [`${customCount}d${customSides}`] : []),
   ]);
   const hasPending = $derived(pendingTerms.length > 0);
-  /** Committed groups plus whatever is picked right now. */
   const all = $derived<Group[]>(hasPending ? [...groups, { terms: pendingTerms, modifier: 0 }] : groups);
 
   const groupText = (g: Group) => joinTerms(g.terms) + (g.modifier ? (g.modifier > 0 ? `+${g.modifier}` : `${g.modifier}`) : '');
-  /** Several groups read as (1d6+2)+(3d4+4); one group reads plainly. */
   const expression = $derived(all.length > 1 ? all.map((g) => `(${groupText(g)})`).join('+') : all.length ? groupText(all[0]) : '');
   const notation = $derived(joinTerms(all.map(groupText)));
 
@@ -90,7 +80,6 @@
     counts = {};
     customCount = 0;
   }
-  /** Commit the picked dice as a group with the modifier typed next to Add. */
   function addModifier() {
     if (!hasPending) return;
     groups = [...groups, { terms: pendingTerms, modifier: Number.isFinite(modifierInput) ? Math.trunc(modifierInput) : 0 }];
@@ -99,7 +88,6 @@
   }
   function rollTray() {
     if (!notation) return;
-    // Each group is its own line item: the first is the main roll, the rest are extras (no damage type label).
     const [first, ...rest] = all;
     void roll({ title: notation, notation: groupText(first), extras: rest.map((g) => ({ label: '', notation: groupText(g) })) });
     groups = [];
@@ -112,17 +100,14 @@
     modifierInput = 0;
   }
 
-  // Newest at the bottom, like a chat: keep it scrolled to the end.
   $effect(() => {
     void rolls.entries.length;
     if (rolls.open) tick().then(() => list?.scrollTo({ top: list.scrollHeight }));
   });
 
   const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  /** The main line's own total: its dice and modifier, times any critical multiplier (extras are never multiplied). */
   const mainTotal = (r: { dice: { sign: 1 | -1; value: number }[]; modifier: number; multiplier?: number }) =>
     (r.dice.reduce((s, d) => s + d.sign * d.value, 0) + r.modifier) * (r.multiplier ?? 1);
-  // Everything a critical multiplies sits in brackets, followed by the multiplier.
   const partsText = (r: { parts: { source: string; value: number }[]; modifier: number; multiplier?: number }) => {
     const text = r.parts.length ? r.parts.map((p) => `${fmt(p.value)} ${p.source}`).join(' · ') : r.modifier ? `${fmt(r.modifier)} modifier` : '';
     if (!text) return '';
@@ -167,7 +152,6 @@
               </span>
             {/each}
             {#if r.extras?.length}
-              <!-- Several line items: the main line gets its own total, as the extras do; the sum goes to the Total row below. -->
               <span class="ml-auto text-sm font-semibold tabular-nums" data-main-total={mainTotal(r)}>{mainTotal(r)}</span>
             {:else}
               <span class="ml-auto text-2xl font-bold tabular-nums">{r.total}</span>
@@ -175,7 +159,6 @@
           </div>
           {#if partsText(r)}<div class="text-xs opacity-70">{partsText(r)}</div>{/if}
           {#each r.extras ?? [] as x, xi (xi)}
-            <!-- Extra damage (Flaming, sneak attack…): added after any critical multiplier. -->
             <div class="mt-1 flex flex-wrap items-center gap-1" data-extra={x.label} data-total={x.total}>
               <span class="font-mono text-xs opacity-60">{x.notation.startsWith('-') ? '' : '+'}{x.notation}</span>
               {#each x.dice as d, i (i)}
@@ -197,7 +180,6 @@
       {/each}
     </ol>
 
-    <!-- Tray at the bottom: pick dice, add a modifier to each group, then roll them together. -->
     <div class="flex flex-col gap-2 border-t border-ink/20 px-4 py-2" role="group" aria-label="Dice tray">
       <div class="flex items-center gap-2">
         <button type="button" class="flex items-center gap-1 text-sm font-semibold" aria-expanded={trayOpen} onclick={() => (trayOpen = !trayOpen)}>

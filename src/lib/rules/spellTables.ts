@@ -1,10 +1,5 @@
-// Spells per day (and spells known) by class level. Each row lists spell
-// levels 0..9; `null` means the level isn't castable yet. A 0 means only
-// bonus spells from a high ability score.
-
 type Row = (number | null)[];
 
-/** Expand compact rows: 'x' = not castable; missing trailing levels = not castable. */
 function rows(src: string[]): Row[] {
   return src.map((r) => {
     const cells: Row = r.split(' ').map((v) => (v === 'x' ? null : Number(v)));
@@ -27,7 +22,6 @@ const FULL_PREPARED = rows([
   '4 4 4 4 4 4 4 3 2 1', '4 4 4 4 4 4 4 3 3 2', '4 4 4 4 4 4 4 4 3 3', '4 4 4 4 4 4 4 4 4 4',
 ]);
 
-// Cantrips/orisons are at will for spontaneous casters, shown as 0 slots.
 const FULL_SPONTANEOUS = rows([
   'x 3', 'x 4', 'x 5', 'x 6 3', 'x 6 4', 'x 6 5 3', 'x 6 6 4', 'x 6 6 5 3', 'x 6 6 6 4', 'x 6 6 6 5 3',
   'x 6 6 6 6 4', 'x 6 6 6 6 5 3', 'x 6 6 6 6 6 4', 'x 6 6 6 6 6 5 3', 'x 6 6 6 6 6 6 4', 'x 6 6 6 6 6 6 5 3',
@@ -85,7 +79,6 @@ export const SPELL_TABLE_BY_ID: Record<string, SpellTable> = Object.fromEntries(
   SPELL_TABLES.map((t) => [t.id, t]),
 );
 
-/** Which table a class preset uses by default. */
 export const PRESET_SPELL_TABLE: Record<string, string> = {
   wizard: 'wizard',
   witch: 'wizard',
@@ -110,7 +103,6 @@ export const PRESET_SPELL_TABLE: Record<string, string> = {
   bloodrager: 'paladin',
 };
 
-/** Spell range bands by caster level. */
 export function spellRanges(cl: number) {
   return {
     close: 25 + 5 * Math.floor(cl / 2),

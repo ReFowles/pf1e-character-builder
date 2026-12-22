@@ -17,7 +17,6 @@
   const c = $derived(app.char);
   const r = $derived(raceDialog.find(raceDialog.name));
   let query = $state('');
-  /** Pick-one races: the ability getting +2. Starts from what the sheet already has. */
   let choice = $state<Ability | null>(null);
 
   $effect(() => {
@@ -27,7 +26,6 @@
   });
 
   const mods = $derived(r ? raceAbilities(r, choice) : null);
-  /** Alternate traits on the sheet, and the standard traits they replace. */
   const taken = $derived(r ? takenAlternates(c, r) : []);
   const replaced = $derived(replacedTraits(taken));
   const modText = (m: Partial<Record<Ability, number>>) =>
@@ -35,7 +33,6 @@
       .map((a) => `${fmt(m[a]!)} ${a.toUpperCase()}`)
       .join(', ') || 'none';
 
-  /** What applying would change on the sheet: [label, now, after]. */
   const changes = $derived.by(() => {
     if (!r || !mods) return [];
     const rows: [string, string, string][] = [];
@@ -54,7 +51,6 @@
     const bonusText = (bs: { key: string; value: number; type: string }[]) => bs.map((b) => `${fmt(b.value)} ${b.type} ${keyShort(b.key).replace(/^skill\./, '')}`).join(', ');
     const sameBonus = (a: { key: string; value: number; type: string }, b: { key: string; value: number; type: string }) => a.key === b.key && a.value === b.value && a.type === b.type;
     const have = c.bonuses.filter((x) => x.source === r.name && want.some((b) => sameBonus(b, x)));
-    // Rows from bonuses of traits given up for an alternate.
     const stale = c.bonuses.filter((x) => x.source === r.name && r.bonuses.some((b) => sameBonus(b, x)) && !want.some((b) => sameBonus(b, x)));
     if (have.length < want.length || stale.length) rows.push(['Racial bonuses', stale.length ? bonusText(stale) : '', bonusText(want) || 'none']);
     const wantNotes = raceNotes(r, replaced);
@@ -69,7 +65,6 @@
     if (newSenses.length || goneSenses.length) rows.push(['Senses', '', [...newSenses.map((s) => `+ ${senseText(s)}`), ...goneSenses.map((s) => `− ${s.name}`)].join(', ')]);
     const newLangs = r.languages.filter((l) => !c.info.languages.some((x) => x.toLowerCase() === l.toLowerCase()));
     if (newLangs.length) rows.push(['Languages', '', `+ ${newLangs.join(', ')}`]);
-    // The ability row only counts as a change when it differs.
     return rows.filter((x) => x[1] !== x[2]);
   });
 
@@ -79,11 +74,8 @@
     app.notify(`${r.name} applied to the sheet`);
   }
 
-  // --- Traits ---------------------------------------------------------------
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  // Racial traits always go in Traits; their spells and limited-use powers also get Special Abilities.
   const onSheet = (t: DbRaceTrait) => c.traits.some((x) => x.kind === 'racial' && same(x.name, t.name));
-  /** What a trait adds to Abilities & Consumables, for the card hint. */
   const specialsOf = (t: { name: string; text: string; spells?: DbRaceTrait['spells'] }) => (r ? traitSpecialAbilities(t, r.name) : []);
 
   const STANDARD = 'Standard Racial Traits';
@@ -92,13 +84,10 @@
     for (const t of r?.traits ?? []) out.set(t.group, [...(out.get(t.group) ?? []), t]);
     return [...out];
   });
-  /** Standard traits you can pick; size, speed and the rest are Sheet changes. */
   const pickable = $derived((r?.traits ?? []).filter((t) => !isAppliedTrait(t)));
   const alternates = $derived(r?.alternates ?? []);
   const isTaken = (a: DbAltRaceTrait) => taken.includes(a);
 
-  // Every trait is a card. Standard ones start selected, alternates start as the sheet has them;
-  // confirming makes the sheet's racial traits match.
   const picked = new SvelteSet<string>();
   $effect(() => {
     if (!raceDialog.open || !r) return;
@@ -112,20 +101,16 @@
     });
   });
   const pickedAlts = () => alternates.filter((a) => picked.has(a.name));
-  /** Picked alternates that give up this standard trait. */
   const replacedBy = (name: string) => pickedAlts().filter((a) => a.replaces.includes(name));
-  /** Picked alternates that give up a trait this one also replaces. */
   const clashes = (a: DbAltRaceTrait) => pickedAlts().filter((x) => x !== a && x.replaces.some((n) => a.replaces.includes(n)));
   function toggleStandard(t: DbRaceTrait) {
     if (picked.has(t.name)) return picked.delete(t.name);
-    // A replaced trait comes back by unpicking whatever replaces it.
     for (const a of replacedBy(t.name)) picked.delete(a.name);
     picked.add(t.name);
   }
   function toggleAlternate(a: DbAltRaceTrait) {
     if (picked.has(a.name)) {
       picked.delete(a.name);
-      // Traits it was replacing return, unless another pick still replaces them.
       for (const t of pickable) if (a.replaces.includes(t.name) && !replacedBy(t.name).length) picked.add(t.name);
       return;
     }
@@ -163,7 +148,6 @@
   ]);
 </script>
 
-<!-- A selectable trait: click to pick it for the sheet. `note` is a status on the right; `replaces` a line after the name. -->
 {#snippet card(name: string, text: string, source: string, on: boolean, toggle: () => void, onSheet: boolean, note: string, replaces: string, adds: string[] = [])}
   <button
     type="button"
@@ -253,7 +237,6 @@
     <Subsection title="Racial traits" bodyClass="flex flex-col gap-2">
       <p class="text-xs opacity-70">Select the traits to put on the sheet. Choosing an alternate takes the standard traits it replaces off the list.</p>
       {#each groups as [group, traits] (group)}
-        <!-- The standard traits are mostly what Sheet changes already shows, so they start folded. -->
         <Subsection plain title={group} count={group === STANDARD ? traits.length : undefined} defaultOpen={group !== STANDARD}>
           <div class="flex flex-col gap-1">
             {#each traits as t (t.name)}

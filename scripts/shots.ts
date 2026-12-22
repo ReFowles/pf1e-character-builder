@@ -1,7 +1,3 @@
-// Screenshot the app for agentic review.
-// Usage: node scripts/shots.ts [--url http://localhost:5173] [--fixture scripts/fixtures/x.json]
-//        [--tabs core,character] [--widths 1280,390] [--pdf] [--full] [--dark]
-//        [--edit readiness,offense] [--section readiness]
 import { mkdirSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
@@ -14,16 +10,11 @@ const { values: args } = parseArgs({
     tabs: { type: 'string', default: 'core,character,spells' },
     widths: { type: 'string', default: '1280,390' },
     pdf: { type: 'boolean', default: false },
-    // Emulate an OS dark preference (the app follows it until toggled).
     dark: { type: 'boolean', default: false },
     full: { type: 'boolean', default: true },
-    // Split full-page shots into chunks of this many px (easier to inspect).
     slice: { type: 'string' },
-    // Put these sections (data-section ids) into edit mode before shooting.
     edit: { type: 'string' },
-    // Crop the shot to one section instead of the whole page.
     section: { type: 'string' },
-    // Click these buttons (accessible names) after entering edit mode, e.g. "Add Initiative / speed bonuses".
     press: { type: 'string' },
   },
 });
@@ -53,7 +44,6 @@ for (const width of args.widths.split(',').map(Number)) {
     for (const name of args.press?.split(',') ?? []) await page.getByRole('button', { name, exact: true }).first().click();
     const file = `${out}/${tab}-${width}${suffix}${args.section ? `-${args.section}` : ''}.png`;
     if (args.section) {
-      // Page coordinates (not viewport) so the clip works on a full-page shot.
       const box = await page.locator(`[data-section="${args.section}"]`).first().evaluate((el) => {
         const r = el.getBoundingClientRect();
         return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height };

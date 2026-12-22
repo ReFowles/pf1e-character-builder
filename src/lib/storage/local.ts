@@ -41,7 +41,6 @@ export function loadCharacter(id: string): Character | null {
   return raw === null ? null : normalize(raw);
 }
 
-/** Save a character and upsert its roster entry. Returns the new roster. */
 export function saveCharacter(c: Character): RosterEntry[] {
   write(charKey(c.id), JSON.stringify(c));
   const roster = loadRoster();

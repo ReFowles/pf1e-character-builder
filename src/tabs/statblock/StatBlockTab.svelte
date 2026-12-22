@@ -6,8 +6,6 @@
   import InfoTips from '../../lib/ui/InfoTips.svelte';
   import Section from '../../lib/ui/Section.svelte';
 
-  // The sheet as a Bestiary-style stat block: everything here is read from the other
-  // tabs, so it is edited there. Only the challenge rating and creature type are set here.
   const c = $derived(app.char);
   const sb = $derived(statBlock(c, app.d));
   const autoCr = $derived(crFromLevels(c.classes.map((k) => ({ name: k.name, levels: app.d.classLevels[k.id] ?? 0 }))));

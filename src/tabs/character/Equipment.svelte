@@ -30,12 +30,9 @@
 
   const c = $derived(app.char);
   const d = $derived(app.d);
-  /** The item in the Sell dialog. */
   let selling = $state<SaleTarget | null>(null);
-  /** The item, weapon or armor piece in the settings dialog. */
   let settings = $state<SettingsTarget | null>(null);
   type GearRow = ({ kind: 'weapon'; piece: Weapon; section: 'offense' } | { kind: 'armor'; piece: ArmorPiece; section: 'defense' }) & { value: number; weight: number };
-  /** Weapons and armor, listed read-only under the gear. Unarmed strikes aren't gear. */
   const gear = $derived<GearRow[]>([
     ...c.weapons.filter((w) => !w.unarmed).map((w) => ({ kind: 'weapon' as const, piece: w, section: 'offense' as const, value: d.weapons[w.id]?.value ?? w.price, weight: d.weapons[w.id]?.weight ?? w.weight })),
     ...c.armor.map((a) => ({ kind: 'armor' as const, piece: a, section: 'defense' as const, value: d.armor[a.id]?.value ?? a.price, weight: d.armor[a.id]?.weight ?? a.weight })),
@@ -58,16 +55,13 @@
     { label: it.notCarried ? 'Pick up' : 'Drop', title: 'Away gear (at camp, on a mount) doesn’t count toward carried weight', run: () => (it.notCarried = !it.notCarried) },
   ];
 
-  // The database picker finds gear, or builds potions, scrolls and wands from the spell list.
   let pickerMode = $state<'gear' | ConsumableKind>('gear');
   let spellLevel = $state<number | null>(null);
   const LOADS = ['light', 'medium', 'heavy'] as const;
-  /** Items whose charges show on their own row outside edit mode: wands and staves, not every item. */
   const showsCharges = (it: Item) => it.consumable === 'charges' || it.charges > 0;
 
   const parentOf = (it: Item) => (it.containerId && c.items.some((x) => x.id === it.containerId) ? it.containerId : null);
 
-  /** Items in tree order (containers followed by their contents) with depth. */
   const tree = $derived.by(() => {
     const children = new Map<string | null, Item[]>();
     for (const it of c.items) children.set(parentOf(it), [...(children.get(parentOf(it)) ?? []), it]);
@@ -82,12 +76,10 @@
       }
     };
     walk(null, 0);
-    // Anything caught in a containment cycle still gets shown.
     for (const it of c.items) if (!seen.has(it.id)) out.push({ item: it, depth: 0 });
     return out;
   });
 
-  /** Gear rows: everything but ammunition, which is listed with the weapons. */
   const gearTree = $derived(tree.filter((x) => !x.item.ammo));
   const ammoItems = $derived(c.items.filter((it) => it.ammo));
 
@@ -119,15 +111,12 @@
   }
 
   function remove(it: Item) {
-    // What leaves with it: abilities and macros linked to the item.
     const linked = [...itemAbilities(c, it).map((a) => a.name), ...c.macros.filter((m) => m.origin?.kind === 'item' && m.origin.ref === it.id).map((m) => `${m.name} macro`)];
     if (linked.length && !confirm(`Remove ${it.name || 'this item'}? It also takes ${linked.join(', ')} off the sheet.`)) return;
     discardItem(c, it);
   }
-  /** Whether an item's switched effects are on (its linked macro is active). */
   const switchedOn = (it: Item) => c.macros.some((m) => m.origin?.kind === 'item' && m.origin.ref === it.id && m.active);
 
-  /** Swap with the previous/next item in the same container. */
   function move(it: Item, dir: -1 | 1) {
     const siblings = c.items.filter((x) => parentOf(x) === parentOf(it));
     const other = siblings[siblings.indexOf(it) + dir];
@@ -136,13 +125,11 @@
     const b = c.items.indexOf(other);
     [c.items[a], c.items[b]] = [c.items[b], c.items[a]];
   }
-  /** Drag: move the dragged item to where the one under the pointer sits, among items in the same container. Returns its new place in the list. */
   function drag(from: number, to: number): number | void {
     const a = gearTree[from]?.item;
     const b = gearTree[to]?.item;
     if (!a || !b || a === b || parentOf(a) !== parentOf(b)) return from;
     moveItem(c.items, c.items.indexOf(a), c.items.indexOf(b));
-    // Containers carry their contents, so the list position isn't simply `to`.
     return gearTree.findIndex((x) => x.item === a);
   }
   const isEdge = (it: Item, dir: -1 | 1) => {
@@ -173,7 +160,6 @@
   ] as const;
 </script>
 
-<!-- Weapons, armor and ammunition in one group, two to a row on wide screens. Weapons and armor are edited in Offense and Defense (or from the gear button); ammunition is edited here. -->
 {#snippet arms(editing: boolean)}
   {#if gear.length || ammoItems.length}
     <Subsection name="arms" title="Weapons & armor" class="print:hidden">
@@ -191,7 +177,6 @@
               <button type="button" class="icon-btn" title="Settings: enhancement, material, special abilities, quantity, away" aria-label="Settings for {p.name || g.kind}" onclick={() => (settings = g.kind === 'weapon' ? { kind: 'weapon', piece: g.piece } : { kind: 'armor', piece: g.piece })}><Settings size={14} /></button>
               <RowMenu label={p.name || g.kind} items={gearMenu(g)} />
             </span>
-            <!-- Chips go on a line of their own under the name, so they never crowd the buttons. -->
             {#if p.enhancement || p.masterwork || p.material || p.notCarried || p.hidden}
               <span class="arms-chips">
                 {#if p.enhancement}<span class="chip py-0 text-[0.6rem]">+{p.enhancement}</span>{:else if p.masterwork}<span class="chip py-0 text-[0.6rem] uppercase">mwk</span>{/if}
@@ -245,7 +230,6 @@
     <InfoTips tips={TIPS} />
   {/snippet}
   <div class="grid grid-cols-3 gap-1 text-center text-sm sm:grid-cols-6">
-    <!-- The box for the load being carried is highlighted (overloaded marks Heavy). -->
     {#each LOADS as l (l)}
       {@const current = d.load === l || (l === 'heavy' && d.load === 'overloaded')}
       <div class={['stat', { 'border-accent bg-accent/10 print:bg-transparent': current }]} aria-current={current || undefined} title={current ? `Current load: ${d.load}` : undefined}>
@@ -303,7 +287,6 @@
               <td data-label="gp ea." class="cell-fit w-16 align-middle"><NumInput bind:value={() => unitValue(it), (v) => (it.price = it.ammo ? plainPrice(v, { ...it.ammo, price: it.price, weight: it.weight }, 'ammo') : v)} aria-label="Value each in gp" title={it.ammo ? 'Full value of one piece: masterwork, enhancement, special abilities and material included' : undefined} /></td>
               <td data-label="Notes" class="align-middle">
                 {#if it.magic && it.effects.length}
-                  <!-- What the item gives while worn, inside the notes box; dimmed while it isn't. -->
                   <div class="flex min-h-7 flex-wrap items-center gap-1 rounded-sm border border-rule/50 bg-field px-1" title={worn.has(it.id) ? 'Effects apply while equipped' : 'Effects not applied: equip it (and keep it on you) to apply'}>
                     {#each it.effects as e (e.id)}<span class={['chip py-0 text-xs tabular-nums', { 'opacity-50': !worn.has(it.id) || e.suppressed || (e.activated && !switchedOn(it)), 'border-dashed': e.activated, 'line-through': e.suppressed }]} title={e.suppressed ? 'Suppressed: gives nothing until it is un-suppressed in the item settings' : e.activated ? 'Switched on and off in Macros' : undefined}>{effectLabel(e)}</span>{/each}
                     <input class="h-6 min-w-16 flex-1 border-0 bg-transparent px-0.5 focus:ring-0" bind:value={it.notes} aria-label="Notes" />
@@ -312,7 +295,6 @@
                   <input class="w-full" bind:value={it.notes} aria-label="Notes" />
                 {/if}
               </td>
-              <!-- Every button sits here, outside the field columns: in Edit the handle, arrows, add inside, settings, sell and remove. -->
               <td class="row-actions align-middle whitespace-nowrap">
                 <div class="flex items-center">
                   {#if editing}
@@ -337,7 +319,6 @@
         </tbody>
       </table>
 
-      <!-- On paper: two columns of gear, plus room to write more. -->
       <ul class="hidden columns-2 gap-4 text-sm print:block">
         {#each tree as { item: it, depth } (it.id)}
           <li class="flex break-inside-avoid justify-between border-b border-ink/15 last:border-b-0 py-0.5" style:padding-left="{depth}rem" class:opacity-60={!counted.has(it.id)}>
@@ -369,7 +350,6 @@
               filter={(it) => (!it.weapon || isAlchemicalGear(it.name) || it.category === 'ammo') && !it.armor}
               onpick={(it) => {
                 c.items.push(itemFromDb(it));
-                // Powers used so often a day or week (bag of tricks, metamagic rods) become a linked special ability.
                 if (it.uses) {
                   addItemAbility(c, c.items[c.items.length - 1], it.uses);
                   app.notify(`${it.name}: its uses are tracked under Abilities & Consumables.`);

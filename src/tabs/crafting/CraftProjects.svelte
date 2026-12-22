@@ -23,18 +23,14 @@
   const c = $derived(app.char);
   const steps = $derived(c.crafting.steps);
   const skillOptions = $derived([{ value: '', label: `Tab's skill (${skillLabel(skillFor()?.id)})` }, ...craftSkills().map((s) => ({ value: s.id, label: skillLabel(s.id) }))]);
-  /** Check results typed for a mundane item's week, by project; blank means taking 10. */
   let results = $state<Record<string, number | undefined>>({});
   const resultFor = (p: CraftProject) => results[p.id] ?? 10 + checkFor(p).total;
   const unit = (p: CraftProject, n: number) => (p.kind === 'magic' ? (n === 1 ? 'day' : 'days') : n === 1 ? 'week' : 'weeks');
 
-  // Looking up an existing item (or a potion, scroll or wand of a spell) to craft.
   let pickerMode = $state<'gear' | ConsumableKind>('gear');
-  /** A project for an item from the rules data: magic items are made with the tab's skill against their caster level. */
   function addFromItem(item: Item, cl: number) {
     c.crafting.projects.push({ ...make.craftProject(item.magic ? 'magic' : 'mundane'), name: item.name, price: item.price, cl: Math.max(1, cl), template: item });
   }
-  /** The project whose price builder is open. */
   let building = $state<CraftProject | null>(null);
   function addCustom() {
     c.crafting.projects.push({ ...make.craftProject('magic'), build: { components: [make.craftComponent()], slotless: false, adjust: 0 } });

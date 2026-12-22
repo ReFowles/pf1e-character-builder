@@ -10,16 +10,11 @@
     label: string;
     value: number | Total;
     signed?: boolean;
-    /** Value size: sm = text-xl, md = text-2xl, lg = text-3xl. */
     size?: 'sm' | 'md' | 'lg';
-    /** Text to show instead of the number (e.g. iterative attacks). */
     display?: string;
-    /** Each attack's bonus when they don't step down by 5 (extra attacks at the highest bonus). */
     attacks?: number[];
     class?: string;
-    /** Click to roll d20 + value; a title overrides the label in the roll log. */
     roll?: boolean | { title?: string; subtitle?: string; extras?: { label: string; notation: string }[] };
-    /** Situational notes: listed in the tooltip and marked †, never added. */
     notes?: NoteDerived[];
   }
   let { label, value, signed = true, size = 'sm', display, attacks, class: cls = '', roll = false, notes = [] }: Props = $props();

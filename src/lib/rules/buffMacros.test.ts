@@ -32,7 +32,6 @@ describe('buff macros', () => {
     const m = switchOnBuff(c, sof, wand);
     expect(m.effects[0].value).toBe('2 + min(3, floor(6 / 6))');
     expect(derive(c).ac.normal.total).toBe(before + 3);
-    // Switching on again reuses the same macro.
     m.active = false;
     switchOnBuff(c, sof, wand);
     expect(c.macros).toHaveLength(1);

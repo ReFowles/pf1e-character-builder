@@ -1,5 +1,3 @@
-// Each spellcasting block is its own section on the Spells tab. Blocks are
-// added and removed from Settings (or from the section's edit mode).
 import { make } from './model/defaults';
 import type { Character, Spellcasting } from './model/types';
 import { PRESET_BY_ID } from './rules/classPresets';
@@ -8,7 +6,6 @@ import { classLabel } from './ui/options';
 
 export const spellSectionId = (b: Spellcasting) => `spells-${b.id}`;
 
-/** The class name, or the label for blocks without a class ("Racial"). */
 export function spellSectionTitle(c: Character, b: Spellcasting): string {
   const k = c.classes.find((x) => x.id === b.classId);
   return k ? classLabel(k) : b.label.trim() || 'Other';
@@ -16,7 +13,6 @@ export function spellSectionTitle(c: Character, b: Spellcasting): string {
 
 export function addSpellBlock(c: Character): Spellcasting {
   const used = new Set(c.spellcasting.map((b) => b.classId));
-  // Prefer a casting class that doesn't have a block yet.
   const k =
     c.classes.find((x) => !used.has(x.id) && !x.prestige && (x.castingAbility || PRESET_SPELL_TABLE[x.presetId ?? ''])) ??
     c.classes.find((x) => !used.has(x.id) && !x.prestige) ??

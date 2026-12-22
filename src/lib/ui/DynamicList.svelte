@@ -9,21 +9,15 @@
   interface Props {
     items: T[];
     item: Snippet<[T, number]>;
-    /** Blank card for print, giving room to write one more entry. */
     blank?: Snippet;
     onadd?: () => void;
-    /** Extra controls beside the add button (e.g. a database search). */
     tools?: Snippet;
     addLabel?: string;
     empty?: string;
     class?: string;
-    /** Items left out outside edit mode (and so off the printed sheet); dimmed in edit mode. */
     hidden?: (item: T) => boolean;
-    /** Items shown dimmed (stashed away). */
     dimmed?: (item: T) => boolean;
-    /** Adds an eye button to each item's edit-mode actions. */
     toggleHidden?: (item: T) => void;
-    /** Adds a gear button to each item's edit-mode actions, for settings that don't fit on the card. */
     onsettings?: (item: T) => void;
   }
   let {
@@ -42,11 +36,9 @@
   }: Props = $props();
 
   const section = useSection();
-  // The action column (drag, up, down, hide, settings, remove: 1.5rem each, from 0.125rem down) must fit inside the card, so the card is never shorter than it.
   const actionsHeight = $derived(`calc(${(4 + (toggleHidden ? 1 : 0) + (onsettings ? 1 : 0)) * 1.5 + 0.5}rem + 2px)`);
 </script>
 
-<!-- Cards drag by their ⠿ handle (pointer events, so touch works too). -->
 <div class={cls} use:sortable={{ onmove: (from, to) => moveItem(items, from, to) }}>
   {#each items as it, i (it.id)}
     {@const off = hidden?.(it) ?? false}

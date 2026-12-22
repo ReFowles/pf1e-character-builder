@@ -9,12 +9,10 @@ export interface ClassPreset {
   bab: BabProgression;
   goodSaves: Save[];
   skillRanks: number;
-  /** Skill keys; "knowledge" = all knowledges, "knowledge:arcana" = one. */
   classSkills: string[];
   castingAbility?: Ability;
   source: string;
   prestige?: boolean;
-  /** Adept, aristocrat, commoner, expert, warrior: offered on NPC sheets only. */
   npc?: boolean;
   spellType?: 'arcane' | 'divine' | 'psychic';
   castingAdvance?: CastingAdvance;
@@ -35,7 +33,6 @@ const p = (
 ): ClassPreset => ({ id, name, hd, bab, goodSaves, skillRanks, classSkills, source, castingAbility });
 
 export const CLASS_PRESETS: ClassPreset[] = [
-  // Core Rulebook
   p('barbarian', 'Barbarian', 12, 'full', ['fort'], 4,
     ['acrobatics', 'climb', 'craft', 'handleAnimal', 'intimidate', ...k('nature'), 'perception', 'ride', 'survival', 'swim'], 'CRB'),
   p('bard', 'Bard', 8, '3/4', ['ref', 'will'], 6,
@@ -58,7 +55,6 @@ export const CLASS_PRESETS: ClassPreset[] = [
     ['appraise', 'bluff', 'craft', 'fly', 'intimidate', ...k('arcana'), 'profession', 'spellcraft', 'useMagicDevice'], 'CRB', 'cha'),
   p('wizard', 'Wizard', 6, '1/2', ['will'], 2,
     ['appraise', 'craft', 'fly', 'knowledge', 'linguistics', 'profession', 'spellcraft'], 'CRB', 'int'),
-  // Advanced Player's Guide
   p('alchemist', 'Alchemist', 8, '3/4', ['fort', 'ref'], 4,
     ['appraise', 'craft', 'disableDevice', 'fly', 'heal', ...k('arcana', 'nature'), 'perception', 'profession', 'sleightOfHand', 'spellcraft', 'survival', 'useMagicDevice'], 'APG', 'int'),
   p('antipaladin', 'Antipaladin', 10, 'full', ['fort', 'will'], 2,
@@ -75,7 +71,6 @@ export const CLASS_PRESETS: ClassPreset[] = [
     ['craft', 'fly', 'handleAnimal', 'knowledge', 'linguistics', 'profession', 'ride', 'spellcraft', 'useMagicDevice'], 'PU', 'cha'),
   p('witch', 'Witch', 6, '1/2', ['will'], 2,
     ['craft', 'fly', 'heal', 'intimidate', ...k('arcana', 'history', 'nature', 'planes'), 'profession', 'spellcraft', 'useMagicDevice'], 'APG', 'int'),
-  // Ultimate Magic / Ultimate Combat
   p('magus', 'Magus', 8, '3/4', ['fort', 'will'], 2,
     ['climb', 'craft', 'fly', 'intimidate', ...k('arcana', 'dungeoneering', 'planes'), 'profession', 'ride', 'spellcraft', 'swim', 'useMagicDevice'], 'UM', 'int'),
   p('gunslinger', 'Gunslinger', 10, 'full', ['fort', 'ref'], 4,
@@ -84,7 +79,6 @@ export const CLASS_PRESETS: ClassPreset[] = [
     ['acrobatics', 'appraise', 'bluff', 'climb', 'craft', 'diplomacy', 'disableDevice', 'disguise', 'escapeArtist', 'intimidate', ...k('local', 'nobility'), 'linguistics', 'perception', 'perform', 'profession', 'senseMotive', 'sleightOfHand', 'stealth', 'swim', 'useMagicDevice'], 'UC'),
   p('samurai', 'Samurai', 10, 'full', ['fort'], 4,
     ['bluff', 'climb', 'craft', 'diplomacy', 'handleAnimal', 'intimidate', 'profession', 'ride', 'senseMotive', 'swim'], 'UC'),
-  // Advanced Class Guide
   p('arcanist', 'Arcanist', 6, '1/2', ['will'], 2,
     ['appraise', 'craft', 'fly', 'knowledge', 'linguistics', 'profession', 'spellcraft', 'useMagicDevice'], 'ACG', 'int'),
   p('bloodrager', 'Bloodrager', 10, 'full', ['fort'], 4,
@@ -105,7 +99,6 @@ export const CLASS_PRESETS: ClassPreset[] = [
     ['acrobatics', 'bluff', 'climb', 'craft', 'diplomacy', 'escapeArtist', 'intimidate', ...k('local', 'nobility'), 'perception', 'perform', 'profession', 'ride', 'senseMotive', 'sleightOfHand', 'swim'], 'ACG'),
   p('warpriest', 'Warpriest', 8, '3/4', ['fort', 'will'], 2,
     ['climb', 'craft', 'diplomacy', 'handleAnimal', 'heal', 'intimidate', ...k('engineering', 'religion'), 'profession', 'ride', 'senseMotive', 'spellcraft', 'survival', 'swim'], 'ACG', 'wis'),
-  // Occult Adventures / Pathfinder Unchained
   p('kineticist', 'Kineticist', 8, '3/4', ['fort', 'ref'], 4,
     ['acrobatics', 'craft', 'heal', 'intimidate', 'perception', 'profession', 'stealth', 'useMagicDevice'], 'OA'),
   p('unchained-monk', 'Monk (Unchained)', 10, 'full', ['fort', 'ref', 'will'], 4,
@@ -121,7 +114,6 @@ export function findPreset(name: string, extra: ClassPreset[] = []): ClassPreset
   return [...CLASS_PRESETS, ...extra].find((c) => c.name.toLowerCase() === n || c.id === n);
 }
 
-/** A preset from the bundled classes database (prestige classes and any base class not hard-coded). */
 export function presetFromDb(e: DbClass): ClassPreset {
   return {
     id: e.id,

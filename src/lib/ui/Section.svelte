@@ -9,13 +9,9 @@
   interface Props {
     id: string;
     title?: string;
-    /** Extra header controls, hidden in print. */
     actions?: Snippet;
-    /** Header controls shown only while editing (e.g. remove the section). */
     editActions?: Snippet;
-    /** Content for the ℹ popover: breakdowns and rules that are otherwise hover-only. */
     info?: Snippet;
-    /** Show an Edit/Done toggle; add, move, delete and find controls appear only while editing. */
     editable?: boolean;
     children: Snippet;
     class?: string;
@@ -35,7 +31,6 @@
     style = '',
   }: Props = $props();
   const ui = $derived(app.section(id));
-  // Position on small screens (the .core and .sheet-grid layouts read --m-order).
   const mobileOrder = $derived.by(() => {
     const tab = SECTION_BY_ID[id]?.tab;
     return tab ? app.mobileOrder(tab).indexOf(id) + 1 : undefined;

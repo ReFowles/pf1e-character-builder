@@ -1,5 +1,4 @@
 <script lang="ts">
-  /** An open eye, or a struck-through one when `off`. */
   let { off = false, class: cls = 'size-4' }: { off?: boolean; class?: string } = $props();
 </script>
 

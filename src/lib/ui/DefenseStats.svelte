@@ -4,15 +4,11 @@
   import type { NoteDerived } from '../rules/derive';
   import Stat from './Stat.svelte';
 
-  // The AC trio and the three saves, as two framed groups (character and companions).
   interface Props {
     ac: { normal: Total; touch: Total; flatFooted: Total };
     saves: Record<Save, Total>;
-    /** Shown under save rolls in the log (a companion's name). */
     subtitle?: string;
-    /** Macro dice rolled with each save. */
     saveDice?: Record<Save, { label: string; notation: string }[]>;
-    /** Situational notes for AC and each save (the character's only). */
     notes?: { ac: NoteDerived[]; saves: Record<Save, NoteDerived[]> };
   }
   let { ac, saves, subtitle, saveDice, notes }: Props = $props();
